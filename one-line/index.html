@@ -3334,11 +3334,14 @@ function pairedSolarRoute(d,a,b,w,parallel,i,gap){
  const sign=Math.sign((p.x-first.x)*nx+(p.y-first.y)*ny)|| (i===0?-1:1);
  const path=offsetPolylinePoints(pts,sign*gap/2);
  if(path.length<2)return feederPath(a,b,parallel).d;
- const f=path[0],l=path.at(-1),horizontal=Math.abs(dx)>Math.abs(dy),endHorizontal=Math.abs(last.x-pts.at(-2).x)>Math.abs(last.y-pts.at(-2).y);
- const lead=Math.min(12,Math.hypot(path[1].x-f.x,path[1].y-f.y)/3),tail=Math.min(12,Math.hypot(l.x-path.at(-2).x,l.y-path.at(-2).y)/3);
- const u=horizontal?{x:f.x+Math.sign(dx)*lead,y:f.y}:{x:f.x,y:f.y+Math.sign(dy)*lead};
- const v=endHorizontal?{x:l.x-Math.sign(last.x-pts.at(-2).x)*tail,y:l.y}:{x:l.x,y:l.y-Math.sign(last.y-pts.at(-2).y)*tail};
- const out=[p,horizontal?{x:u.x,y:p.y}:{x:p.x,y:u.y},u,...path.slice(1,-1),v,endHorizontal?{x:v.x,y:q.y}:{x:q.x,y:v.y},q];
+ const horizontal=Math.abs(dx)>Math.abs(dy),endHorizontal=Math.abs(last.x-pts.at(-2).x)>Math.abs(last.y-pts.at(-2).y);
+ if(path.length>=3){
+  const axis=horizontal?'y':'x',endAxis=endHorizontal?'y':'x';
+  path[0][axis]=p[axis];path[1][axis]=p[axis];
+  path[path.length-2][endAxis]=q[endAxis];path[path.length-1][endAxis]=q[endAxis];
+  path[0]=p;path[path.length-1]=q;
+ }
+ const out=path.length>=3?path:[p,horizontal?{x:q.x,y:p.y}:{x:p.x,y:q.y},q];
  return out.map((p,j)=>(j?'L':'M')+p.x.toFixed(3)+' '+p.y.toFixed(3)).join(' ');
 }
 function offsetConnectRoute(d,offset){
