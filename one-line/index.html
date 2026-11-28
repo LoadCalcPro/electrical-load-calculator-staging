@@ -6075,6 +6075,17 @@ const syncBoxFill=()=>{boxFillColors.style.display=boxFillMode.value==='transpar
  // Keep operational controls above help, and prevent duplicate advanced panels.
  const help=document.createElement('details');help.className='equipment-category properties-help';help.innerHTML='<summary>Connection help</summary><p class="status">Drag the round handles to change equipment attachment points. For bent or U-shaped routes, drag the teal square to adjust the bend. Feeder values are descriptive labels, not automatic conductor sizing or code approval.</p>';p.appendChild(help);
  for(const field of Array.from(p.querySelectorAll('[data-parallel-color]')).map(el=>el.closest('label'))){field?.remove();}
+ const oldConductorPanel=p.querySelector('.connect-existing-conductor-properties');
+ const spacingField=p.querySelector('[data-parallel-spacing]')?.closest('label.field');
+ if(spacingField){
+  const host=document.createElement('div');host.style.cssText='display:flex;flex-direction:column;gap:6px;width:100%;';spacingField.after(host);
+  const count=Math.max(1,Math.min(5,Number(item.parallelCount)||1));let active=-1;
+  const draw=()=>{host.replaceChildren();const bar=document.createElement('div');bar.style.cssText='display:flex;gap:4px;width:100%';
+   for(let i=-1;i<count;i++){const b=document.createElement('button');b.type='button';b.style.cssText='flex:1;min-width:0;padding:4px 2px;height:34px;border:1px solid #a7bdd6;border-radius:5px;background:'+(i===active?'#d3e7ff':'white');b.textContent=i<0?'All':'L'+(i+1);b.setAttribute('aria-pressed',String(i===active));if(i>=0){const sw=document.createElement('span');sw.style.cssText='display:block;height:4px;border:1px solid #aaa;border-radius:2px;background:'+(item.parallelColors?.[i]||inkFor(item));b.append(sw);}b.onclick=()=>{active=i;draw();};bar.append(b);}host.append(bar);
+   const palette=document.createElement('div');palette.style.cssText='display:flex;gap:3px;width:100%';const apply=c=>{item.parallelColors=Array.from({length:count},(_,i)=>active===-1||active===i?c:item.parallelColors?.[i]||inkFor(item));renderCanvasOnly();draw();};for(const [c,name] of conductorPalette){const b=document.createElement('button');b.type='button';b.title=name;b.setAttribute('aria-label',name);b.style.cssText='flex:1;min-width:0;height:24px;border:1px solid #a7bdd6;border-radius:4px;background:'+c;b.onclick=()=>apply(c);palette.append(b);}host.append(palette);
+  };draw();
+  if(oldConductorPanel&&!oldConductorPanel.querySelector('input,select,button'))oldConductorPanel.remove();
+ }
  const feederLabel=p.querySelector('[data-prop="label"]')?.closest('label');
  if(feederLabel){
   const firstEditable=Array.from(p.children).find(el=>el.matches?.('label.field'));if(firstEditable&&firstEditable!==feederLabel)p.insertBefore(feederLabel,firstEditable);else if(!firstEditable)p.insertBefore(feederLabel,p.firstElementChild?.nextElementSibling||null);
