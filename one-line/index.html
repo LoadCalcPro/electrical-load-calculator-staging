@@ -3332,7 +3332,7 @@ function pairedSolarRoute(d,a,b,w,parallel,i,gap){
  if(pts.length<2)return feederPath(a,b,parallel).d;
  const p=wirePortHandle(a,b,parallel,'from'),q=wirePortHandle(b,a,parallel,'to'),first=pts[0],last=pts.at(-1);
  const dx=pts[1].x-first.x,dy=pts[1].y-first.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
- const signed=(p.x-first.x)*nx+(p.y-first.y)*ny;const count=Number(w.parallelCount)||2;const group=solarTerminalGroups(a).find(g=>g.id===w.fromPortId);const direction=group&&group.points.length>1?Math.sign((solarTerminalPoint(a,group,group.points.length-1).x-solarTerminalPoint(a,group,0).x)*nx+(solarTerminalPoint(a,group,group.points.length-1).y-solarTerminalPoint(a,group,0).y)*ny)||1:1;const path=offsetPolylinePoints(pts,w.junction?(i-(count-1)/2)*gap*direction:Math.abs(signed)<.01?0:Math.sign(signed)*gap*(count===3?1:.5));
+ const signed=(p.x-first.x)*nx+(p.y-first.y)*ny;const count=Number(w.parallelCount)||2;const group=solarTerminalGroups(a).find(g=>g.id===w.fromPortId);const direction=group&&group.points.length>1?Math.sign((solarTerminalPoint(a,group,group.points.length-1).x-solarTerminalPoint(a,group,0).x)*nx+(solarTerminalPoint(a,group,group.points.length-1).y-solarTerminalPoint(a,group,0).y)*ny)||1:1;const path=offsetPolylinePoints(pts,group&&group.points.length===count?(i-(count-1)/2)*gap*direction:Math.abs(signed)<.01?0:Math.sign(signed)*gap*(count===3?1:.5));
  if(path.length<2)return feederPath(a,b,parallel).d;
  const horizontal=Math.abs(dx)>Math.abs(dy),endHorizontal=Math.abs(last.x-pts.at(-2).x)>Math.abs(last.y-pts.at(-2).y);
  if(path.length>=3){
