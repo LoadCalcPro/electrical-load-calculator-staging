@@ -3333,6 +3333,7 @@ function pairedSolarRoute(d,a,b,w,parallel,i,gap){
  const p=wirePortHandle(a,b,parallel,'from'),q=wirePortHandle(b,a,parallel,'to'),first=pts[0],last=pts.at(-1);
  const dx=pts[1].x-first.x,dy=pts[1].y-first.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
  const signed=(p.x-first.x)*nx+(p.y-first.y)*ny;const count=Number(w.parallelCount)||2;const group=solarTerminalGroups(a).find(g=>g.id===w.fromPortId);const direction=group&&group.points.length>1?Math.sign((solarTerminalPoint(a,group,group.points.length-1).x-solarTerminalPoint(a,group,0).x)*nx+(solarTerminalPoint(a,group,group.points.length-1).y-solarTerminalPoint(a,group,0).y)*ny)||1:1;const path=offsetPolylinePoints(pts,group&&group.points.length===count?(i-(count-1)/2)*gap*direction:(i-(count-1)/2)*gap*(Math.abs(signed)>.01&&i!==((count-1)/2)?Math.sign(signed)*Math.sign(i-(count-1)/2):1));
+ if(w.toATSTap>0||w.fromATSTap>0){const reverse=w.fromATSTap>0,src=reverse?q:p,dst=reverse?p:q;const mid=reverse?(w.manualPoints||[])[0]:(w.manualPoints||[]).at(-1);const x=mid&&Math.abs(mid.x-dst.x)>gap?mid.x+(i-(count-1)/2)*gap:src.x;const out=[src,{x,y:src.y},{x,y:dst.y},dst];if(reverse)out.reverse();return out.map((v,j)=>(j?'L':'M')+v.x+' '+v.y).join(' ');}
  if(path.length<2)return feederPath(a,b,parallel).d;
  const horizontal=Math.abs(dx)>Math.abs(dy),endHorizontal=Math.abs(last.x-pts.at(-2).x)>Math.abs(last.y-pts.at(-2).y);
  if(path.length>=3){
