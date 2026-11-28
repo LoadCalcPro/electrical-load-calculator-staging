@@ -5345,7 +5345,7 @@ function installSelectedItemHeading(){
  const names={planwall:'Wall',planroom:'Room',planwindow:'Window',plandoor:'Door',planpanel:'Panel',plandimension:'Dimension',plantransformer:'Transformer',plangenerator:'Generator',planclearance:'Clearance',line:'Line',polyroute:'Polyline',wire:'Connection',annotation:'Text / Leader','measured-area':'Area Measurement'};
  const humanize=v=>String(v||'').replace(/^plan(?=[A-Z]|[a-z])/,'').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[-_]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
  let name=item?.planConduit?(item.planConduit.location==='Above Ground'?'Above-Ground Conduit':'Underground Conduit'):item?.type==='planwindow'?(item.windowStyle||'Window'):item?.type==='plandoor'?(item.doorStyle==='double'?'Double Hinged Door':item.doorStyle==='sliding'?(item.slideConfig==='double'?'Double Sliding Door':item.slideConfig==='bypass'?'Bypass Sliding Door':'Single Sliding Door'):'Single Hinged Door'):item?.equipmentSubtype||names[item?.type]||names[item?.kind]||names[kind]||humanize(item?.type||kind);
- if(item?.shape)name=humanize(item.shape);
+ if(kind==='annotation'&&$('properties')?.classList.contains('numbered-note-properties'))name='Numbered Notes';else if(item?.shape)name=humanize(item.shape);
  const roots=Array.from(inspector.querySelectorAll('#properties,#textInspector'));
  let placed=false;
  for(const root of roots){
