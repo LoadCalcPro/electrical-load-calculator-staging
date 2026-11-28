@@ -3340,6 +3340,12 @@ function pairedSolarRoute(d,a,b,w,parallel,i,gap){
   path[path.length-2][endAxis]=q[endAxis];path[path.length-1][endAxis]=q[endAxis];
   path[0]=p;path[path.length-1]=q;
  }
+ if(count===3&&((w.fromPortId==='ats-bottom-three'&&w.toPortId==='solar-bus-input')||(w.toPortId==='ats-bottom-three'&&w.fromPortId==='solar-bus-input'))&&!(w.manualPoints||[]).length){
+ const forward=w.fromPortId==='ats-bottom-three',top=forward?p:q,bottom=forward?q:p;
+ const upper=forward?a:b,lower=forward?b:a;
+ const lo=upper.y+bounds(upper).b,hi=lower.y-bounds(lower).t;
+ if(hi>lo+1){const shift=bottom.x-top.x,order=shift>=0?2-i:i,mid=lo+(hi-lo)/2+(order-1)*Math.min(gap,(hi-lo)/4);const points=[top,{x:top.x,y:mid},{x:bottom.x,y:mid},bottom];if(!forward)points.reverse();return points.map((v,j)=>(j?'L':'M')+v.x.toFixed(3)+' '+v.y.toFixed(3)).join(' ');}
+ }
  const out=path.length>=3?path:Math.abs(p.x-q.x)<.01||Math.abs(p.y-q.y)<.01?[p,q]:horizontal?[p,{x:(p.x+q.x)/2,y:p.y},{x:(p.x+q.x)/2,y:q.y},q]:[p,{x:p.x,y:(p.y+q.y)/2},{x:q.x,y:(p.y+q.y)/2},q];
  return out.map((p,j)=>(j?'L':'M')+p.x.toFixed(3)+' '+p.y.toFixed(3)).join(' ');
 }
