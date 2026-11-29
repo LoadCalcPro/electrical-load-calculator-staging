@@ -1176,6 +1176,11 @@ body[data-drawing-view="plan"] #equipmentLibrary > label#customEquipmentSizeWrap
  padding-left:18px!important;text-align:left!important;
 }
 #equipmentLibrary #library{padding-top:4px!important}
+/* Compact library category headers; preserve category contents and ordering. */
+#equipmentLibrary #library{row-gap:4px}
+#equipmentLibrary .equipment-category{margin-block:0}
+#equipmentLibrary .equipment-category:not([open])>summary{padding-block:4px;min-height:26px;box-sizing:border-box}
+
 #equipmentLibrary .equipment-category:first-child{margin-top:0!important}
 /* Compact equipment properties directly below formatting controls. */
 #properties .property-priority{
