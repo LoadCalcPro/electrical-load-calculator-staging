@@ -8406,4 +8406,41 @@ document.addEventListener('pointerdown',e=>bar.querySelectorAll('.project-menu[o
 }
 if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
 })();
+</script><style>
+#equipmentSearchRow{display:flex;gap:5px;align-items:center;margin:0 0 8px}
+#equipmentSearch{min-width:0;flex:1;width:100%;box-sizing:border-box;border:1px solid #b9cce2;border-radius:6px;padding:7px 8px;font:inherit;font-size:13px;color:#111;background:white}
+#equipmentSearchClear{padding:5px 8px;border:1px solid #b9cce2;border-radius:6px;background:white;color:#111;cursor:pointer}
+#equipmentLibrary .library-search-hidden{display:none!important}
+#equipmentSearchStatus{font-size:12px;color:#405a74;margin-bottom:6px}
+</style><script>
+(function(){
+function setup(){
+const lib=document.getElementById('library');if(!lib||document.getElementById('equipmentSearch'))return;
+const row=document.createElement('div');row.id='equipmentSearchRow';
+const input=document.createElement('input');input.id='equipmentSearch';input.type='search';input.placeholder='Find equipment…';input.setAttribute('aria-label','Find equipment');
+const clear=document.createElement('button');clear.id='equipmentSearchClear';clear.type='button';clear.textContent='×';clear.setAttribute('aria-label','Clear equipment search');clear.hidden=true;
+const status=document.createElement('div');status.id='equipmentSearchStatus';status.setAttribute('aria-live','polite');status.hidden=true;
+row.append(input,clear);lib.before(row,status);
+const saved=new Map();let previousView=document.body.dataset.drawingView;
+function restore(){lib.querySelectorAll('.library-search-hidden').forEach(e=>e.classList.remove('library-search-hidden'));for(const [d,open] of saved)if(d.isConnected)d.open=open;saved.clear();}
+function filter(){
+restore();const q=input.value.trim().toLowerCase();clear.hidden=!q;status.hidden=!q;if(!q)return;
+let count=0;
+const categories=[...lib.querySelectorAll('details.equipment-category,details.plan-symbol-subcategory')];
+const available=categories.filter(d=>{let p=d;while(p&&p!==lib){if(p.tagName==='DETAILS'&&getComputedStyle(p).display==='none')return false;p=p.parentElement;}return true;});
+for(const d of available){saved.set(d,d.open);d.open=true;}
+for(const b of lib.querySelectorAll('.category-items button')){
+const parents=categories.filter(d=>d.contains(b));if(parents.some(d=>!available.includes(d))||getComputedStyle(b).display==='none')continue;
+const label=[b.dataset.name,b.dataset.ladder,b.title,b.textContent,...parents.map(d=>d.querySelector(':scope > summary')?.textContent)].filter(Boolean).join(' ').toLowerCase();
+const match=q.split(/\s+/).every(w=>label.includes(w));b.classList.toggle('library-search-hidden',!match);if(match)count++;
+}
+for(const d of available.reverse()){const found=[...d.querySelectorAll('.category-items button')].some(b=>!b.classList.contains('library-search-hidden')&&getComputedStyle(b).display!=='none'&&!b.closest('.library-search-hidden'));d.classList.toggle('library-search-hidden',!found);}
+status.textContent=count?count+' matching items':'No matching equipment';
+}
+input.addEventListener('input',filter);clear.addEventListener('click',()=>{input.value='';filter();input.focus();});
+input.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){input.value='';filter();input.blur();}});
+new MutationObserver(()=>{const view=document.body.dataset.drawingView;if(view!==previousView){previousView=view;input.value='';filter();}}).observe(document.body,{attributes:true,attributeFilter:['data-drawing-view']});
+}
+if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
+})();
 </script></body></html>
