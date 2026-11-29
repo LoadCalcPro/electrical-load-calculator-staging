@@ -8622,7 +8622,7 @@ if(document.readyState==='complete')setup();else window.addEventListener('load',
 (function(){
 function setup(){
 const status=document.getElementById('status');if(!status||document.getElementById('drawingStatusBar'))return;
-const bar=document.createElement('div');bar.id='drawingStatusBar';bar.setAttribute('role','group');bar.setAttribute('aria-label','Drawing status');status.before(bar);bar.append(status);
+const bar=document.createElement('div');bar.id='drawingStatusBar';bar.setAttribute('role','group');bar.setAttribute('aria-label','Drawing status');const center=status.closest('.center');if(!center)return;center.append(bar);bar.append(status);
 const fields={};for(const key of ['sheet','scale','paper','snap','grid','zoom']){const el=document.createElement('span');el.id='drawingStatus-'+key;fields[key]=el;bar.append(el);}
 const by=id=>document.getElementById(id);
 const label=id=>{const e=by(id);return e?.selectedOptions?.[0]?.textContent.trim()||'';};
@@ -8637,4 +8637,12 @@ window.addEventListener('resize',update);update();
 }
 if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
 })();
-</script></body></html>
+</script><style>
+@media screen{
+body:has(.suite-header) main#drawingMain>.center{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:4px!important}
+body:has(.suite-header) main#drawingMain>.center>.project-meta-collapse{grid-row:1}
+body:has(.suite-header) main#drawingMain>.center>#drawingStickyToolbar{grid-row:2}
+body:has(.suite-header) main#drawingMain>.center>.workspace{grid-row:3;height:auto!important;min-height:0!important;max-height:100%;box-sizing:border-box}
+body:has(.suite-header) main#drawingMain>.center>#drawingStatusBar{grid-row:4;display:flex!important;visibility:visible!important;position:relative;min-height:28px;margin:0;align-self:end;z-index:2}
+}
+</style></body></html>
