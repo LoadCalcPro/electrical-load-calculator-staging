@@ -5551,6 +5551,21 @@ return `<g data-wire="${w.id}" style="cursor:pointer">${Array.from({length:Math.
    lines.forEach((line,index)=>{const span=document.createElementNS('http://www.w3.org/2000/svg','tspan');span.setAttribute('x',x);span.setAttribute('dy',index?'1.25em':'0');span.textContent=line||' ';node.appendChild(span);});
   }
  }
+ // Fit title text inside its block without overwriting the user's preferred font size.
+ if(dividerPosition==='right'||dividerPosition==='bottom'){
+  const h=sheetHeightUnits(),right=dividerPosition==='right';
+  for(const t of $('titleblock').querySelectorAll('text[data-project-text]')){
+   if(t.style.display==='none')continue;
+   const key=t.dataset.projectText,loX=right?982-divider+6:24,hiX=976,loY=right?(key==='drawingTitle'?22:['drawingScale','sheetNumber'].includes(key)?h-79:151):h-divider+6,hiY=right?(key==='drawingTitle'?139:['drawingScale','sheetNumber'].includes(key)?h-25:h-91):h-25;
+   try{
+    let b=t.getBBox(),x=Number(t.getAttribute('x')),y=Number(t.getAttribute('y')),angle=Number(projectTextStyles[key]?.rotation??(right&&['project','address'].includes(key)?-90:0)),rad=angle*Math.PI/180;
+    const bounds=()=>{const b=t.getBBox(),p=[[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].map(([a,z])=>[x+(a-x)*Math.cos(rad)-(z-y)*Math.sin(rad),y+(a-x)*Math.sin(rad)+(z-y)*Math.cos(rad)]);return [Math.min(...p.map(v=>v[0])),Math.max(...p.map(v=>v[0])),Math.min(...p.map(v=>v[1])),Math.max(...p.map(v=>v[1]))];};
+    let [l,r,u,d]=bounds();const factor=Math.min(1,(hiX-loX)/Math.max(1,r-l),(hiY-loY)/Math.max(1,d-u));if(factor<1){t.setAttribute('font-size',Math.max(1,Number(t.getAttribute('font-size'))*factor));[l,r,u,d]=bounds();}
+    const dx=l<loX?loX-l:r>hiX?hiX-r:0,dy=u<loY?loY-u:d>hiY?hiY-d:0;
+    if(dx||dy){x+=dx;y+=dy;t.setAttribute('x',x);t.setAttribute('y',y);for(const span of t.querySelectorAll('tspan'))span.setAttribute('x',x);t.setAttribute('transform','rotate('+angle+' '+x+' '+y+')');}
+   }catch(e){}
+  }
+ }
  // Draw a separate highlight behind project text, including multiline blocks.
  for(const node of $('titleblock').querySelectorAll('text[data-project-text]')){
   const color=projectTextStyles[node.dataset.projectText]?.highlight;
