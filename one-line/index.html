@@ -323,8 +323,8 @@ body:not(.drawing-zoomed) .workspace{padding-right:0;padding-bottom:0}
    not below the editor or on the drawing SVG. */
 @media screen and (min-width:1000px){
  body:has(.suite-header) #viewport::after{
-  content:"";display:block;height:120px;min-height:120px;
-  pointer-events:none;background:#fff;
+  content:none;display:none;height:0;min-height:0;
+  pointer-events:none;
  }
 }
 /* Optional side panels; both are expanded when the editor first opens. */
@@ -537,7 +537,7 @@ body:has(.suite-header) main#drawingMain.library-collapsed.inspector-collapsed{g
 /* Allow scrolling past the end of each sheet to inspect its complete footer. */
 #viewportSheetPages .viewport-sheet-page{padding-bottom:0!important}
 #viewportSheetPages .viewport-sheet-content{overflow:visible!important}
-#viewportSheetPages{padding-bottom:0!important}
+#viewportSheetPages{padding-bottom:10px!important}
 
 /* Keep the document scrollbar narrow and make the right reopen rail unmistakable. */
 @media screen and (min-width:1000px){
