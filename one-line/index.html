@@ -7811,7 +7811,7 @@ $('previousSheet').onclick=()=>{const sheets=sheetsForView(),i=sheets.findIndex(
 $('nextSheet').onclick=()=>{const sheets=sheetsForView(),i=sheets.findIndex(s=>s.id===currentSheetId);if(i>=0&&i<sheets.length-1){loadSheet(sheets[i+1].id);scrollSelectedSheetIntoView(sheets[i+1].id);}};
 $('addSheet').onclick=()=>addProjectSheet(false);
 $('duplicateSheet').onclick=()=>{
- const view=drawingView,sheets=sheetsForView(view);if(!sheets.length)return;storeCurrentSheet();captureCurrentSheetPage();
+ const view=drawingView,sheets=sheetsForView(view);if(!sheets.length)return;if(sheets.length===1&&sheets[0].id===currentSheetId){addProjectSheet(true);return;}storeCurrentSheet();captureCurrentSheetPage();
  const dialog=document.createElement('dialog');dialog.style.cssText='border:1px solid #aab9cc;border-radius:8px;padding:20px;width:min(420px,90vw);box-sizing:border-box;color:#172334;background:white;';
  const heading=document.createElement('h3');heading.textContent='Duplicate Sheet — '+({plan:'Plan View',one:'Line Diagram',ladder:'Ladder Diagram'}[view]);heading.style.margin='0 0 12px';dialog.append(heading);
  const label=document.createElement('label');label.textContent='Select the sheet you want to duplicate:';label.style.display='block';dialog.append(label);
