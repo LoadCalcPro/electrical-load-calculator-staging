@@ -2071,7 +2071,7 @@ measureButton.textContent='Straight';
 const measureToolbarAnchor=$('fieldMeasureMode');
 measureToolbarAnchor.hidden=true;
 measureToolbarAnchor.style.display='none';
-const measureDropdown=document.createElement('span');
+const measureDropdown=document.createElement('span');measureDropdown.id='actualMeasureDropdown';
 measureDropdown.style.cssText='display:inline-flex;align-items:center;gap:4px;position:relative';
 const measureToggle=document.createElement('button');
 measureToggle.type='button';measureToggle.textContent='Measure ▾';
@@ -2084,7 +2084,7 @@ measureToolbarAnchor.parentNode.insertBefore(measureDropdown,measureToolbarAncho
 measureOptions.appendChild(measureButton);measureOptions.appendChild(areaMeasureButton);
 measureButton.style.margin='2px';areaMeasureButton.style.margin='2px';
 measureToggle.addEventListener('click',()=>{measureOptions.hidden=!measureOptions.hidden;});
-[measureButton,areaMeasureButton].forEach(button=>button.addEventListener('click',()=>{measureOptions.hidden=true;}));
+[measureButton,areaMeasureButton].forEach(button=>button.addEventListener('click',()=>{if(measureToggle.style.display!=='none')measureOptions.hidden=true;}));
 // Preserve the old measurementMenu as a container for existing per-area deletion controls.
 measureButton.parentNode.insertBefore(measurementMenu,measureButton.nextSibling);
 let straightMeasureOverlay=null;
@@ -8370,13 +8370,13 @@ select.shared-pattern-original{display:none!important}
 function compactToolbar(){
 const root=document.getElementById('drawingStickyToolbar');if(!root||root.dataset.compactReady)return;root.dataset.compactReady='1';
 const by=id=>document.getElementById(id);
-const groups=[['Draw',['lineMode','polyMode','shapeMode','cloudMode']],['Connect',['connectMode','newConnectionStyle','switchLegMode','homeRunMode']],['Notes',['addNote','addNumberedNote']],['Measure',['fieldMeasureMode','planScaleControl','calibrateBackground']],['Import',['insertReport','fitImportedDrawing']],['View',['zoomSelection','gridToggle','manageBackgrounds','guideControls']],['Sheet',['paper']]];
+const groups=[['Draw',['lineMode','polyMode','shapeMode','cloudMode']],['Connect',['connectMode','newConnectionStyle','switchLegMode','homeRunMode']],['Notes',['addNote','addNumberedNote']],['Measure',['actualMeasureDropdown','calibrateBackground']],['Import',['insertReport','fitImportedDrawing']],['View',['zoomSelection','gridToggle','manageBackgrounds','guideControls']],['Sheet',['paper']]];
 for(const [name,ids] of groups){
-const els=ids.map(id=>{const e=by(id);if(!e)return null;if(id==='newConnectionStyle'||id==='paper')return e.closest('label');if(id==='calibrateBackground')return e.parentElement;return e;}).filter(Boolean);
+const els=ids.map(id=>{const e=by(id);if(!e)return null;if(id==='newConnectionStyle'||id==='paper')return e.closest('label');if(id==='calibrateBackground')return e.parentElement;if(id==='actualMeasureDropdown'){const options=e.lastElementChild;options.hidden=false;options.style.cssText='display:flex;flex-direction:column;gap:4px';e.firstElementChild.style.display='none';e.style.display='block';return e;}return e;}).filter(Boolean);
 if(!els.length)continue;
 const d=document.createElement('details');d.className='compact-tool-menu';const h=document.createElement('summary');h.textContent=name;const p=document.createElement('div');d.append(h,p);els[0].before(d);els.forEach(e=>p.append(e));
 d.addEventListener('toggle',()=>{if(d.open)root.querySelectorAll('.compact-tool-menu[open]').forEach(x=>{if(x!==d)x.open=false;});});
-p.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('#calibrateBackground,#calibrationControls,#guideControls'))d.open=false;});
+p.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('#calibrateBackground,#calibrationControls,#guideControls,#actualMeasureDropdown'))d.open=false;});
 }
 document.addEventListener('pointerdown',e=>{root.querySelectorAll('.compact-tool-menu[open]').forEach(d=>{if(!d.contains(e.target))d.open=false;});});
 }
@@ -8401,7 +8401,7 @@ if(!title||!logo||!nav)return;
 function menu(name,items){const d=document.createElement('details'),h=document.createElement('summary'),p=document.createElement('div');d.className='project-menu';h.textContent=name;d.append(h,p);bar.insertBefore(d,nav);items.filter(Boolean).forEach(e=>p.append(e));d.addEventListener('toggle',()=>{if(d.open)bar.querySelectorAll('.project-menu[open]').forEach(x=>{if(x!==d)x.open=false;});});p.addEventListener('click',e=>{if(e.target.closest('button'))d.open=false;});return d;}
 menu('Project',[title,logo]);
 const paper=document.getElementById('paper')?.closest('label'),old=paper?.closest('.compact-tool-menu');
-menu('Sheet',[paper,document.getElementById('duplicateSheet'),document.getElementById('removeSheet')]);
+menu('Sheet',[paper,document.getElementById('planScaleControl'),document.getElementById('duplicateSheet'),document.getElementById('removeSheet')]);
 if(old&&!old.querySelector('div').children.length)old.remove();
 document.addEventListener('pointerdown',e=>bar.querySelectorAll('.project-menu[open]').forEach(d=>{if(!d.contains(e.target))d.open=false;}));
 }
