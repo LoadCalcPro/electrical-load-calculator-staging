@@ -8523,4 +8523,25 @@ enhance();new MutationObserver(enhance).observe(lib,{childList:true,subtree:true
 }
 if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
 })();
+</script><style>
+:is(.compact-tool-menu,.project-menu)>summary,#printToggle,#drawingEditMenuButton{box-sizing:border-box!important;border:1px solid #b9cce2!important;border-radius:7px!important;background:#fff!important;color:#111!important;padding:7px 9px!important;font:13px Arial,sans-serif!important;line-height:18px!important;white-space:nowrap!important;cursor:pointer}
+:is(.compact-tool-menu,.project-menu)[open]>summary,#printToggle[aria-expanded="true"],#drawingEditMenuButton[aria-expanded="true"]{background:#e8f1ff!important;border-color:#729ac4!important}
+:is(.compact-tool-menu,.project-menu)[open]>summary:after{content:' ▴'!important}
+:is(.compact-tool-menu,.project-menu)>div,#printSavePanel,#drawingObjectMenu{box-sizing:border-box!important;background:white!important;color:#111!important;border:1px solid #b9cce2!important;border-radius:8px!important;padding:6px!important;min-width:200px!important;max-width:calc(100vw - 16px)!important;box-shadow:0 5px 18px #0002!important;font:13px Arial,sans-serif!important}
+:is(.compact-tool-menu,.project-menu)>div button,#printSavePanel>button,#drawingObjectMenu>button{box-sizing:border-box!important;display:block;width:100%!important;text-align:left!important;min-height:32px!important;padding:6px 9px!important;margin:2px 0!important;border-radius:5px!important;font:13px Arial,sans-serif!important;color:#111!important;white-space:normal!important}
+:is(.compact-tool-menu,.project-menu)>div button:hover,#printSavePanel>button:hover,#drawingObjectMenu>button:hover{background:#e8f1ff!important}
+:is(.compact-tool-menu,.project-menu)>div button.active{background:#dbeafe!important;border-color:#729ac4!important}
+:is(.compact-tool-menu,.project-menu)>div button:disabled,#drawingObjectMenu>button:disabled{opacity:.45;cursor:default}
+</style><script>
+(function(){
+const selector='.compact-tool-menu,.project-menu';
+const buttons=['printToggle','drawingEditMenuButton'];
+function closeOthers(keep){
+document.querySelectorAll(selector+'').forEach(d=>{if(d!==keep&&d.open)d.open=false;});
+for(const id of buttons){const b=document.getElementById(id);if(b&&b!==keep&&b.getAttribute('aria-expanded')==='true')b.click();}
+}
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches?.(selector)&&d.open){closeOthers(d);const p=d.querySelector(':scope > div');if(p){p.style.left='0';const r=p.getBoundingClientRect();if(r.right>innerWidth-8)p.style.left=(innerWidth-8-r.right)+'px';}}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('#printToggle,#drawingEditMenuButton');if(b)closeOthers(b);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOthers(null);},true);
+})();
 </script></body></html>
