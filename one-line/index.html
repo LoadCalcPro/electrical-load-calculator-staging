@@ -8443,4 +8443,19 @@ new MutationObserver(()=>{const view=document.body.dataset.drawingView;if(view!=
 }
 if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
 })();
+</script><script>
+(function(){
+const names={"Bidirectional Utility Meter":"Bidirectional Meter","Fused Solar AC Disconnect":"Fused AC Disconnect","Solar AC Disconnect":"AC Disconnect","Solar Load Center":"Load Center","Solar Combiner Panel":"Combiner Panel","Solar Automatic Transfer Switch":"Transfer Switch","Solar Generator":"Generator","Solar Junction Box":"Junction Box","PV Module with Microinverter":"Module with Microinverter","Solar Gateway":"Gateway","1-Pole Solar Breaker":"1-Pole Breaker","2-Pole Solar Breaker":"2-Pole Breaker","3-Pole Solar Breaker":"3-Pole Breaker","Pool Subpanel":"Subpanel","Pool Pump":"Pump","Variable-Speed Pool Pump":"Variable-Speed Pump","Pool Heater":"Heater","Pool Heat Pump":"Heat Pump","Pool Lighting":"Lighting","Pool Bonding Detail":"Bonding Detail","Pool Controller":"Controller","Wall-Mounted Light Fixture":"Wall-Mounted Light","Equipment Receptacle / Direct Connection":"Equipment Receptacle / Direct Connection","Electrical Panel Symbol":"Panel Symbol","Dual-Action Manual Pull Station":"Dual-Action Pull Station","Basic Rectangle":"Rectangle","Basic Square":"Square","Basic Circle":"Circle","Basic Oval":"Oval","Basic Triangle":"Triangle","Basic Diamond":"Diamond","Basic Hexagon":"Hexagon","Basic Semicircle":"Semicircle","Basic Arc":"Arc","Basic Line":"Line","Basic Polyline":"Polyline","Basic Cross":"Cross","Basic Arrow":"Arrow","Basic Pentagon":"Pentagon"};
+function shorten(){
+const lib=document.getElementById('library');if(!lib)return;
+for(const b of lib.querySelectorAll('button[data-name]')){
+const full=b.dataset.name,short=names[full];if(!short||short===full)continue;
+const walker=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let t;
+while(t=walker.nextNode()){if(t.parentElement.closest('svg,[aria-hidden="true"]'))continue;if(t.nodeValue.includes(full))t.nodeValue=t.nodeValue.replace(full,short);}
+b.title=full;b.setAttribute('aria-label',full);
+}
+}
+function setup(){shorten();const lib=document.getElementById('library');if(lib)new MutationObserver(shorten).observe(lib,{childList:true,subtree:true});}
+if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
+})();
 </script></body></html>
