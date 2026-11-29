@@ -8566,4 +8566,48 @@ sep();icon(document.getElementById('zoomOut'),'minus','Zoom Out');bar.append(doc
 }
 if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
 })();
+</script><style>
+#drawingFavorites{margin:6px 0 10px;border:1px solid #b9cce2;border-radius:7px;background:white;color:#111}
+#drawingFavorites[hidden]{display:none!important}
+#drawingFavorites>summary{padding:7px 9px;cursor:pointer;font-size:13px;font-weight:600}
+#favoriteEdit{margin:4px 8px;padding:5px 8px;font-size:12px;color:#111}
+#favoriteEdit[aria-pressed="true"]{background:#dbeafe;border-color:#729ac4}
+#favoriteItems{padding:4px 8px 8px;display:grid;gap:4px}
+#favoriteItems button{display:flex;align-items:center;gap:8px;text-align:left;color:#111;background:white;border:1px solid #b9cce2;border-radius:5px;padding:5px 8px;min-height:34px;font-size:12px}
+#favoriteItems svg{width:28px;height:28px;flex:none}
+#favoriteItems small{font-size:12px;color:#405a74}
+#library .favorite-marked{outline:1px solid #b78b28;outline-offset:-2px}
+#library.favorite-editing button[data-add],#library.favorite-editing button[data-ladder]{cursor:copy}
+</style><script>
+(function(){
+function setup(){
+const lib=document.getElementById('library');if(!lib||document.getElementById('drawingFavorites'))return;
+const storageKey='loadcalcpro-drawing-favorites-v1';let favorites={};try{favorites=JSON.parse(localStorage.getItem(storageKey)||'{}')||{};}catch{}
+let editing=false;const section=document.createElement('details');section.id='drawingFavorites';section.open=true;
+const summary=document.createElement('summary');summary.textContent='★ Favorites';
+const edit=document.createElement('button');edit.id='favoriteEdit';edit.type='button';edit.textContent='Manage favorites';edit.setAttribute('aria-pressed','false');
+const items=document.createElement('div');items.id='favoriteItems';section.append(summary,edit,items);lib.before(section);
+const view=()=>document.body.dataset.drawingView||'default';
+const key=b=>JSON.stringify(Object.entries(b.dataset).filter(([k])=>!['favorite','name'].includes(k)).sort().concat([['name',b.dataset.name||b.title||b.textContent.trim()]]));
+function available(){return [...lib.querySelectorAll('button[data-add],button[data-ladder]')].filter(b=>{for(let p=b;p&&p!==lib;p=p.parentElement){if(getComputedStyle(p).display==='none'&&!p.classList.contains('library-search-hidden'))return false;}return true;});}
+function render(){
+const saved=new Set(Array.isArray(favorites[view()])?favorites[view()]:[]);const buttons=available();items.replaceChildren();
+for(const b of lib.querySelectorAll('.favorite-marked'))b.classList.remove('favorite-marked');
+for(const b of buttons){if(!saved.has(key(b)))continue;if(editing)b.classList.add('favorite-marked');const tile=document.createElement('button');tile.type='button';const svg=b.querySelector('svg');if(svg)tile.append(svg.cloneNode(true));const label=b.dataset.name||b.title||b.textContent.trim();tile.append(document.createTextNode(label));tile.title=editing?'Remove '+label:'Add '+label;tile.onclick=()=>{if(editing)toggle(b);else b.click();};items.append(tile);}
+if(!items.children.length){const hint=document.createElement('small');hint.textContent='Choose Manage favorites to add frequently used equipment.';items.append(hint);}
+edit.textContent=editing?'Done — click symbols to toggle':'Manage favorites';edit.setAttribute('aria-pressed',String(editing));lib.classList.toggle('favorite-editing',editing);
+section.hidden=!!document.getElementById('equipmentSearch')?.value.trim();
+}
+function toggle(b){const saved=new Set(Array.isArray(favorites[view()])?favorites[view()]:[]);const id=key(b);if(saved.has(id))saved.delete(id);else saved.add(id);favorites[view()]=[...saved];try{localStorage.setItem(storageKey,JSON.stringify(favorites));}catch{}render();}
+edit.onclick=()=>{editing=!editing;render();};
+lib.addEventListener('click',e=>{const b=e.target.closest('button[data-add],button[data-ladder]');if(editing&&b){e.preventDefault();e.stopImmediatePropagation();toggle(b);}},true);
+lib.addEventListener('contextmenu',e=>{const b=e.target.closest('button[data-add],button[data-ladder]');if(b&&editing){e.preventDefault();toggle(b);}});
+document.addEventListener('input',e=>{if(e.target.id==='equipmentSearch')render();});
+document.addEventListener('click',e=>{if(e.target.closest('#equipmentSearchClear'))render();});
+new MutationObserver(()=>{editing=false;render();}).observe(document.body,{attributes:true,attributeFilter:['data-drawing-view']});
+new MutationObserver(()=>render()).observe(lib,{childList:true,subtree:true});
+render();
+}
+if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
+})();
 </script></body></html>
