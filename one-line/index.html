@@ -2476,7 +2476,15 @@ $('editOriginalOCR').addEventListener('click',async()=>{
   for(const w of words){const b=w.bbox;let r=0,g=0,blue=0,n=0;for(let y=Math.max(0,Math.floor(b.y0));y<Math.min(canvas.height,Math.ceil(b.y1));y++)for(let x=Math.max(0,Math.floor(b.x0));x<Math.min(canvas.width,Math.ceil(b.x1));x++){const i=(y*canvas.width+x)*4,d=original.data;if(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])>35){r+=d[i];g+=d[i+1];blue+=d[i+2];n++;}}if(n>3)w.inkColor='#'+[r,g,blue].map(v=>Math.round(v/n).toString(16).padStart(2,'0')).join('');}
   if(!words.length)throw Error('No text locations recognized.');
   originalOCRSession={kind:im.kind,src:im.src,width:image.naturalWidth,height:image.naturalHeight,words,sheet:currentSheetId};
-  mode='select';output.textContent='Recognized '+words.length+' words. Double-click an original word to edit it. Press Escape to exit Edit Original.';
+  mode='select';
+  const recognizedLines=[];for(const word of [...words].sort((a,b)=>a.bbox.y0-b.bbox.y0)){const b=word.bbox,cy=(b.y0+b.y1)/2;let line=recognizedLines.find(l=>Math.abs(l.cy-cy)<Math.max(3,(b.y1-b.y0)*.55));if(!line){line={cy,words:[]};recognizedLines.push(line);}line.words.push(word);}
+  const ordered=recognizedLines.sort((a,b)=>a.cy-b.cy);const fullText=ordered.map(l=>l.words.sort((a,b)=>a.bbox.x0-b.bbox.x0).map(w=>w.text).join(' ')).join('\n');
+  const scale=Math.min(im.w/image.naturalWidth,im.h/image.naturalHeight),ox=im.x+(im.w-image.naturalWidth*scale)/2,oy=im.y+(im.h-image.naturalHeight*scale)/2;
+  const x0=Math.min(...words.map(w=>w.bbox.x0)),y0=Math.min(...words.map(w=>w.bbox.y0)),x1=Math.max(...words.map(w=>w.bbox.x1)),y1=Math.max(...words.map(w=>w.bbox.y1));
+  const heights=words.map(w=>w.bbox.y1-w.bbox.y0).sort((a,b)=>a-b),fs=Math.max(.25,heights[Math.floor(heights.length/2)]*scale*1.35);
+  const note={id:next++,text:fullText,x:ox+x0*scale,y:oy+y0*scale+fs,color:'#111111',fontSize:fs,fontFamily:'Arial',align:'start',leader:false,originalOCR:{kind:im.kind,key:'full:'+x0+','+y0,x:ox+x0*scale,y:oy+y0*scale,w:(x1-x0)*scale,h:(y1-y0)*scale}};
+  const existing=annotations.find(a=>a.originalOCR?.kind===im.kind&&a.originalOCR.key===note.originalOCR.key);if(!existing){annotations.push(note);recordOCRCorrection(null,structuredClone(note));}
+  selected={kind:'annotation',id:(existing||note).id};originalOCRSession=null;const inspector=$('drawingInspector');if(inspector?.classList.contains('collapsed'))$('toggleInspector')?.click();render();$('ocrToolbarMenu').open=false;output.textContent='Recognized '+words.length+' words.';
  }catch(error){output.textContent='Edit Original: '+(error.message||'Unable to recognize text.');}finally{delete button.dataset.ocrBusy;syncOCRButtons();}
 });
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&originalOCRSession&&!noteInlineSession){originalOCRSession=null;$('recognizedDimensions').textContent='Edit Original closed.';}},true);
