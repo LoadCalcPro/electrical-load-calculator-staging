@@ -5775,7 +5775,7 @@ function endpointPair(value){
 function endpointGraphic(value,x,y,angle,size,color,dimensions){
  if(value==='none')return '';
  const shapes={arrow:'<path d="M-8 -5 L0 0 L-8 5"/>',circle:'<circle r="5" fill="white"/>',semicircle:'<path d="M0 -5 V5 A5 5 0 0 0 0 -5 Z" fill="white"/>',dot:'<circle r="3" fill="currentColor"/>',twisted:'<path d="M2 -6 Q-7 -5 -4 0 Q3 4 -3 7" stroke-linecap="round"/>'};
- return '<g transform="translate('+x+' '+y+') rotate('+(angle+(Number(dimensions?.rotation)||0))+') scale('+(size*(Number(dimensions?.width)||({arrow:8,circle:10,semicircle:5,dot:6}[value]||10))/({arrow:8,circle:10,semicircle:5,dot:6}[value]||10))+' '+(size*(Number(dimensions?.height)||({dot:6}[value]||10))/({dot:6}[value]||10))+')" color="'+color+'" stroke="'+color+'" stroke-width="1.5" fill="none" stroke-linejoin="round" pointer-events="none">'+(shapes[value]||'')+'</g>';
+ return '<g transform="translate('+x+' '+y+') rotate('+(angle+(Number(dimensions?.rotation)||0))+') scale('+(size*(Number(dimensions?.width)||({arrow:8,circle:10,semicircle:5,dot:6}[value]||10))/({arrow:8,circle:10,semicircle:5,dot:6}[value]||10))+' '+(size*(Number(dimensions?.height)||({dot:6}[value]||10))/({dot:6}[value]||10))+')" color="'+color+'" stroke="'+color+'" stroke-width="1.5" fill="none" stroke-linejoin="round" pointer-events="none">'+(shapes[value]||'').replace(/<(path|circle)\b/g,'<$1 vector-effect="non-scaling-stroke"')+'</g>';
 }
 function mountLineEndpointButtons(select){
  if(!select||select.dataset.endpointMounted)return;
