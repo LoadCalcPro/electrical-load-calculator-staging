@@ -7810,7 +7810,20 @@ $('sheetPicker').addEventListener('change',e=>{const id=Number(e.target.value);l
 $('previousSheet').onclick=()=>{const sheets=sheetsForView(),i=sheets.findIndex(s=>s.id===currentSheetId);if(i>0){loadSheet(sheets[i-1].id);scrollSelectedSheetIntoView(sheets[i-1].id);}};
 $('nextSheet').onclick=()=>{const sheets=sheetsForView(),i=sheets.findIndex(s=>s.id===currentSheetId);if(i>=0&&i<sheets.length-1){loadSheet(sheets[i+1].id);scrollSelectedSheetIntoView(sheets[i+1].id);}};
 $('addSheet').onclick=()=>addProjectSheet(false);
-$('duplicateSheet').onclick=()=>addProjectSheet(true);
+$('duplicateSheet').onclick=()=>{
+ const view=drawingView,sheets=sheetsForView(view);if(!sheets.length)return;storeCurrentSheet();captureCurrentSheetPage();
+ const dialog=document.createElement('dialog');dialog.style.cssText='border:1px solid #aab9cc;border-radius:8px;padding:20px;width:min(420px,90vw);box-sizing:border-box;color:#172334;background:white;';
+ const heading=document.createElement('h3');heading.textContent='Duplicate Sheet — '+({plan:'Plan View',one:'Line Diagram',ladder:'Ladder Diagram'}[view]);heading.style.margin='0 0 12px';dialog.append(heading);
+ const label=document.createElement('label');label.textContent='Select the sheet you want to duplicate:';label.style.display='block';dialog.append(label);
+ const picker=document.createElement('select');picker.setAttribute('aria-label','Sheet to duplicate');picker.style.cssText='display:block;width:100%;margin:10px 0;padding:8px;';picker.add(new Option('Choose a sheet…',''));
+ for(const sh of sheets)picker.add(new Option((sh.meta.number||'(unnumbered)')+' — '+(sh.meta.title||'(untitled)'),String(sh.id)));
+ dialog.append(picker);const number=defaultSheetNumber(view),info=document.createElement('p');info.textContent='New sheet number: '+number;dialog.append(info);
+ const actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:flex-end;gap:8px;';const cancel=document.createElement('button'),duplicate=document.createElement('button');cancel.type=duplicate.type='button';cancel.textContent='Cancel';duplicate.textContent='Duplicate Sheet';duplicate.disabled=true;duplicate.style.cssText='background:#2563eb;color:white;border:0;border-radius:4px;padding:8px 12px;';actions.append(cancel,duplicate);dialog.append(actions);
+ picker.onchange=()=>{const sh=sheets.find(s=>String(s.id)===picker.value);duplicate.disabled=!sh;duplicate.textContent=sh?'Duplicate '+(sh.meta.number||'Sheet'):'Duplicate Sheet';};
+ cancel.onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ duplicate.onclick=()=>{const sh=sheetsForView(view).find(s=>String(s.id)===picker.value);if(!sh||drawingView!==view)return;storeCurrentSheet();captureCurrentSheetPage();const id=nextSheetId++,newNumber=defaultSheetNumber(view),views=emptySheetState();views[view]=JSON.parse(JSON.stringify(sh.views?.[view]||null));const meta={...JSON.parse(JSON.stringify(sh.meta)),number:newNumber};projectSheets.push({id,view,meta,views});dialog.close();loadSheet(id);scrollSelectedSheetIntoView(id);$('status').textContent='Duplicated sheet '+sh.meta.number+' as '+newNumber+'.';};
+ document.body.append(dialog);dialog.showModal();picker.focus();
+};
 $('removeSheet').onclick=()=>{
  const view=document.body.dataset.drawingView||drawingView;if(view!==drawingView)return;const sheets=sheetsForView(view);if(sheets.length<2)return;
  storeCurrentSheet();
