@@ -123,6 +123,7 @@ svg{width:100%;height:100%;display:block;touch-action:none}.node{cursor:var(--dr
 .node .equipment-symbol line,
 .node .equipment-symbol polyline,
 .node .equipment-symbol polygon { vector-effect: non-scaling-stroke; }
+.node .equipment-symbol path[data-pv-ground-stroke] { vector-effect: none; }
 /* Keep both side panels within the viewport; no sideways scrolling. */
 html,body{width:100%;max-width:100%;overflow-x:hidden}
 main{width:100%;max-width:100%;min-width:0;grid-template-columns:minmax(240px,260px) minmax(0,1fr) minmax(270px,300px)}
