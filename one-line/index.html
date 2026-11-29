@@ -7811,7 +7811,7 @@ $('previousSheet').onclick=()=>{const sheets=sheetsForView(),i=sheets.findIndex(
 $('nextSheet').onclick=()=>{const sheets=sheetsForView(),i=sheets.findIndex(s=>s.id===currentSheetId);if(i>=0&&i<sheets.length-1){loadSheet(sheets[i+1].id);scrollSelectedSheetIntoView(sheets[i+1].id);}};
 $('addSheet').onclick=()=>addProjectSheet(false);
 $('duplicateSheet').onclick=()=>addProjectSheet(true);
-$('removeSheet').onclick=()=>{const sheets=sheetsForView();if(sheets.length<2){alert('This drawing view must contain at least one sheet.');return;}if(!confirm('Delete the current sheet and its drawing?'))return;const i=projectSheets.findIndex(s=>s.id===currentSheetId),target=sheets[sheets.findIndex(s=>s.id===currentSheetId)===0?1:sheets.findIndex(s=>s.id===currentSheetId)-1].id;projectSheets.splice(i,1);currentSheetId=-1;loadSheet(target);};
+$('removeSheet').onclick=()=>{const sheets=sheetsForView();if(sheets.length<2){alert('This drawing view must contain at least one sheet.');return;}const number=$('sheetNumber').value.trim()||'(unnumbered)',title=$('drawingTitle').value.trim()||'(untitled)',type=({plan:'Plan View',one:'Line Diagram',ladder:'Ladder Diagram'}[drawingView]||'Drawing');if(!confirm('Delete sheet '+number+'?\n\nDrawing type: '+type+'\nDrawing title: '+title+'\n\nThis sheet and all its drawing contents will be deleted.'))return;const i=projectSheets.findIndex(s=>s.id===currentSheetId),target=sheets[sheets.findIndex(s=>s.id===currentSheetId)===0?1:sheets.findIndex(s=>s.id===currentSheetId)-1].id;projectSheets.splice(i,1);currentSheetId=-1;loadSheet(target);};
 $('sheetNumber').addEventListener('input',refreshSheetPicker);
 initializeSheets();
 updateSheetProportions();
