@@ -8544,4 +8544,26 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d.matches?.(selector)
 document.addEventListener('click',e=>{const b=e.target.closest('#printToggle,#drawingEditMenuButton');if(b)closeOthers(b);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOthers(null);},true);
 })();
+</script><style>
+#drawingQuickAccess{display:inline-flex;align-items:center;gap:4px;flex:none;flex-wrap:nowrap;padding:2px 4px;border:1px solid #b9cce2;border-radius:7px;background:#fff}
+#drawingQuickAccess button{box-sizing:border-box;display:inline-flex!important;align-items:center;justify-content:center;min-width:30px;height:30px;padding:4px!important;margin:0!important;color:#111;border-radius:5px;font:13px Arial,sans-serif}
+#drawingQuickAccess button.active{background:#dbeafe!important;border-color:#729ac4!important}
+#drawingQuickAccess button:disabled{opacity:.45}
+#drawingQuickAccess svg{width:17px;height:17px;pointer-events:none}
+#drawingQuickAccess #zoomPercent{min-width:42px;text-align:center;font-size:12px;color:#111}
+#drawingQuickAccess .quick-divider{height:22px;width:1px;background:#b9cce2;margin:0 2px}
+</style><script>
+(function(){
+function setup(){
+const root=document.getElementById('drawingStickyToolbar'),anchor=document.getElementById('selectMode');if(!root||!anchor||document.getElementById('drawingQuickAccess'))return;
+const bar=document.createElement('div');bar.id='drawingQuickAccess';bar.setAttribute('role','group');bar.setAttribute('aria-label','Quick access drawing tools');anchor.before(bar);
+const paths={select:'M4 3l15 10-7 1-3 7z',undo:'M9 5L4 10l5 5M4 10h10a5 5 0 010 10',redo:'M15 5l5 5-5 5M20 10H10a5 5 0 000 10',minus:'M10 17a7 7 0 100-14 7 7 0 000 14zm5-2 6 6M7 10h6',plus:'M10 17a7 7 0 100-14 7 7 0 000 14zm5-2 6 6M7 10h6m-3-3v6',fit:'M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6'};
+function icon(b,key,label){b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[key]+'"/></svg>';b.title=label;b.setAttribute('aria-label',label);bar.append(b);}
+function sep(){const e=document.createElement('span');e.className='quick-divider';bar.append(e);}
+icon(anchor,'select','Select / Move');sep();
+for(const [key,label,redo] of [['undo','Undo (Ctrl+Z)',false],['redo','Redo (Ctrl+Shift+Z)',true]]){const b=document.createElement('button');b.type='button';b.id='quick-'+key;icon(b,key,label);b.onclick=()=>{finishPropertyHistory();applyDrawingHistory(redo);};}
+sep();icon(document.getElementById('zoomOut'),'minus','Zoom Out');bar.append(document.getElementById('zoomPercent'));icon(document.getElementById('zoomIn'),'plus','Zoom In');icon(document.getElementById('fit'),'fit','Fit / Reset Drawing');
+}
+if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
+})();
 </script></body></html>
