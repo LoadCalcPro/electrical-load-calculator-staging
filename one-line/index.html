@@ -2330,34 +2330,13 @@ $('scanDrawingDimensions').addEventListener('click',async()=>{
   const recognized=normalizeOCRList(result?.data?.text).trim();
   output.replaceChildren();
   if(!recognized){output.textContent='No text was recognized. Try a clearer or higher-resolution drawing.';return;}
-  const heading=document.createElement('div');
-  heading.textContent='Recognized text (review before using):';
-  heading.style.cssText='font-weight:600;margin:4px 0';
-  output.appendChild(heading);
-  const textBox=document.createElement('textarea');
-  textBox.value=recognized;textBox.rows=6;textBox.setAttribute('aria-label','Recognized text — edit or select text to place on drawing');
-  textBox.style.cssText='box-sizing:border-box;width:100%;font:12pt/1.4 Arial,sans-serif;resize:vertical';
-  output.appendChild(textBox);const fitOCR=()=>{textBox.style.height='auto';textBox.style.height=Math.min(textBox.scrollHeight+4,Math.max(140,window.innerHeight*.65))+'px';};textBox.addEventListener('input',fitOCR);fitOCR();
-  const actions=document.createElement('div');
-  actions.style.cssText='display:flex;gap:5px;flex-wrap:wrap;margin:6px 0';
-  const copy=document.createElement('button');copy.type='button';copy.textContent='Copy recognized text';
-  copy.addEventListener('click',async()=>{
-   try{await navigator.clipboard.writeText(textBox.value);$('status').textContent='Recognized text copied.';}
-   catch(error){textBox.focus();textBox.select();$('status').textContent='Select and copy the recognized text using Ctrl+C.';}
-  });
-  actions.appendChild(copy);
-  const place=document.createElement('button');place.type='button';place.textContent='Place selected / all text on drawing';
-  place.addEventListener('click',()=>{
-   const value=(textBox.selectionEnd>textBox.selectionStart?textBox.value.slice(textBox.selectionStart,textBox.selectionEnd):textBox.value).trim();if(!value)return;
-   const note={id:next++,ocrExtracted:true,text:value.slice(0,12000),x:390,y:240,fontSize:10,fontFamily:'Arial',align:'start',leader:false,arrow:'arrow',lineWidth:1,endX:null,endY:null,targetId:null,offsetX:0,offsetY:0};
-   placeNewNote(note);
-   annotations.push(note);selected={kind:'annotation',id:note.id};mode='select';$('calibrationControls').hidden=true;$('calibrateBackground').setAttribute('aria-expanded','false');$('calibrateBackground').closest('details')?.removeAttribute('open');render();
-   $('status').textContent='Recognized text added to the drawing. Drag it to reposition, or double-click to edit.';
-  });
-  actions.appendChild(place);output.appendChild(actions);
-  // Keep the existing explicit placement workflow accessible outside the nested toolbar.
+  const note={id:next++,ocrExtracted:true,text:recognized,x:390,y:240,fontSize:10,fontFamily:'Arial',align:'start',leader:false,arrow:'arrow',lineWidth:1,endX:null,endY:null,targetId:null,offsetX:0,offsetY:0};
+  placeNewNote(note);
+  annotations.push(note);selectedNodeIds.clear();selectedLineIds.clear();selected={kind:'annotation',id:note.id};mode='select';
+  $('calibrationControls').hidden=true;$('calibrateBackground').setAttribute('aria-expanded','false');$('calibrateBackground').closest('details')?.removeAttribute('open');
   const inspector=$('drawingInspector');if(inspector?.classList.contains('collapsed'))$('toggleInspector')?.click();
-  const panel=$('calibrationControls');panel.hidden=false; $('calibrateBackground').setAttribute('aria-expanded','true');
+  render();
+  $('status').textContent='Recognized text added. Edit the complete note in Properties.';
   const tokens=recognized.match(/\\b\\d{1,3}\\s*['’′]\\s*(?:[- ]\\s*\\d{1,2}(?:\\.\\d+)?)?\\s*(?:["”″])?/g)||[];
   const candidates=[...new Set(tokens.map(v=>v.trim()))].map(label=>({label,dimension:parseDrawingDimension(label)})).filter(v=>v.dimension).slice(0,40);
   if(candidates.length){
