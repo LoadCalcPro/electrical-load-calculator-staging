@@ -8660,8 +8660,8 @@ function render(){
 const saved=new Set(Array.isArray(favorites[view()])?favorites[view()]:[]);const buttons=available();items.replaceChildren();
 for(const b of lib.querySelectorAll('.favorite-marked'))b.classList.remove('favorite-marked');
 for(const b of buttons){if(!saved.has(key(b)))continue;if(editing)b.classList.add('favorite-marked');const tile=document.createElement('button');tile.type='button';const svg=b.querySelector('svg');if(svg)tile.append(svg.cloneNode(true));const label=b.dataset.name||b.title||b.textContent.trim();tile.append(document.createTextNode(label));tile.title=editing?'Remove '+label:'Add '+label;tile.onclick=()=>{if(editing)toggle(b);else b.click();};items.append(tile);}
-if(!items.children.length){const hint=document.createElement('small');hint.textContent='Choose Manage favorites to add frequently used equipment.';items.append(hint);}
-edit.textContent=editing?'Done — click symbols to toggle':'Manage favorites';edit.setAttribute('aria-pressed',String(editing));lib.classList.toggle('favorite-editing',editing);
+items.hidden=!items.children.length;
+edit.textContent=editing?'Done — click symbols to toggle':'Manage favorites';edit.title=editing?'Finish managing favorites':'Add or remove frequently used equipment';edit.setAttribute('aria-pressed',String(editing));lib.classList.toggle('favorite-editing',editing);
 section.hidden=!!document.getElementById('equipmentSearch')?.value.trim();
 }
 function toggle(b){const saved=new Set(Array.isArray(favorites[view()])?favorites[view()]:[]);const id=key(b);if(saved.has(id))saved.delete(id);else saved.add(id);favorites[view()]=[...saved];try{localStorage.setItem(storageKey,JSON.stringify(favorites));}catch{}render();}
