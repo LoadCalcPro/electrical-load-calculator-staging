@@ -8462,4 +8462,25 @@ if(document.readyState==='complete')setup();else window.addEventListener('load',
 #equipmentLibrary .solar-preview-category .category-items>button{min-height:58px;gap:4px;line-height:1.2}
 #equipmentLibrary .solar-preview-category .category-items>button>span[aria-hidden="true"]{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:44px;height:44px}
 #equipmentLibrary .solar-preview-category .category-items>button>span[aria-hidden="true"]>svg{width:42px;height:42px;overflow:visible}
-</style></body></html>
+</style><style>
+#equipmentLibrary .solar-preview-category .category-items>button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;min-height:82px;gap:3px;padding:5px 3px}
+#equipmentLibrary .solar-preview-category .category-items>button>span[aria-hidden="true"]{width:54px;height:54px}
+#equipmentLibrary .solar-preview-category .category-items>button>span[aria-hidden="true"]>svg{width:52px;height:52px}
+#equipmentHoverPreview{position:fixed;z-index:99999;pointer-events:none;width:220px;box-sizing:border-box;background:white;color:#111;border:1px solid #b9cce2;border-radius:8px;padding:10px;box-shadow:0 4px 18px #0002;text-align:center;font:13px Arial,sans-serif}
+#equipmentHoverPreview svg{display:block;width:190px;height:190px;margin:0 auto 8px;overflow:visible}
+#equipmentHoverPreview[hidden]{display:none!important}
+</style><script>
+(function(){
+function setup(){
+const lib=document.getElementById('library');if(!lib)return;
+const preview=document.createElement('div');preview.id='equipmentHoverPreview';preview.hidden=true;preview.setAttribute('aria-hidden','true');document.body.append(preview);
+let timer,active;
+function hide(){clearTimeout(timer);active=null;preview.hidden=true;}
+function show(b){if(!b.isConnected||!b.getClientRects().length)return;const svg=b.querySelector('svg');if(!svg)return;const copy=svg.cloneNode(true);copy.removeAttribute('width');copy.removeAttribute('height');const label=document.createElement('div');label.textContent=b.dataset.name||b.title||b.textContent.trim();label.style.fontWeight='600';preview.replaceChildren(copy,label);preview.hidden=false;const r=b.getBoundingClientRect(),p=preview.getBoundingClientRect(),l=lib.getBoundingClientRect();preview.style.left=Math.max(4,Math.min(innerWidth-p.width-4,l.right+8+p.width<=innerWidth?l.right+8:l.left-p.width-8))+'px';preview.style.top=Math.max(4,Math.min(innerHeight-p.height-4,r.top))+'px';}
+lib.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const b=e.target.closest('.solar-preview-category .category-items>button');if(!b||b===active)return;hide();active=b;timer=setTimeout(()=>{if(active===b)show(b);},400);});
+lib.addEventListener('pointerout',e=>{if(active&&!active.contains(e.relatedTarget))hide();});
+lib.addEventListener('pointerdown',hide);window.addEventListener('scroll',hide,true);window.addEventListener('resize',hide);document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
+}
+if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
+})();
+</script></body></html>
