@@ -891,7 +891,8 @@ body[data-drawing-view="plan"] #equipmentLibrary .plan-door-subcategory{width:10
  grid-column:auto!important;grid-row:auto!important;
 }
 #drawingMain #properties .wall-dimension-toggle>input[type="checkbox"],
-#drawingMain #properties .plan-wall-properties .wall-dimension-toggle>input[type="checkbox"]{
+#drawingMain #properties .plan-wall-properties .wall-dimension-toggle>input[type="checkbox"],
+#drawingMain #drawingInspector #projectSettingsInspector .project-info-toggle>input[type="checkbox"]{
  display:block!important;appearance:auto!important;position:static!important;
  flex:0 0 26px!important;width:26px!important;height:26px!important;
  min-width:26px!important;min-height:26px!important;
@@ -7984,7 +7985,7 @@ if(location.protocol==='file:'){
 </script><style id="titleBlockInspectorAlignment">
 #projectSettingsInspector .project-info-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important}
 #projectSettingsInspector .project-info-toggle{display:inline-flex!important;align-items:center!important;flex-direction:row-reverse!important;gap:6px!important;white-space:nowrap!important}
-#projectSettingsInspector .project-info-toggle input{margin:0!important;width:16px!important;height:16px!important;flex:none!important}
+#projectSettingsInspector .project-info-toggle input{margin:0!important;appearance:auto!important;accent-color:#087fff}
 #projectSettingsInspector .project-inspector-settings{grid-template-columns:minmax(0,1fr)!important}
 #projectSettingsInspector .project-inspector-settings .project-info-field{grid-column:1/-1!important}
 </style><style id="titleMultilineEditor">#projectSettingsInspector textarea#project,#projectSettingsInspector textarea#address,#projectSettingsInspector textarea#drawingTitle{height:auto!important;min-height:calc(var(--property-control-height,34px) * 2)!important;max-height:none!important;resize:vertical!important;overflow-y:auto!important;white-space:pre-wrap!important;line-height:1.4!important}</style><style id="lineRotationPairStyle">#textInspector .line-rotation-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%}#textInspector .line-rotation-pair>label{min-width:0}#textInspector .line-rotation-pair input{width:100%;box-sizing:border-box}</style><style id="suite-properties-unified-style">
