@@ -7811,7 +7811,21 @@ $('previousSheet').onclick=()=>{const sheets=sheetsForView(),i=sheets.findIndex(
 $('nextSheet').onclick=()=>{const sheets=sheetsForView(),i=sheets.findIndex(s=>s.id===currentSheetId);if(i>=0&&i<sheets.length-1){loadSheet(sheets[i+1].id);scrollSelectedSheetIntoView(sheets[i+1].id);}};
 $('addSheet').onclick=()=>addProjectSheet(false);
 $('duplicateSheet').onclick=()=>addProjectSheet(true);
-$('removeSheet').onclick=()=>{const sheets=sheetsForView();if(sheets.length<2){alert('This drawing view must contain at least one sheet.');return;}const number=$('sheetNumber').value.trim()||'(unnumbered)',title=$('drawingTitle').value.trim()||'(untitled)',type=({plan:'Plan View',one:'Line Diagram',ladder:'Ladder Diagram'}[drawingView]||'Drawing');if(!confirm('Delete sheet '+number+'?\n\nDrawing type: '+type+'\nDrawing title: '+title+'\n\nThis sheet and all its drawing contents will be deleted.'))return;const i=projectSheets.findIndex(s=>s.id===currentSheetId),target=sheets[sheets.findIndex(s=>s.id===currentSheetId)===0?1:sheets.findIndex(s=>s.id===currentSheetId)-1].id;projectSheets.splice(i,1);currentSheetId=-1;loadSheet(target);};
+$('removeSheet').onclick=()=>{
+ const sheets=sheetsForView();if(sheets.length<2){alert('This drawing view must contain at least one sheet.');return;}
+ storeCurrentSheet();
+ const dialog=document.createElement('dialog');dialog.style.cssText='border:1px solid #aab9cc;border-radius:8px;padding:20px;width:min(420px,90vw);box-sizing:border-box;color:#172334;background:white;';
+ const heading=document.createElement('h3');heading.textContent='Delete Sheet';heading.style.margin='0 0 12px';dialog.append(heading);
+ const label=document.createElement('label');label.textContent='Select the sheet you want to delete:';label.style.display='block';dialog.append(label);
+ const picker=document.createElement('select');picker.setAttribute('aria-label','Sheet to delete');picker.style.cssText='display:block;width:100%;margin:10px 0;padding:8px;';const placeholder=new Option('Choose a sheet…','');picker.add(placeholder);
+ for(const sh of sheets){picker.add(new Option((sh.meta.number||'(unnumbered)')+' — '+(sh.meta.title||'(untitled)')+(sh.id===currentSheetId?' (Current)':''),String(sh.id)));}
+ dialog.append(picker);const warning=document.createElement('p');warning.textContent='The selected sheet and all its drawing contents will be deleted.';dialog.append(warning);
+ const actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:flex-end;gap:8px;';const cancel=document.createElement('button'),remove=document.createElement('button');cancel.type=remove.type='button';cancel.textContent='Cancel';remove.textContent='Delete Sheet';remove.disabled=true;remove.style.cssText='background:#b91c1c;color:white;border:0;border-radius:4px;padding:8px 12px;';actions.append(cancel,remove);dialog.append(actions);
+ picker.onchange=()=>{const sh=sheets.find(s=>String(s.id)===picker.value);remove.disabled=!sh;remove.textContent=sh?'Delete '+(sh.meta.number||'Sheet'):'Delete Sheet';};
+ cancel.onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ remove.onclick=()=>{const sh=sheets.find(s=>String(s.id)===picker.value);if(!sh||sheetsForView().length<2)return;const i=projectSheets.findIndex(s=>s.id===sh.id);if(i<0)return;const active=sh.id===currentSheetId;const target=sheets[sheets.indexOf(sh)===0?1:sheets.indexOf(sh)-1];dialog.close();projectSheets.splice(i,1);sheetPageSnapshots.delete(sh.id);if(active){currentSheetId=-1;loadSheet(target.id);scrollSelectedSheetIntoView(target.id);}else{refreshSheetPicker();} $('status').textContent='Deleted sheet '+(sh.meta.number||'')+'.';};
+ document.body.append(dialog);dialog.showModal();picker.focus();
+};
 $('sheetNumber').addEventListener('input',refreshSheetPicker);
 initializeSheets();
 updateSheetProportions();
