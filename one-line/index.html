@@ -8413,19 +8413,20 @@ if(document.readyState==='complete')setup();else window.addEventListener('load',
 #equipmentSearchClear{padding:5px 8px;border:1px solid #b9cce2;border-radius:6px;background:white;color:#111;cursor:pointer}
 #equipmentLibrary .library-search-hidden{display:none!important}
 #equipmentSearchStatus{font-size:12px;color:#405a74;margin-bottom:6px}
+#drawingCommandResults{margin-bottom:8px}#drawingCommandResults[hidden]{display:none!important}.drawing-command-heading{font-size:12px;font-weight:600;color:#405a74;margin:4px 0}.drawing-command-result{display:block;width:100%;text-align:left;background:white;color:#111;border:1px solid #b9cce2;border-radius:5px;padding:6px 8px;margin:3px 0;cursor:pointer}.drawing-command-result small{display:block;color:#405a74;font-size:11px}
 </style><script>
 (function(){
 function setup(){
 const lib=document.getElementById('library');if(!lib||document.getElementById('equipmentSearch'))return;
 const row=document.createElement('div');row.id='equipmentSearchRow';
-const input=document.createElement('input');input.id='equipmentSearch';input.type='search';input.placeholder='Find equipment…';input.setAttribute('aria-label','Find equipment');
+const input=document.createElement('input');input.id='equipmentSearch';input.type='search';input.placeholder='Search tools and equipment…';input.setAttribute('aria-label','Search tools and equipment');
 const clear=document.createElement('button');clear.id='equipmentSearchClear';clear.type='button';clear.textContent='×';clear.setAttribute('aria-label','Clear equipment search');clear.hidden=true;
 const status=document.createElement('div');status.id='equipmentSearchStatus';status.setAttribute('aria-live','polite');status.hidden=true;
-row.append(input,clear);lib.before(row,status);
+const commands=document.createElement('div');commands.id='drawingCommandResults';commands.hidden=true;row.append(input,clear);lib.before(row,status,commands);
 const saved=new Map();let previousView=document.body.dataset.drawingView;
 function restore(){lib.querySelectorAll('.library-search-hidden').forEach(e=>e.classList.remove('library-search-hidden'));for(const [d,open] of saved)if(d.isConnected)d.open=open;saved.clear();}
 function filter(){
-restore();const q=input.value.trim().toLowerCase();clear.hidden=!q;status.hidden=!q;if(!q)return;
+restore();commands.replaceChildren();commands.hidden=true;const q=input.value.trim().toLowerCase();clear.hidden=!q;status.hidden=!q;if(!q)return;
 let count=0;
 const categories=[...lib.querySelectorAll('details.equipment-category,details.plan-symbol-subcategory')];
 const available=categories.filter(d=>{let p=d;while(p&&p!==lib){if(p.tagName==='DETAILS'&&getComputedStyle(p).display==='none')return false;p=p.parentElement;}return true;});
@@ -8436,7 +8437,19 @@ const label=[b.dataset.name,b.dataset.ladder,b.title,b.textContent,...parents.ma
 const match=q.split(/\s+/).every(w=>label.includes(w));b.classList.toggle('library-search-hidden',!match);if(match)count++;
 }
 for(const d of available.reverse()){const found=[...d.querySelectorAll('.category-items button')].some(b=>!b.classList.contains('library-search-hidden')&&getComputedStyle(b).display!=='none'&&!b.closest('.library-search-hidden'));d.classList.toggle('library-search-hidden',!found);}
-status.textContent=count?count+' matching items':'No matching equipment';
+const roots=[document.getElementById('drawingStickyToolbar'),document.querySelector('.project-compact-bar')].filter(Boolean);
+const seen=new Set();let toolCount=0;
+for(const root of roots)for(const el of root.querySelectorAll('button,select')){
+if(seen.has(el)||el.disabled||el.hidden||el.closest('[hidden]')||getComputedStyle(el).display==='none'||el.closest('#sheetNavigator')&&el.tagName==='SELECT')continue;
+seen.add(el);
+const menu=el.closest('details');const group=menu?.querySelector(':scope > summary')?.textContent.trim()||'Toolbar';
+const name=el.id==='gridToggle'?'Toggle Grid':el.id==='paper'?'Paper Size':el.id==='planScaleSelect'?'Drawing Scale':el.tagName==='SELECT'?(el.closest('label')?.firstChild?.textContent.trim()||el.title):el.textContent.trim();
+if(!name||!q.split(/\s+/).every(w=>(name+' '+group+' '+el.title+' '+(el.getAttribute('aria-label')||'')).toLowerCase().includes(w)))continue;
+const b=document.createElement('button');b.type='button';b.className='drawing-command-result';b.textContent=name;const sub=document.createElement('small');sub.textContent=group+' → '+name;b.append(sub);
+b.onclick=()=>{input.value='';filter();if(menu)menu.open=true;if(el.tagName==='SELECT'){el.focus();try{el.showPicker?.();}catch{}}else el.click();};commands.append(b);toolCount++;
+}
+commands.hidden=!toolCount;if(toolCount){const heading=document.createElement('div');heading.textContent='Drawing tools';heading.className='drawing-command-heading';commands.prepend(heading);}
+status.textContent=count+toolCount?(count+toolCount)+' matching results':'No matches';
 }
 input.addEventListener('input',filter);clear.addEventListener('click',()=>{input.value='';filter();input.focus();});
 input.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){input.value='';filter();input.blur();}});
