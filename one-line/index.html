@@ -8636,12 +8636,4 @@ window.addEventListener('resize',update);update();
 }
 if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
 })();
-</script><style>
-@media screen{
-body:has(.suite-header) main#drawingMain>.center{display:flex!important;flex-direction:column!important;height:auto!important;min-height:0!important;align-self:stretch!important;gap:4px!important}
-body:has(.suite-header) main#drawingMain>.center>.project-meta-collapse{grid-row:1}
-body:has(.suite-header) main#drawingMain>.center>#drawingStickyToolbar{grid-row:2}
-body:has(.suite-header) main#drawingMain>.center>.workspace{flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:none!important;box-sizing:border-box}
-body:has(.suite-header) main#drawingMain>.center>#drawingStatusBar{flex:0 0 auto!important;display:flex!important;visibility:visible!important;position:relative;min-height:28px;margin:0;align-self:stretch;z-index:2}
-}
-</style><style>@media screen{body:has(.suite-header) main#drawingMain{height:calc(100dvh - var(--drawing-main-top,155px) - 8px)!important;min-height:0!important;box-sizing:border-box!important}#drawingStatusBar{display:flex!important;visibility:visible!important;min-height:30px;flex-shrink:0}}</style><script>(function(){const main=document.getElementById('drawingMain');if(!main)return;function size(){main.style.setProperty('--drawing-main-top',Math.max(0,main.getBoundingClientRect().top)+'px');}size();window.addEventListener('load',size);window.addEventListener('resize',size);if(window.ResizeObserver){const h=document.querySelector('.suite-header');if(h)new ResizeObserver(size).observe(h);}})();</script><style>@media screen{body:has(.suite-header) main#drawingMain>.center>.workspace>.viewport{flex:1 1 0!important;height:auto!important;max-height:none!important;min-height:0!important}body:has(.suite-header) main#drawingMain>.center>.project-meta-collapse,body:has(.suite-header) main#drawingMain>.center>#drawingStickyToolbar{flex:0 0 auto!important}}</style></body></html>
+</script><style>@media screen{#drawingStatusBar{flex:0 0 auto;align-self:stretch;min-height:28px;margin:0}body:has(.suite-header) main#drawingMain>.center>.workspace{flex:1 1 auto!important;min-height:0!important}}</style></body></html>
