@@ -5410,11 +5410,12 @@ function compactLineTemplate(){const p=$('properties'),inspector=$('textInspecto
  const label=quick.querySelector('[data-poly-quick-label]')?.closest('label'),arrow=quick.querySelector('[data-poly-quick-arrow]')?.closest('label'),curve=quick.querySelector('[data-poly-quick-curved]')?.closest('label');
  if(label&&align){label.firstChild.textContent='Drawing Label';align.after(label);}
  const count=details.querySelector('#polyLineCount')?.closest('label'),spacing=details.querySelector('#polySpacing')?.closest('label'),target=root.querySelector('[data-conductor-target]')?.parentElement;
- const fields=root.querySelector('[data-line-format="labelAngle"]')?.closest('.shared-text-grid');
- if(count){const row=document.createElement('div');row.className='shared-text-grid';row.append(count);if(spacing){spacing.firstChild.textContent='Spacing';row.append(spacing);}else count.style.gridColumn='1/-1';if(fields)fields.after(row);else root.insertBefore(row,quick);if(target)row.after(target);}
  const status=details.querySelector('[data-installation-status]')?.closest('label'),pattern=details.querySelector('#polyPattern')?.closest('label'),weight=details.querySelector('[data-weight-value]')?.closest('.section'),straighten=details.querySelector('#polyStraighten');
- if(arrow){const mounted=arrow.nextElementSibling?.matches('.shared-endpoint-buttons')?arrow.nextElementSibling:null;details.prepend(arrow);if(mounted)arrow.after(mounted);}
- for(const el of [status,pattern,weight,curve,straighten])if(el)details.appendChild(el);
+ const mounted=arrow?.nextElementSibling?.matches('.shared-endpoint-buttons')?arrow.nextElementSibling:null;
+ if(spacing)spacing.firstChild.textContent='Spacing';
+ // Keep palette and all label formatting above appearance.
+ root.appendChild(details);
+ for(const el of [pattern,count,spacing,target,curve,arrow,mounted,weight,status,straighten])if(el)details.appendChild(el);
  const routePoints=details.querySelector('details');if(routePoints)details.appendChild(routePoints);
  if(!quick.children.length)quick.remove();
  root.closest('.properties-common')?.classList.add('polyline-matched-properties');
