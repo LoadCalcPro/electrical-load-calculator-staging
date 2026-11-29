@@ -2299,7 +2299,7 @@ function parseDrawingDimension(value){
  const feet=Number(match[1]),inches=Number(match[2]||0);
  return inches<12&&feet*12+inches>0?{feet,inches}:null;
 }
-function selectedOCRTarget(){return selected?.kind==='personalImage'?personalImages.find(v=>v.kind===selected.id&&v.src&&v.kind!=='logo'&&v.kind!=='sign'&&!v.layerHidden):null;}
+function selectedOCRTarget(){const eligible=personalImages.filter(v=>v.src&&v.kind!=='logo'&&v.kind!=='sign'&&!v.layerHidden);const explicit=selected?.kind==='personalImage'?eligible.find(v=>v.kind===selected.id):null;return explicit||(eligible.length===1?eligible[0]:null);}
 function syncOCRButtons(){for(const id of ['scanDrawingDimensions','editOriginalOCR']){const b=$(id);if(b)b.disabled=b.dataset.ocrBusy==='true'||drawingView!=='plan'||!selectedOCRTarget();}}
 function normalizeOCRList(value){
  const lines=String(value||'').replace(/\r\n/g,'\n').split('\n');
