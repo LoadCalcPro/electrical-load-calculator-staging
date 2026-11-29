@@ -8382,4 +8382,28 @@ document.addEventListener('pointerdown',e=>{root.querySelectorAll('.compact-tool
 }
 if(document.readyState==='complete')compactToolbar();else window.addEventListener('load',compactToolbar,{once:true});
 })();
+</script><style>
+.project-meta-collapse>.project-compact-bar{overflow:visible!important;flex-wrap:wrap!important}
+.project-compact-bar .project-menu{position:relative;flex:none}
+.project-compact-bar .project-menu>summary{list-style:none;cursor:pointer;border:1px solid #b9cce2;border-radius:7px;background:white;color:#111;padding:7px 9px;font-size:13px;white-space:nowrap}
+.project-compact-bar .project-menu>summary::-webkit-details-marker{display:none}
+.project-compact-bar .project-menu>summary:after{content:' ▾'}
+.project-compact-bar .project-menu>div{position:absolute;top:100%;left:0;z-index:90;background:white;border:1px solid #b9cce2;border-radius:8px;padding:6px;min-width:180px;box-shadow:0 5px 18px #0002}
+.project-compact-bar .project-menu>div>button{display:block;width:100%;text-align:left;margin:2px 0;color:#111}
+.project-compact-bar .project-menu label{display:flex;align-items:center;gap:6px;padding:5px}
+</style><script>
+(function(){
+function setup(){
+const bar=document.querySelector('.project-compact-bar');if(!bar||bar.dataset.menusReady)return;bar.dataset.menusReady='1';
+const title=bar.querySelector('[data-open-project-panel="title"]'),logo=bar.querySelector('[data-open-project-panel="images"]'),nav=document.getElementById('sheetNavigator');
+if(!title||!logo||!nav)return;
+function menu(name,items){const d=document.createElement('details'),h=document.createElement('summary'),p=document.createElement('div');d.className='project-menu';h.textContent=name;d.append(h,p);bar.insertBefore(d,nav);items.filter(Boolean).forEach(e=>p.append(e));d.addEventListener('toggle',()=>{if(d.open)bar.querySelectorAll('.project-menu[open]').forEach(x=>{if(x!==d)x.open=false;});});p.addEventListener('click',e=>{if(e.target.closest('button'))d.open=false;});return d;}
+menu('Project',[title,logo]);
+const paper=document.getElementById('paper')?.closest('label'),old=paper?.closest('.compact-tool-menu');
+menu('Sheet',[paper,document.getElementById('duplicateSheet'),document.getElementById('removeSheet')]);
+if(old&&!old.querySelector('div').children.length)old.remove();
+document.addEventListener('pointerdown',e=>bar.querySelectorAll('.project-menu[open]').forEach(d=>{if(!d.contains(e.target))d.open=false;}));
+}
+if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
+})();
 </script></body></html>
