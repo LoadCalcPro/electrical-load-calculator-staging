@@ -8370,7 +8370,7 @@ select.shared-pattern-original{display:none!important}
 function compactToolbar(){
 const root=document.getElementById('drawingStickyToolbar');if(!root||root.dataset.compactReady)return;root.dataset.compactReady='1';
 const by=id=>document.getElementById(id);
-const groups=[['Draw',['lineMode','polyMode','shapeMode','cloudMode']],['Connect',['connectMode','newConnectionStyle','switchLegMode','homeRunMode']],['Notes',['addNote','addNumberedNote']],['Measure',['actualMeasureDropdown','calibrateBackground']],['Import',['insertReport','fitImportedDrawing']],['View',['zoomSelection','gridToggle','manageBackgrounds','guideControls']],['Sheet',['paper']]];
+const groups=[['Draw',['lineMode','polyMode','shapeMode','cloudMode']],['Connect',['connectMode','newConnectionStyle','switchLegMode','homeRunMode']],['Notes',['addNote','addNumberedNote']],['Measure',['actualMeasureDropdown']],['Import',['insertReport','fitImportedDrawing','calibrateBackground']],['View',['zoomSelection','gridToggle','manageBackgrounds','guideControls']],['Sheet',['paper']]];
 for(const [name,ids] of groups){
 const els=ids.map(id=>{const e=by(id);if(!e)return null;if(id==='newConnectionStyle'||id==='paper')return e.closest('label');if(id==='calibrateBackground')return e.parentElement;if(id==='actualMeasureDropdown'){const options=e.lastElementChild;options.hidden=false;options.style.cssText='display:flex;flex-direction:column;gap:4px';e.firstElementChild.style.display='none';e.style.display='block';return e;}return e;}).filter(Boolean);
 if(!els.length)continue;
