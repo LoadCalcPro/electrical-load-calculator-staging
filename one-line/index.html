@@ -8544,14 +8544,15 @@ const match=q.split(/\s+/).every(w=>label.includes(w));b.classList.toggle('libra
 for(const d of available.reverse()){const found=[...d.querySelectorAll('.category-items button')].some(b=>!b.classList.contains('library-search-hidden')&&getComputedStyle(b).display!=='none'&&!b.closest('.library-search-hidden'));d.classList.toggle('library-search-hidden',!found);}
 const roots=[document.getElementById('drawingStickyToolbar'),document.querySelector('.project-compact-bar')].filter(Boolean);
 const seen=new Set();let toolCount=0;
-for(const root of roots)for(const el of root.querySelectorAll('button,select')){
-if(seen.has(el)||el.disabled||el.hidden||el.closest('[hidden]')||getComputedStyle(el).display==='none'||el.closest('#sheetNavigator')&&el.tagName==='SELECT')continue;
+const ocrCommands=['scanDrawingDimensions','editOriginalOCR'].map(id=>document.getElementById(id)).filter(Boolean);const candidates=[...roots.flatMap(root=>Array.from(root.querySelectorAll('button,select'))),...ocrCommands];
+for(const el of candidates){
+const isOCR=ocrCommands.includes(el);if(seen.has(el)||(!isOCR&&(el.disabled||el.hidden||el.closest('[hidden]')||getComputedStyle(el).display==='none'))||el.closest('#sheetNavigator')&&el.tagName==='SELECT')continue;if(isOCR&&document.body.dataset.drawingView!=='plan')continue;
 seen.add(el);
-const menu=el.closest('details');const group=menu?.querySelector(':scope > summary')?.textContent.trim()||'Toolbar';
+const menu=el.closest('details');const group=isOCR?'Import':menu?.querySelector(':scope > summary')?.textContent.trim()||'Toolbar';
 const name=el.id==='gridToggle'?'Toggle Grid':el.id==='paper'?'Paper Size':el.id==='planScaleSelect'?'Drawing Scale':el.tagName==='SELECT'?(el.closest('label')?.firstChild?.textContent.trim()||el.title):el.textContent.trim();
 if(!name||!q.split(/\s+/).every(w=>(name+' '+group+' '+el.title+' '+(el.getAttribute('aria-label')||'')).toLowerCase().includes(w)))continue;
 const b=document.createElement('button');b.type='button';b.className='drawing-command-result';b.textContent=name;const sub=document.createElement('small');sub.textContent=group+' → '+name;b.append(sub);
-b.onclick=()=>{input.value='';filter();if(menu)menu.open=true;if(el.tagName==='SELECT'){el.focus();try{el.showPicker?.();}catch{}}else el.click();};commands.append(b);toolCount++;
+b.onclick=()=>{input.value='';filter();if(menu)menu.open=true;if(isOCR&&el.disabled){document.getElementById('calibrateBackground')?.click();return;}if(el.tagName==='SELECT'){el.focus();try{el.showPicker?.();}catch{}}else el.click();};commands.append(b);toolCount++;
 }
 commands.hidden=!toolCount;if(toolCount){const heading=document.createElement('div');heading.textContent='Drawing tools';heading.className='drawing-command-heading';commands.prepend(heading);}
 status.textContent=count+toolCount?(count+toolCount)+' matching results':'No matches';
