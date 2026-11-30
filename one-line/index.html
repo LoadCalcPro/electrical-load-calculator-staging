@@ -7192,9 +7192,7 @@ function sizeDrawingSheetForScroll(){
  if(width<=0)return;
  const sheetHeight=sheetHeightUnits();
  // Use the available horizontal workspace; allow vertical scrolling instead of shrinking the sheet to fit the viewport height.
- const drawingViewOnly=$('workspaceViewToggle')?.getAttribute('aria-pressed')==='true';
- const fitHeight=Math.max(100,viewport.clientHeight-64);
- const baseWidth=drawingViewOnly?Math.min(width-24,fitHeight*1000/sheetHeight):width-24;
+ const baseWidth=width-24;
  const fittedWidth=Math.max(100,baseWidth)*zoom;
  const fittedHeight=fittedWidth*sheetHeight/1000;
  svg.style.setProperty('width',fittedWidth+'px','important');
