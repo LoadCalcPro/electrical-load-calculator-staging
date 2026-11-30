@@ -2403,6 +2403,7 @@ function applyDrawingHistory(redo){const {a,b}=latestHistory(redo);if(!a||(b&&(r
 const propertyHistorySelector='#properties,#textInspector,.project-info-field,#projectNumber,#planScaleSelect,#paper,#voltage';
 let propertyHistoryControl=null,propertyHistoryTimer=null,propertyPointerActive=false;
 function finishPropertyHistory(){clearTimeout(propertyHistoryTimer);propertyHistoryTimer=null;propertyHistoryControl=null;propertyPointerActive=false;endRectangleHistory();}
+window.drawingHistoryCommand=(redo)=>{finishPropertyHistory();if(hasDrawingHistory(redo))applyDrawingHistory(redo);};
 function propertyHistoryTarget(e){return e.target instanceof Element?e.target.closest(propertyHistorySelector):null;}
 function schedulePropertyHistory(){clearTimeout(propertyHistoryTimer);propertyHistoryTimer=setTimeout(finishPropertyHistory,450);}
 window.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(propertyHistoryTarget(e)){finishPropertyHistory();beginRectangleHistory();propertyHistoryControl=e.target;propertyPointerActive=true;return;}if(!e.target.closest('#drawingEditMenuButton,#drawingObjectMenu')){finishPropertyHistory();beginRectangleHistory();}},true);
@@ -8667,7 +8668,7 @@ const paths={select:'M4 3l15 10-7 1-3 7z',undo:'M9 5L4 10l5 5M4 10h10a5 5 0 010 
 function icon(b,key,label){b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[key]+'"/></svg>';b.title=label;b.setAttribute('aria-label',label);bar.append(b);}
 function sep(){const e=document.createElement('span');e.className='quick-divider';bar.append(e);}
 icon(anchor,'select','Select / Move');sep();
-for(const [key,label,redo] of [['undo','Undo (Ctrl+Z)',false],['redo','Redo (Ctrl+Shift+Z)',true]]){const b=document.createElement('button');b.type='button';b.id='quick-'+key;icon(b,key,label);b.onclick=()=>{finishPropertyHistory();applyDrawingHistory(redo);};}
+for(const [key,label,redo] of [['undo','Undo (Ctrl+Z)',false],['redo','Redo (Ctrl+Shift+Z)',true]]){const b=document.createElement('button');b.type='button';b.id='quick-'+key;icon(b,key,label);b.onclick=()=>window.drawingHistoryCommand?.(redo);}
 sep();icon(document.getElementById('zoomOut'),'minus','Zoom Out');bar.append(document.getElementById('zoomPercent'));icon(document.getElementById('zoomIn'),'plus','Zoom In');icon(document.getElementById('fit'),'fit','Fit / Reset Drawing');
 }
 if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
