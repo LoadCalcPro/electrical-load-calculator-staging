@@ -3131,7 +3131,9 @@ function refreshPlanSymbolSelectionBounds(){
   const group=Array.from(root.querySelectorAll('g.node[data-node]')).find(el=>el.getAttribute('data-node')===String(node.id));
   const art=group?.querySelector(':scope > g.equipment-symbol');
   if(!art)continue;
-  const door=node.type==='plandoor'?art.querySelector('[data-plan-door-symbol]'):null;let b;try{b=(door||art).getBBox()}catch{continue}
+  const door=node.type==='plandoor'?art.querySelector('[data-plan-door-symbol]'):null;
+  const linear=node.type==='plansymbol'&&(node.equipmentSubtype||node.name)==='Linear Light';
+  let b;try{if(linear){const g=linearLightGeometry(node);b={x:-g.halfLength,y:-g.halfWidth,width:2*g.halfLength,height:2*g.halfWidth};}else b=(door||art).getBBox()}catch{continue}
   if(!b||!Number.isFinite(b.width)||!Number.isFinite(b.height)||b.width<=0||b.height<=0)continue;
   const old=measuredPlanSymbolBounds.get(node.id);
   const measured={l:Math.max(.1,-b.x),r:Math.max(.1,b.x+b.width),t:Math.max(.1,-b.y),b:Math.max(.1,b.y+b.height)};
