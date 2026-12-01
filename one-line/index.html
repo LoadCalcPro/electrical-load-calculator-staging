@@ -2555,7 +2555,11 @@ $('editOriginalOCR').addEventListener('click',async()=>{
   if(!words.length)throw Error('No text locations recognized.');
   if(currentSheetId!==sourceSheet||drawingView!==sourceView||!personalImages.includes(im))return;
   originalOCRSession={kind:im.kind,src:im.src,width:image.naturalWidth,height:image.naturalHeight,words,sheet:currentSheetId};
-  const recognized=(nativeText&&words.every(w=>w.nativePdf)?nativeText:normalizeOCRList(recognition?.data?.text).trim())||nativeText||words.map(w=>w.text).join(' ');
+  let recognized=(nativeText&&words.every(w=>w.nativePdf)?nativeText:normalizeOCRList(recognition?.data?.text).trim())||nativeText||words.map(w=>w.text).join(' ');
+  // Preserve recognized locations omitted by the primary recognition pass.
+  const tokenCounts=new Map();for(const token of recognized.match(/\S+/g)||[]){const k=token.toLowerCase();tokenCounts.set(k,(tokenCounts.get(k)||0)+1);}
+  const omitted=[];for(const word of words){const k=word.text.toLowerCase(),count=tokenCounts.get(k)||0;if(count)tokenCounts.set(k,count-1);else omitted.push(word);}
+  if(omitted.length){omitted.sort((a,b)=>a.bbox.y0-b.bbox.y0||a.bbox.x0-b.bbox.x0);recognized+=(recognized?'\n':'')+omitted.map(w=>w.text).join(' ');}
   originalOCRSession.fullText=recognized;selectedNodeIds.clear();selectedLineIds.clear();selected=null;mode='select';
   $('calibrationControls').hidden=true;$('calibrateBackground').setAttribute('aria-expanded','false');$('calibrateBackground').closest('details')?.removeAttribute('open');
   const inspector=$('drawingInspector');if(inspector?.classList.contains('collapsed'))$('toggleInspector')?.click();
