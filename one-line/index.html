@@ -2395,7 +2395,14 @@ async function nativePdfWordLocations(im,width,height){
  }catch(err){console.warn('Native PDF word locations unavailable',err);return [];}
 }
 let drawingOCRCache=null;
-async function recognizeDrawingOCR(src){if(drawingOCRCache?.src===src)return drawingOCRCache.result;const result=await window.Tesseract.recognize(src,'eng');drawingOCRCache={src,result};return result;}
+const drawingOCRInFlight=new Map();
+async function recognizeDrawingOCR(src){
+ if(drawingOCRCache?.src===src)return drawingOCRCache.result;
+ if(drawingOCRInFlight.has(src))return drawingOCRInFlight.get(src);
+ const pending=Promise.resolve().then(()=>window.Tesseract.recognize(src,'eng')).then(result=>{drawingOCRCache={src,result};return result;});
+ drawingOCRInFlight.set(src,pending);
+ try{return await pending;}finally{if(drawingOCRInFlight.get(src)===pending)drawingOCRInFlight.delete(src);}
+}
 $('scanDrawingDimensions').addEventListener('click',async()=>{
  const output=$('recognizedDimensions'),button=$('scanDrawingDimensions');
  if(drawingView!=='plan'){output.textContent='Switch to Plan View before scanning.';return;}
