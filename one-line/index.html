@@ -2395,8 +2395,8 @@ async function nativePdfWordLocations(im,width,height){
     words.push({text:match[0],confidence:100,nativePdf:true,angle:angle*180/Math.PI,quad,bbox:{x0:Math.min(...xs),y0:Math.min(...ys),x1:Math.max(...xs),y1:Math.max(...ys)}});
    }
   }
-  // Existing edit-original consumers still require horizontal word boxes.
-  return words.filter(w=>{const f=ocrWordFrame(w),angle=f.angle*Math.PI/180;return f.width>0&&f.height>0&&Math.abs(Math.sin(angle))<=.02&&Math.cos(angle)>0;});
+  // Accept valid oriented native PDF word frames, including vertical and inverted text.
+  return words.filter(w=>{const f=ocrWordFrame(w);return [f.x,f.y,f.width,f.height,f.angle].every(Number.isFinite)&&f.width>0&&f.height>0;});
  }catch(err){console.warn('Native PDF word locations unavailable',err);return [];}
 }
 let drawingOCRCache=null;
