@@ -7834,22 +7834,24 @@ async function verifiedPdfVector(page,base){
  try{
   const ops=await page.getOperatorList(),O=window.pdfjsLib.OPS;
   const textOps=new Set([O.showText,O.showSpacedText,O.nextLineShowText,O.nextLineSetSpacingShowText].filter(Number.isFinite));
-  // Font-bearing pages retain native PDF rendering until font fidelity is verified separately.
-  if(ops.fnArray.some(op=>textOps.has(op)))return null;
+  const hasText=ops.fnArray.some(op=>textOps.has(op));
   const graphics=new window.pdfjsLib.SVGGraphics(page.commonObjs,page.objs);graphics.embedFonts=true;
   const vector=await graphics.getSVG(ops,base);vector.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  // Text must have embedded fonts; do not rely on the viewer's installed fonts.
+  if(hasText){const styles=Array.from(vector.querySelectorAll('style')).map(el=>el.textContent).join('\n');const texts=Array.from(vector.querySelectorAll('text,tspan')).filter(el=>el.textContent.trim());if(!texts.length||!/@font-face/i.test(styles)||!/data:/i.test(styles))return null;const families=new Set(texts.map(el=>el.getAttribute('font-family')||el.style.fontFamily||el.closest('text')?.getAttribute('font-family')||'').filter(Boolean));if(!families.size||[...families].some(f=>!styles.includes(f.replace(/[\x22\x27]/g,''))))return null;}
   const blob=new Blob([new XMLSerializer().serializeToString(vector)],{type:'image/svg+xml'});
   url=URL.createObjectURL(blob);const img=new Image();img.src=url;await img.decode();
-  const vp=page.getViewport({scale:Math.min(2,1600/Math.max(base.width,base.height))});
+  const vp=page.getViewport({scale:Math.min(hasText?4:2,(hasText?3200:1600)/Math.max(base.width,base.height))});
   reference=document.createElement('canvas');comparison=document.createElement('canvas');
   reference.width=comparison.width=Math.ceil(vp.width);reference.height=comparison.height=Math.ceil(vp.height);
   const a=reference.getContext('2d',{willReadFrequently:true}),b=comparison.getContext('2d',{willReadFrequently:true});
   await page.render({canvasContext:a,viewport:vp}).promise;
   b.fillStyle='#fff';b.fillRect(0,0,comparison.width,comparison.height);b.drawImage(img,0,0,vp.width,vp.height);
   const x=a.getImageData(0,0,reference.width,reference.height).data,y=b.getImageData(0,0,comparison.width,comparison.height).data;
-  let ink=0,delta=0,bad=0;
-  for(let i=0;i<x.length;i+=4){const d=Math.max(Math.abs(x[i]-y[i]),Math.abs(x[i+1]-y[i+1]),Math.abs(x[i+2]-y[i+2]));if(Math.min(x[i],x[i+1],x[i+2],y[i],y[i+1],y[i+2])<245){ink++;delta+=d;if(d>32)bad++;}}
+  let ink=0,delta=0,bad=0;const cols=Math.ceil(reference.width/64),tiles=new Map();
+  for(let i=0;i<x.length;i+=4){const d=Math.max(Math.abs(x[i]-y[i]),Math.abs(x[i+1]-y[i+1]),Math.abs(x[i+2]-y[i+2]));if(Math.min(x[i],x[i+1],x[i+2],y[i],y[i+1],y[i+2])<245){ink++;delta+=d;if(d>32)bad++;if(hasText){const p=i/4,k=Math.floor(p/reference.width/64)*cols+Math.floor((p%reference.width)/64),v=tiles.get(k)||[0,0,0];v[0]++;v[1]+=d;if(d>32)v[2]++;tiles.set(k,v);}}}
   if(!ink||delta/ink>3||bad/ink>.015)return null;
+  if(hasText&&[...tiles.values()].some(v=>v[0]>=8&&(v[1]/v[0]>5||v[2]/v[0]>.035)))return null;
   return blob;
  }catch(err){console.warn('PDF vector verification fallback',err);return null;}finally{if(url)URL.revokeObjectURL(url);if(reference)reference.width=reference.height=1;if(comparison)comparison.width=comparison.height=1;}
 }
