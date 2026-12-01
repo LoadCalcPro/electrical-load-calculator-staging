@@ -2484,11 +2484,71 @@ async function recognizeDrawingOCR(src){
  drawingOCRInFlight.set(src,pending);
  try{return await pending;}finally{if(drawingOCRInFlight.get(src)===pending)drawingOCRInFlight.delete(src);}
 }
+async function recognizeDrawingTextAtOrientation(src, rotation){
+ const angle=((Number(rotation)||0)%360+360)%360;
+ const measure=result=>{
+  const text=normalizeOCRList(result?.data?.text).trim();
+  const characters=(text.match(/[\p{L}\p{N}]/gu)||[]).length;
+  const confidence=Number(result?.data?.confidence)||0;
+  return {text,characters,confidence,score:characters?confidence+Math.min(12,Math.log2(characters+1)*2):0};
+ };
+ let best=!angle?measure(await recognizeDrawingOCR(src)):{text:'',characters:0,confidence:0,score:0};
+ const reliable=result=>result.characters>=3&&result.confidence>=78;
+ if(!angle&&reliable(best))return best.text;
+
+ let worker,canvas;
+ try{
+  const image=new Image();
+  image.src=src;
+  await image.decode();
+  worker=await window.Tesseract.createWorker('eng');
+  canvas=document.createElement('canvas');
+  const recognize=async(turn)=>{
+   if(!turn)return measure(await worker.recognize(src));
+   const radians=turn*Math.PI/180;
+   const sine=Math.abs(Math.sin(radians)),cosine=Math.abs(Math.cos(radians));
+   const width=image.naturalWidth,height=image.naturalHeight;
+   const rotatedWidth=Math.ceil(width*cosine+height*sine-1e-8);
+   const rotatedHeight=Math.ceil(width*sine+height*cosine-1e-8);
+   const scale=Math.min(1,8192/Math.max(rotatedWidth,rotatedHeight),Math.sqrt(24000000/(rotatedWidth*rotatedHeight)));
+   canvas.width=Math.max(1,Math.ceil(rotatedWidth*scale));
+   canvas.height=Math.max(1,Math.ceil(rotatedHeight*scale));
+   const context=canvas.getContext('2d',{alpha:false});
+   context.fillStyle='#fff';
+   context.fillRect(0,0,canvas.width,canvas.height);
+   context.translate(canvas.width/2,canvas.height/2);
+   context.rotate(radians);
+   context.scale(scale,scale);
+   context.drawImage(image,-width/2,-height/2);
+   return measure(await worker.recognize(canvas));
+  };
+  if(angle){
+   best=await recognize(angle);
+   if(reliable(best))return best.text;
+  }
+  // Sparse mode helps with cropped labels and text separated by drawing lines.
+  await worker.setParameters({tessedit_pageseg_mode:'11'});
+  const turns=new Set([angle,(angle+90)%360,(angle+270)%360,(angle+180)%360,0,90,270,180]);
+  for(const turn of turns){
+   const candidate=await recognize(turn);
+   if(candidate.score>best.score)best=candidate;
+   if(best.confidence>=90&&reliable(best))break;
+  }
+ }catch(error){
+  if(!best.text)throw error;
+  console.warn('Additional OCR orientation passes failed',error);
+ }finally{
+  if(canvas)canvas.width=canvas.height=1;
+  if(worker)await worker.terminate().catch(error=>console.warn('OCR worker cleanup failed',error));
+ }
+ return best.text;
+}
 $('scanDrawingDimensions').addEventListener('click',async()=>{
  const output=$('recognizedDimensions'),button=$('scanDrawingDimensions');
  if(drawingView!=='plan'){output.textContent='Switch to Plan View before scanning.';return;}
  const im=selectedOCRTarget();
  if(!im?.src){output.textContent='Select an imported PDF or image to scan.';return;}
+ const sourceSheet=currentSheetId,rotation=im.rotation;
  button.dataset.ocrBusy='true';syncOCRButtons();output.textContent='Reading text from selected drawing…';
  try{
   const nativeText=await extractNativeDrawingText(im);
@@ -2500,8 +2560,8 @@ $('scanDrawingDimensions').addEventListener('click',async()=>{
     document.head.appendChild(script);
    });
   }
-  const result=nativeText?{data:{text:nativeText}}:await recognizeDrawingOCR(im.src);
-  const recognized=(nativeText||normalizeOCRList(result?.data?.text)).trim();
+  const recognized=(nativeText||await recognizeDrawingTextAtOrientation(im.src,rotation)).trim();
+  if(currentSheetId!==sourceSheet||drawingView!=='plan'||!personalImages.includes(im)){output.textContent='The source sheet changed. Run Extract Text again on the intended sheet.';return;}
   output.replaceChildren();
   if(!recognized){output.textContent='No text was recognized. Try a clearer or higher-resolution drawing.';return;}
   const note={id:next++,ocrExtracted:true,text:recognized,x:390,y:240,fontSize:10,fontFamily:'Arial',align:'start',leader:false,arrow:'arrow',lineWidth:1,endX:null,endY:null,targetId:null,offsetX:0,offsetY:0};
