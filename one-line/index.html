@@ -2488,19 +2488,27 @@ async function recognizeDrawingTextAtOrientation(src, rotation){
  const angle=((Number(rotation)||0)%360+360)%360;
  const measure=result=>{
   const text=normalizeOCRList(result?.data?.text).trim();
-  const characters=(text.match(/[\p{L}\p{N}]/gu)||[]).length;
+  const lines=text.split('\n').filter(line=>line.trim());
+  const lengths=lines.map(line=>(line.match(/[\p{L}\p{N}]/gu)||[]).length);
+  const characters=lengths.reduce((total,length)=>total+length,0);
   const confidence=Number(result?.data?.confidence)||0;
-  return {text,characters,confidence,score:characters?confidence+Math.min(12,Math.log2(characters+1)*2):0};
+  const fragmentRatio=lines.length>1?lengths.filter(length=>length<4).length/lines.length:0;
+  const fullLines=lengths.filter(length=>length>=8).length;
+  const score=characters?confidence+Math.min(20,Math.log2(characters+1)*3)+Math.min(12,fullLines*3)-fragmentRatio*45:0;
+  return {text,characters,confidence,fragmentRatio,score};
  };
- let best=!angle?measure(await recognizeDrawingOCR(src)):{text:'',characters:0,confidence:0,score:0};
- const reliable=result=>result.characters>=3&&result.confidence>=78;
- if(!angle&&reliable(best))return best.text;
+ let best=measure(null);
+ const reliable=result=>result.characters>=3&&result.confidence>=78&&result.fragmentRatio<=.25;
 
  let worker,canvas;
  try{
   const image=new Image();
   image.src=src;
   await image.decode();
+  if(!angle){
+   best=measure(await recognizeDrawingOCR(src));
+   if(image.naturalWidth>=image.naturalHeight&&reliable(best))return best.text;
+  }
   worker=await window.Tesseract.createWorker('eng');
   canvas=document.createElement('canvas');
   const recognize=async(turn)=>{
@@ -2522,17 +2530,19 @@ async function recognizeDrawingTextAtOrientation(src, rotation){
    context.drawImage(image,-width/2,-height/2);
    return measure(await worker.recognize(canvas));
   };
-  if(angle){
-   best=await recognize(angle);
-   if(reliable(best))return best.text;
-  }
-  // Sparse mode helps with cropped labels and text separated by drawing lines.
-  await worker.setParameters({tessedit_pageseg_mode:'11'});
   const turns=new Set([angle,(angle+90)%360,(angle+270)%360,(angle+180)%360,0,90,270,180]);
   for(const turn of turns){
+   if(!angle&&!turn)continue;
    const candidate=await recognize(turn);
    if(candidate.score>best.score)best=candidate;
-   if(best.confidence>=90&&reliable(best))break;
+  }
+  // Sparse mode is a fallback for scattered labels. Prefer normal reading order.
+  if(!reliable(best)){
+   await worker.setParameters({tessedit_pageseg_mode:'11'});
+   for(const turn of turns){
+    const candidate=await recognize(turn);
+    if(candidate.score>best.score)best=candidate;
+   }
   }
  }catch(error){
   if(!best.text)throw error;
