@@ -2326,6 +2326,7 @@ function normalizeOCRList(value){
  if(evidence<2)return lines.join('\n');
  return lines.map(l=>l.replace(marker,(all,indent,mark)=>indent+(/[e¢®]/.test(mark)?'•':mark)+' ')).join('\n');
 }
+async function extractNativeDrawingText(im){if(!im?.pdfSource||!im.pdfPage)return '';let doc;try{doc=await openDetailPdf(im.pdfSource);const page=await doc.getPage(im.pdfPage),content=await page.getTextContent();let out='',last=null;for(const item of content.items){if(typeof item.str!=='string')continue;const t=item.transform||[],height=Math.max(1,Math.abs(item.height||t[3]||1));if(last&&Math.abs(t[5]-last.y)>height*.65&&!out.endsWith('\n'))out+='\n';else if(last&&!out.endsWith('\n')&&!/\s$/.test(out)&&!/^\s/.test(item.str)&&t[4]-last.end>height*.12)out+=' ';out+=item.str;if(item.hasEOL)out+='\n';last={y:t[5],end:t[4]+(item.width||0)};}return out.trim();}catch(err){console.warn('Native PDF text unavailable',err);return '';}finally{if(doc)await doc.destroy();}}
 let drawingOCRCache=null;
 async function recognizeDrawingOCR(src){if(drawingOCRCache?.src===src)return drawingOCRCache.result;const result=await window.Tesseract.recognize(src,'eng');drawingOCRCache={src,result};return result;}
 $('scanDrawingDimensions').addEventListener('click',async()=>{
@@ -2335,7 +2336,8 @@ $('scanDrawingDimensions').addEventListener('click',async()=>{
  if(!im?.src){output.textContent='Select an imported PDF or image to scan.';return;}
  button.dataset.ocrBusy='true';syncOCRButtons();output.textContent='Reading text from selected drawing…';
  try{
-  if(!window.Tesseract){
+  const nativeText=await extractNativeDrawingText(im);
+  if(!nativeText&&!window.Tesseract){
    await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
     script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
@@ -2343,8 +2345,8 @@ $('scanDrawingDimensions').addEventListener('click',async()=>{
     document.head.appendChild(script);
    });
   }
-  const result=await recognizeDrawingOCR(im.src);
-  const recognized=normalizeOCRList(result?.data?.text).trim();
+  const result=nativeText?{data:{text:nativeText}}:await recognizeDrawingOCR(im.src);
+  const recognized=(nativeText||normalizeOCRList(result?.data?.text)).trim();
   output.replaceChildren();
   if(!recognized){output.textContent='No text was recognized. Try a clearer or higher-resolution drawing.';return;}
   const note={id:next++,ocrExtracted:true,text:recognized,x:390,y:240,fontSize:10,fontFamily:'Arial',align:'start',leader:false,arrow:'arrow',lineWidth:1,endX:null,endY:null,targetId:null,offsetX:0,offsetY:0};
@@ -2353,7 +2355,7 @@ $('scanDrawingDimensions').addEventListener('click',async()=>{
   $('calibrationControls').hidden=true;$('calibrateBackground').setAttribute('aria-expanded','false');$('calibrateBackground').closest('details')?.removeAttribute('open');
   const inspector=$('drawingInspector');if(inspector?.classList.contains('collapsed'))$('toggleInspector')?.click();
   render();
-  $('status').textContent='Recognized text added. Edit the complete note in Properties.';
+  $('status').textContent=nativeText?'Native PDF text added. Edit the complete note in Properties.':'Recognized text added. Edit the complete note in Properties.';
   const tokens=recognized.match(/\\b\\d{1,3}\\s*['’′]\\s*(?:[- ]\\s*\\d{1,2}(?:\\.\\d+)?)?\\s*(?:["”″])?/g)||[];
   const candidates=[...new Set(tokens.map(v=>v.trim()))].map(label=>({label,dimension:parseDrawingDimension(label)})).filter(v=>v.dimension).slice(0,40);
   if(candidates.length){
