@@ -9952,6 +9952,19 @@ if(document.readyState==='complete')setup();else window.addEventListener('load',
  display:flex;align-items:center;
 }
 </style><style id="ocrTranscriptSpace">
+#drawingMain #drawingInspector #properties:has([data-ocr-extracted-text]) :is(
+ .field:has([data-callout-choice]),
+ label.field:has(>[data-prop="calloutSizePercent"]),
+ div.field:has(>.shared-property-fill-settings),
+ .leader-line-thickness-row,
+ .field:has([data-leader-shape-choice]),
+ .shared-endpoint-buttons:has([data-leader-endpoint]),
+ [data-oval-options],
+ .section:has(>#addNoteLeader)
+){
+ display:none!important;
+}
+
 #drawingMain #drawingInspector #properties textarea:is([data-ocr-full-text],[data-ocr-extracted-text]){
  box-sizing:border-box;width:100%;min-height:clamp(260px,44vh,560px)!important;max-height:none!important;resize:vertical;
 }
