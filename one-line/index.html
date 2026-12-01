@@ -9826,7 +9826,7 @@ if(document.readyState==='complete')setup();else window.addEventListener('load',
 </style><style id="textLeaderSpacing">
 #drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row){
  --note-group-gap:12px;
- --note-label-gap:6px;
+ --note-label-gap:8px;
  display:flex!important;flex-direction:column!important;row-gap:var(--note-group-gap)!important;
 }
 #drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row) > *{flex-shrink:0;margin-block:0!important;}
@@ -9845,12 +9845,19 @@ if(document.readyState==='complete')setup();else window.addEventListener('load',
  padding-bottom:0!important;
 }
 #drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row) .shared-text-editor :is(.font-family-size-row,[data-universal-text-alignment],.shared-property-color-heading){
- margin-top:var(--note-label-gap)!important;
+ margin-top:calc(var(--note-group-gap) - var(--note-label-gap))!important;
 }
 #drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row) :is([data-oval-options],.shared-endpoint-buttons){
  padding-block:0!important;
 }
 #drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row) [data-oval-options]:not([hidden]){
  display:grid;row-gap:var(--note-group-gap);
+}
+#drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row) .leader-line-thickness-row{
+ align-items:end;
+}
+#drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row) .leader-line-thickness-row > .leader-toggle-row{
+ min-height:var(--property-control-height);
+ display:flex;align-items:center;
 }
 </style></body></html>
