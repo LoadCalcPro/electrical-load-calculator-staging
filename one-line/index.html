@@ -2595,18 +2595,36 @@ async function scanOriginalPdf(im,width,height,report,isCurrent){
  }
 }
 function buildOCRTranscript(words){
- const ordered=[...words].sort((a,b)=>a.bbox.y0-b.bbox.y0||a.bbox.x0-b.bbox.x0);
+ const entries=words.map(word=>({word,frame:ocrWordFrame(word)}));
+ entries.sort((a,b)=>a.word.bbox.y0-b.word.bbox.y0||a.word.bbox.x0-b.word.bbox.x0);
  const lines=[];
- for(const word of ordered){
-  const line=lines.at(-1);
-  if(line&&ocrWordsShareLine(line[0],word))line.push(word);
-  else lines.push([word]);
+ for(const entry of entries){
+  const f=entry.frame;
+  let match=null,nearest=Infinity,start=0;
+  for(const line of lines){
+   if(!ocrWordsShareLine(line.anchor,entry.word))continue;
+   const along=f.x*line.ux+f.y*line.uy;
+   const across=-f.x*line.uy+f.y*line.ux+f.height/2;
+   const gap=Math.max(0,line.start-(along+f.width),along-line.end);
+   if(gap>4*Math.max(f.height,line.height))continue;
+   const distance=Math.abs(across-line.across);
+   if(distance<nearest){match=line;nearest=distance;start=along;}
+  }
+  if(!match){
+   const angle=f.angle*Math.PI/180,ux=Math.cos(angle),uy=Math.sin(angle);
+   start=f.x*ux+f.y*uy;
+   match={anchor:entry.word,ux,uy,across:-f.x*uy+f.y*ux+f.height/2,height:f.height,start,end:start+f.width,entries:[]};
+   lines.push(match);
+  }
+  match.start=Math.min(match.start,start);
+  match.end=Math.max(match.end,start+f.width);
+  match.entries.push({word:entry.word,start});
  }
  let text='';
  for(const line of lines){
   if(text)text+='\n';
-  line.sort((a,b)=>a.bbox.x0-b.bbox.x0);
-  for(const [index,word] of line.entries()){
+  line.entries.sort((a,b)=>a.start-b.start);
+  for(const [index,{word}] of line.entries.entries()){
    if(index)text+=' ';
    const start=text.length;
    text+=word.text.trim();
