@@ -2370,6 +2370,11 @@ function ocrWordHit(word,px,py,sx,sy){
  const center=Math.hypot(points.reduce((v,p)=>v+p[0],0)/points.length,points.reduce((v,p)=>v+p[1],0)/points.length);
  return {distance:positive&&negative?distance:0,center};
 }
+function mapRotatedOCRWord(word,turn,width,height){
+ const b=word.bbox,inv=(x,y)=>turn===90?[y,height-x]:turn===180?[width-x,height-y]:[width-y,x];
+ const quad=[inv(b.x0,b.y0),inv(b.x1,b.y0),inv(b.x1,b.y1),inv(b.x0,b.y1)],xs=quad.map(p=>p[0]),ys=quad.map(p=>p[1]);
+ return {...word,quad,bbox:{x0:Math.min(...xs),y0:Math.min(...ys),x1:Math.max(...xs),y1:Math.max(...ys)}};
+}
 function ocrWordFrame(word){
  const b=word.bbox,q=word.quad||[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]];
  const dx=q[1][0]-q[0][0],dy=q[1][1]-q[0][1],width=Math.hypot(dx,dy),height=Math.hypot(q[3][0]-q[0][0],q[3][1]-q[0][1]);
@@ -2554,6 +2559,7 @@ $('editOriginalOCR').addEventListener('click',async()=>{
   ctx.putImageData(pixels,0,0);merge(readWords(await worker.recognize(canvas)));
   for(let i=0;i<original.data.length;i+=4){const d=original.data,r=d[i],g=d[i+1],b=d[i+2],chroma=Math.max(r,g,b)-Math.min(r,g,b),colored=chroma>24&&Math.min(r,g,b)<225;if(colored)count++;pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=colored?0:255;pixels.data[i+3]=255;}
   if(count>30){ctx.putImageData(pixels,0,0);merge(readWords(await worker.recognize(canvas)),true);}
+  if(!nativeWords.length){const rotatedCanvas=document.createElement('canvas');try{for(const turn of [90,180,270]){const swap=turn!==180;rotatedCanvas.width=swap?canvas.height:canvas.width;rotatedCanvas.height=swap?canvas.width:canvas.height;const rc=rotatedCanvas.getContext('2d');rc.translate(rotatedCanvas.width/2,rotatedCanvas.height/2);rc.rotate(turn*Math.PI/180);rc.drawImage(image,-canvas.width/2,-canvas.height/2);const rotatedWords=readWords(await worker.recognize(rotatedCanvas)).filter(w=>Number(w.confidence)>=65).map(w=>mapRotatedOCRWord(w,turn,canvas.width,canvas.height));merge(rotatedWords);}}finally{rotatedCanvas.width=rotatedCanvas.height=1;}}
   }finally{await worker.terminate();}}catch(err){console.warn('Enhanced OCR pass failed',err);}
   merge(nativeWords);
   for(const w of words){const b=w.bbox;let r=0,g=0,blue=0,n=0;for(let y=Math.max(0,Math.floor(b.y0));y<Math.min(canvas.height,Math.ceil(b.y1));y++)for(let x=Math.max(0,Math.floor(b.x0));x<Math.min(canvas.width,Math.ceil(b.x1));x++){const i=(y*canvas.width+x)*4,d=original.data;if(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])>35){r+=d[i];g+=d[i+1];blue+=d[i+2];n++;}}if(n>3)w.inkColor='#'+[r,g,blue].map(v=>Math.round(v/n).toString(16).padStart(2,'0')).join('');}
