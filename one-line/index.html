@@ -7920,8 +7920,10 @@ function refreshCachedPdfSheetPreviews(){
  }
 }
 function trimPdfDetailCache(){
- while(pdfDetailCache.size>5){const k=pdfDetailCache.keys().next().value,c=pdfDetailCache.get(k);pdfDetailCache.delete(k);refreshCachedPdfSheetPreviews();URL.revokeObjectURL(c.url);}
+ const evicted=[];
+ while(pdfDetailCache.size>5){const k=pdfDetailCache.keys().next().value,c=pdfDetailCache.get(k);pdfDetailCache.delete(k);evicted.push(c.url);}
  refreshCachedPdfSheetPreviews();
+ for(const url of evicted)URL.revokeObjectURL(url);
 }
 let pdfDetailScheduleQueued=false;
 function queuePdfDetailSchedule(){
@@ -7981,7 +7983,7 @@ async function runPdfDetail(){
   const bounds=el.getBoundingClientRect();if(!bounds.width||!bounds.height)continue;
   const requested=Math.min(8192,Math.max(3200,Number(im.pdfPreviewPixels)||1600,Math.ceil(Math.max(bounds.width,bounds.height)*Math.max(2,devicePixelRatio||1)/512)*512));
   const cached=pdfDetailCache.get(key),same=cached?.source===im.pdfSource&&cached.page===im.pdfPage;
-  if(same&&(cached.vector||cached.requested>=requested)){el.setAttribute('href',cached.url);continue;}
+  if(same&&(cached.vector||cached.requested>=requested)){el.setAttribute('href',cached.url);pdfDetailCache.delete(key);pdfDetailCache.set(key,cached);continue;}
   let doc,canvas;
   try{
    doc=await openDetailPdf(im.pdfSource);const page=await doc.getPage(im.pdfPage),base=page.getViewport({scale:1});
