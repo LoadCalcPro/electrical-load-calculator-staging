@@ -2737,8 +2737,10 @@ function xy(evt){const svg=$('svg'),matrix=svg.getScreenCTM();if(matrix){const p
   return best;
  }
  function showAlignmentGuides(point){
-  let layer=$('alignmentGuides');if(!layer){layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.id='alignmentGuides';layer.setAttribute('pointer-events','none');$('svg').appendChild(layer);}
-  if(!point||!snapOn){layer.innerHTML='';return;}
+  const svg=$('svg');if(!svg)return;
+  let layer=svg.querySelector('#alignmentGuides');
+  if(!point||!snapOn){if(layer)layer.innerHTML='';return;}
+  if(!layer){layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.id='alignmentGuides';layer.setAttribute('pointer-events','none');svg.appendChild(layer);}
   const threshold=10;let gx=null,gy=null;
   for(const n of nodes){const B=bounds(n);for(const x of [n.x,n.x-B.l,n.x+B.r])if(Math.abs(point.x-x)<threshold)gx=x;
    for(const y of [n.y,n.y-B.t,n.y+B.b])if(Math.abs(point.y-y)<threshold)gy=y;}
