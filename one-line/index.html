@@ -3102,10 +3102,8 @@ function mountOriginalOCRProperties(panel,session){
   if(!words.length&&target())words.push(target());
   if(!words.length){$('status').textContent='Select recognized text before rotating it.';return;}
   const before=snapshotOCRProperties(session);
-  for(const word of words){
-   const note=correction(word);
-   if(note)note.noteTextRotation=value;
-  }
+  const notes=words.map(correction).filter(Boolean);
+  rotateOCRSelection(notes,value);
   recordOCRProperties(session,before);
   renderAnnotations();
  });
@@ -6304,6 +6302,33 @@ function leaderSource(a,l,index,left,top,width,height,autoX,autoY){
 }
 function calloutRadius(a,width,height,measuredWidth,fontSize,lineCount){const factor=Math.max(.25,Math.min(2,Number(a.calloutSizePercent??70)/100));const original=Math.max(width,height)/2+7;const textHeight=fontSize*(1+1.25*Math.max(0,lineCount-1));const textRadius=Math.hypot(measuredWidth/2,textHeight/2)+2;return Math.max(textRadius,original*factor);}
 function mountNoteTextRotation(field,item){if(!field||item.originalOCR||item.kind==='group-outline')return;const row=document.createElement('label');row.className='field';row.innerHTML='Text rotation (degrees)<input type="number" data-note-text-rotation min="-360" max="360" step="1">';const input=row.querySelector('input');input.value=Number(item.noteTextRotation)||0;input.oninput=()=>{if(input.value===''||!Number.isFinite(Number(input.value)))return;item.noteTextRotation=Number(input.value);renderCanvasOnly();};const textLabel=field.closest('label');if(item.ocrExtracted)textLabel.before(row);else textLabel.after(row);}
+function rotateOCRPoint(x,y,pivotX,pivotY,angle){
+ const radians=angle*Math.PI/180,c=Math.cos(radians),s=Math.sin(radians);
+ const dx=x-pivotX,dy=y-pivotY;
+ return {x:pivotX+dx*c-dy*s,y:pivotY+dx*s+dy*c};
+}
+function rotateOCRSelection(notes,angle){
+ let center=null;
+ if(notes.length>1&&angle){
+  const bounds={left:Infinity,top:Infinity,right:-Infinity,bottom:-Infinity};
+  for(const note of notes){
+   const mask=note.originalOCR,sourceAngle=Number(mask.angle)||0;
+   for(const x of [mask.x,mask.x+mask.w])for(const y of [mask.y,mask.y+mask.h]){
+    const point=rotateOCRPoint(x,y,mask.pivotX??note.x,mask.pivotY??note.y,sourceAngle);
+    bounds.left=Math.min(bounds.left,point.x);bounds.right=Math.max(bounds.right,point.x);
+    bounds.top=Math.min(bounds.top,point.y);bounds.bottom=Math.max(bounds.bottom,point.y);
+   }
+  }
+  center={x:(bounds.left+bounds.right)/2,y:(bounds.top+bounds.bottom)/2};
+ }
+ for(const note of notes){
+  note.noteTextRotation=angle;
+  if(!center){delete note.ocrRotationPivotOffset;continue;}
+  const mask=note.originalOCR;
+  const local=rotateOCRPoint(center.x,center.y,mask.pivotX??note.x,mask.pivotY??note.y,-(Number(mask.angle)||0));
+  note.ocrRotationPivotOffset={x:local.x-(mask.x+mask.w/2),y:local.y-(mask.y+mask.h/2)};
+ }
+}
 function renderAnnotations(){const layer=$('annotations');layer.removeAttribute('transform');layer.innerHTML=annotations.map(a=>{if(a.kind==='numbered-note'){
  const size=Math.max(16,Math.min(100,Number(a.symbolSize)||30)),radius=size/2,fs=Math.max(1,Math.min(144,Number(a.fontSize)||12)),symbolFs=Math.max(1,Math.min(144,Number(a.symbolFontSize)||12));
  const x=Number(a.x)||0,y=Number(a.y)||0,dx=Number(a.textDX)||0,dy=Number(a.textDY)||0,gap=Number(a.gap)||12,color=esc(a.color||'#111111');
@@ -6372,7 +6397,9 @@ for(const handle of g.querySelectorAll('[data-leader-start],[data-leader-handle]
   if(!text)continue;
   // Rotate the replacement lettering while keeping the source mask in place.
   const rotated=document.createElementNS('http://www.w3.org/2000/svg','g');
-  rotated.setAttribute('transform','rotate('+rotation+' '+(o.x+o.w/2)+' '+(o.y+o.h/2)+')');
+  const offset=note.ocrRotationPivotOffset;
+  const pivotX=o.x+o.w/2+(offset?.x||0),pivotY=o.y+o.h/2+(offset?.y||0);
+  rotated.setAttribute('transform','rotate('+rotation+' '+pivotX+' '+pivotY+')');
   g.insertBefore(rotated,text);
   for(const highlight of g.querySelectorAll(':scope > [data-ocr-highlight]'))rotated.appendChild(highlight);
   rotated.appendChild(text);
