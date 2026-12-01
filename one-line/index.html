@@ -2339,10 +2339,10 @@ function normalizeOCRList(value){
 const nativePdfTextCache=new Map();
 async function readNativePdfText(im){
  const key=im.pdfSource+':'+im.pdfPage;
- if(nativePdfTextCache.has(key))return nativePdfTextCache.get(key);
+ if(nativePdfTextCache.has(key)){const cached=nativePdfTextCache.get(key);nativePdfTextCache.delete(key);nativePdfTextCache.set(key,cached);return cached;}
  const task=(async()=>{let doc;try{doc=await openDetailPdf(im.pdfSource);const page=await doc.getPage(im.pdfPage);return {vp:page.getViewport({scale:1}),content:await page.getTextContent()};}finally{if(doc)await doc.destroy();}})();
  nativePdfTextCache.set(key,task);while(nativePdfTextCache.size>3)nativePdfTextCache.delete(nativePdfTextCache.keys().next().value);
- try{return await task;}catch(err){nativePdfTextCache.delete(key);throw err;}
+ try{return await task;}catch(err){if(nativePdfTextCache.get(key)===task)nativePdfTextCache.delete(key);throw err;}
 }
 async function extractNativeDrawingText(im){
  if(!im?.pdfSource||!im.pdfPage)return '';
@@ -2551,6 +2551,7 @@ $('editOriginalOCR').addEventListener('click',async()=>{
   }finally{await worker.terminate();}}catch(err){console.warn('Enhanced OCR pass failed',err);}
   merge(nativeWords);
   for(const w of words){const b=w.bbox;let r=0,g=0,blue=0,n=0;for(let y=Math.max(0,Math.floor(b.y0));y<Math.min(canvas.height,Math.ceil(b.y1));y++)for(let x=Math.max(0,Math.floor(b.x0));x<Math.min(canvas.width,Math.ceil(b.x1));x++){const i=(y*canvas.width+x)*4,d=original.data;if(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])>35){r+=d[i];g+=d[i+1];blue+=d[i+2];n++;}}if(n>3)w.inkColor='#'+[r,g,blue].map(v=>Math.round(v/n).toString(16).padStart(2,'0')).join('');}
+  canvas.width=canvas.height=1;
   if(!words.length)throw Error('No text locations recognized.');
   if(currentSheetId!==sourceSheet||drawingView!==sourceView||!personalImages.includes(im))return;
   originalOCRSession={kind:im.kind,src:im.src,width:image.naturalWidth,height:image.naturalHeight,words,sheet:currentSheetId};
