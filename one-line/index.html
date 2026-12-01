@@ -2344,7 +2344,22 @@ async function readNativePdfText(im){
  nativePdfTextCache.set(key,task);while(nativePdfTextCache.size>3)nativePdfTextCache.delete(nativePdfTextCache.keys().next().value);
  try{return await task;}catch(err){nativePdfTextCache.delete(key);throw err;}
 }
-async function extractNativeDrawingText(im){if(!im?.pdfSource||!im.pdfPage)return '';try{const {content}=await readNativePdfText(im);let out='',last=null;for(const item of content.items){if(typeof item.str!=='string')continue;const t=item.transform||[],height=Math.max(1,Math.abs(item.height||t[3]||1));if(last&&Math.abs(t[5]-last.y)>height*.65&&!out.endsWith('\n'))out+='\n';else if(last&&!out.endsWith('\n')&&!/\s$/.test(out)&&!/^\s/.test(item.str)&&t[4]-last.end>height*.12)out+=' ';out+=item.str;if(item.hasEOL)out+='\n';last={y:t[5],end:t[4]+(item.width||0)};}return out.trim();}catch(err){console.warn('Native PDF text unavailable',err);return '';}}
+async function extractNativeDrawingText(im){
+ if(!im?.pdfSource||!im.pdfPage)return '';
+ try{
+  const {content,vp}=await readNativePdfText(im),U=window.pdfjsLib.Util;let out='',last=null;
+  for(const item of content.items){
+   if(typeof item.str!=='string')continue;
+   const t=U.transform(vp.transform,item.transform),angle=Math.atan2(t[1],t[0]),ux=Math.cos(angle),uy=Math.sin(angle),height=Math.max(1,Math.hypot(t[2],t[3])),x=t[4],y=t[5];
+   if(last&&!out.endsWith('\n')){
+    const dx=x-last.x,dy=y-last.y,across=Math.abs(-dx*uy+dy*ux),along=dx*ux+dy*uy;
+    if(Math.abs(Math.sin(angle-last.angle))>.05||Math.cos(angle-last.angle)<0||across>height*.65||along< -height*.5)out+='\n';
+    else if(!/\s$/.test(out)&&!/^\s/.test(item.str)&&along-last.width>height*.12)out+=' ';
+   }
+   out+=item.str;if(item.hasEOL)out+='\n';last={x,y,angle,width:item.width||0};
+  }return out.trim();
+ }catch(err){console.warn('Native PDF text unavailable',err);return '';}
+}
 async function nativePdfWordLocations(im,width,height){if(!im.pdfSource||!im.pdfPage)return [];try{const {vp,content}=await readNativePdfText(im),U=window.pdfjsLib.Util,words=[];for(const item of content.items){if(!item.str?.trim())continue;const t=U.transform(vp.transform,item.transform),angle=Math.atan2(t[1],t[0]),h=Math.hypot(t[2],t[3]),w=item.width;if(!h||!w||Math.abs(Math.sin(angle))>.02||Math.cos(angle)<0)continue;const ascent=content.styles[item.fontName]?.ascent??.8;for(const match of item.str.matchAll(/\S+/g)){const x=t[4]+w*match.index/item.str.length,x2=x+w*match[0].length/item.str.length,y=t[5]-h*ascent;words.push({text:match[0],confidence:100,nativePdf:true,bbox:{x0:x*width/vp.width,y0:y*height/vp.height,x1:x2*width/vp.width,y1:(y+h)*height/vp.height}});}}return words;}catch(err){console.warn('Native PDF word locations unavailable',err);return [];}}
 let drawingOCRCache=null;
 async function recognizeDrawingOCR(src){if(drawingOCRCache?.src===src)return drawingOCRCache.result;const result=await window.Tesseract.recognize(src,'eng');drawingOCRCache={src,result};return result;}
