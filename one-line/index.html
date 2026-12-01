@@ -2542,40 +2542,130 @@ window.addEventListener('keydown',e=>{
  finishPropertyHistory();if(!hasDrawingHistory(redo))return;
  e.preventDefault();e.stopImmediatePropagation();applyDrawingHistory(redo);
 },true);
+function readLocatedOCRWords(result){
+ const data=result.data;
+ const words=data.words||data.blocks?.flatMap(block=>(block.paragraphs||[]).flatMap(paragraph=>(paragraph.lines||[]).flatMap(line=>line.words||[])))||[];
+ return words.filter(word=>word.text?.trim()&&word.bbox);
+}
+async function scanOriginalPdf(im,width,height,report,isCurrent){
+ let doc,worker;
+ const tile=document.createElement('canvas'),rotated=document.createElement('canvas');
+ try{
+  doc=await openDetailPdf(im.pdfSource);
+  const page=await doc.getPage(im.pdfPage),base=page.getViewport({scale:1});
+  const viewport=page.getViewport({scale:Math.min(300/72,8400/Math.max(base.width,base.height))});
+  const pageWidth=Math.ceil(viewport.width),pageHeight=Math.ceil(viewport.height);
+  const tileSize=1800,step=tileSize-180;
+  const origins=size=>Array.from({length:Math.max(1,Math.ceil((size-tileSize)/step)+1)},(_,i)=>Math.min(i*step,Math.max(0,size-tileSize)));
+  const columns=origins(pageWidth),rows=origins(pageHeight),batches=[];
+  const sx=width/viewport.width,sy=height/viewport.height;
+  worker=await window.Tesseract.createWorker('eng');
+  await worker.setParameters({tessedit_pageseg_mode:'11'});
+  let completed=0;
+  for(const y of rows)for(const x of columns){
+   if(!isCurrent())return [];
+   report(++completed,columns.length*rows.length);
+   tile.width=Math.min(tileSize,pageWidth-x);
+   tile.height=Math.min(tileSize,pageHeight-y);
+   await page.render({canvasContext:tile.getContext('2d'),viewport,transform:[1,0,0,1,-x,-y]}).promise;
+   for(const turn of [0,90,270]){
+    if(!isCurrent())return [];
+    if(turn){
+     rotated.width=tile.height;
+     rotated.height=tile.width;
+     const ctx=rotated.getContext('2d');
+     ctx.translate(rotated.width/2,rotated.height/2);
+     ctx.rotate(turn*Math.PI/180);
+     ctx.drawImage(tile,-tile.width/2,-tile.height/2);
+    }
+    const result=await worker.recognize(turn?rotated:tile,{},{blocks:true});
+    const words=readLocatedOCRWords(result).filter(word=>Number(word.confidence)>=(turn?65:40));
+    batches.push(words.map(word=>{
+     const located=turn?mapRotatedOCRWord(word,turn,tile.width,tile.height):word;
+     const b=located.bbox;
+     return {...located,bbox:{x0:(x+b.x0)*sx,y0:(y+b.y0)*sy,x1:(x+b.x1)*sx,y1:(y+b.y1)*sy},
+       ...(located.quad?{quad:located.quad.map(([u,v])=>[(x+u)*sx,(y+v)*sy])}:{})};
+    }));
+   }
+  }
+  return batches;
+ }finally{
+  tile.width=tile.height=rotated.width=rotated.height=1;
+  try{if(worker)await worker.terminate();}finally{if(doc)await doc.destroy();}
+ }
+}
+function buildOCRTranscript(words){
+ const ordered=[...words].sort((a,b)=>a.bbox.y0-b.bbox.y0||a.bbox.x0-b.bbox.x0);
+ const lines=[];
+ for(const word of ordered){
+  const line=lines.at(-1);
+  if(line&&ocrWordsShareLine(line[0],word))line.push(word);
+  else lines.push([word]);
+ }
+ let text='';
+ for(const line of lines){
+  if(text)text+='\n';
+  line.sort((a,b)=>a.bbox.x0-b.bbox.x0);
+  for(const [index,word] of line.entries()){
+   if(index)text+=' ';
+   const start=text.length;
+   text+=word.text.trim();
+   word.ocrRange={start,end:text.length};
+  }
+ }
+ return text;
+}
 $('editOriginalOCR').addEventListener('click',async()=>{
  const output=$('recognizedDimensions'),button=$('editOriginalOCR'),im=selectedOCRTarget();
  if(drawingView!=='plan'||!im?.src){output.textContent='Select an imported drawing in Plan View first.';return;}
  if(Number(im.rotation)){output.textContent='Edit Original currently requires an unrotated drawing.';return;}
+ const sourceSheet=currentSheetId,sourceView=drawingView;
+ const isCurrent=()=>currentSheetId===sourceSheet&&drawingView===sourceView&&personalImages.includes(im);
  originalOCRSession=null;button.dataset.ocrBusy='true';syncOCRButtons();output.textContent='Recognizing original text locations…';
  try{
   if(!window.Tesseract)await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
   const image=new Image();image.src=im.src;await image.decode();
-  const readWords=result=>(result.data.words||result.data.blocks?.flatMap(b=>(b.paragraphs||[]).flatMap(p=>(p.lines||[]).flatMap(l=>l.words||[])))||[]).filter(w=>w.text?.trim()&&w.bbox);
-  const sourceSheet=currentSheetId,sourceView=drawingView;const nativeWords=await nativePdfWordLocations(im,image.naturalWidth,image.naturalHeight),nativeText=await extractNativeDrawingText(im);let recognition={data:{text:''}},words=[];try{recognition=await recognizeDrawingOCR(im.src);words=readWords(recognition);}catch(err){if(!nativeWords.length)throw err;console.warn('OCR supplement unavailable; using native PDF text',err);}
+  const readWords=readLocatedOCRWords;
+  const nativeWords=await nativePdfWordLocations(im,image.naturalWidth,image.naturalHeight);
+  const words=[];
+  let usedPdfTiles=false;
   const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0);const original=ctx.getImageData(0,0,canvas.width,canvas.height);
   const merge=(extra,colored=false)=>{for(const w of extra){const area=Math.max(1,(w.bbox.x1-w.bbox.x0)*(w.bbox.y1-w.bbox.y0));const matches=words.filter(v=>{const overlap=Math.max(0,Math.min(v.bbox.x1,w.bbox.x1)-Math.max(v.bbox.x0,w.bbox.x0))*Math.max(0,Math.min(v.bbox.y1,w.bbox.y1)-Math.max(v.bbox.y0,w.bbox.y0));return overlap>area*.55&&overlap>Math.max(1,(v.bbox.x1-v.bbox.x0)*(v.bbox.y1-v.bbox.y0))*.45;});if(!w.nativePdf&&matches.some(v=>(v.confidence||0)>=(w.confidence||0)&&!colored))continue;if(colored&&Number(w.confidence)<45)continue;for(const v of matches)words.splice(words.indexOf(v),1);words.push(w);}};
+  if(im.pdfSource&&im.pdfPage){
+   try{
+    const batches=await scanOriginalPdf(im,image.naturalWidth,image.naturalHeight,
+     (part,total)=>{output.textContent='Recognizing original PDF text: area '+part+' of '+total+'…';},isCurrent);
+    if(!isCurrent())return;
+    usedPdfTiles=batches.some(words=>words.length>0);
+    for(const batch of batches)merge(batch);
+   }catch(err){console.warn('Original PDF OCR unavailable; using the drawing preview',err);}
+  }
+  if(!isCurrent())return;
+  if(!usedPdfTiles){
+   try{merge(readWords(await recognizeDrawingOCR(im.src)));}catch(err){console.warn('Preview OCR pass failed',err);}
   try{const worker=await window.Tesseract.createWorker('eng');try{await worker.setParameters({tessedit_pageseg_mode:'11'});const pixels=ctx.createImageData(canvas.width,canvas.height);let count=0;
   for(let i=0;i<original.data.length;i+=4){const d=original.data,r=d[i],g=d[i+1],b=d[i+2],gray=.299*r+.587*g+.114*b;const v=Math.max(0,Math.min(255,(gray-105)*2.2));pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=v;pixels.data[i+3]=255;}
   ctx.putImageData(pixels,0,0);merge(readWords(await worker.recognize(canvas)));
   for(let i=0;i<original.data.length;i+=4){const d=original.data,r=d[i],g=d[i+1],b=d[i+2],chroma=Math.max(r,g,b)-Math.min(r,g,b),colored=chroma>24&&Math.min(r,g,b)<225;if(colored)count++;pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=colored?0:255;pixels.data[i+3]=255;}
   if(count>30){ctx.putImageData(pixels,0,0);merge(readWords(await worker.recognize(canvas)),true);}
-  if(!nativeWords.length){const rotatedCanvas=document.createElement('canvas');try{for(const turn of [90,180,270]){const swap=turn!==180;rotatedCanvas.width=swap?canvas.height:canvas.width;rotatedCanvas.height=swap?canvas.width:canvas.height;const rc=rotatedCanvas.getContext('2d');rc.translate(rotatedCanvas.width/2,rotatedCanvas.height/2);rc.rotate(turn*Math.PI/180);rc.drawImage(image,-canvas.width/2,-canvas.height/2);const rotatedWords=readWords(await worker.recognize(rotatedCanvas)).filter(w=>Number(w.confidence)>=65).map(w=>mapRotatedOCRWord(w,turn,canvas.width,canvas.height));merge(rotatedWords);}}finally{rotatedCanvas.width=rotatedCanvas.height=1;}}
+  {const rotatedCanvas=document.createElement('canvas');try{for(const turn of [90,180,270]){const swap=turn!==180;rotatedCanvas.width=swap?canvas.height:canvas.width;rotatedCanvas.height=swap?canvas.width:canvas.height;const rc=rotatedCanvas.getContext('2d');rc.translate(rotatedCanvas.width/2,rotatedCanvas.height/2);rc.rotate(turn*Math.PI/180);rc.drawImage(image,-canvas.width/2,-canvas.height/2);const rotatedWords=readWords(await worker.recognize(rotatedCanvas)).filter(w=>Number(w.confidence)>=65).map(w=>mapRotatedOCRWord(w,turn,canvas.width,canvas.height));merge(rotatedWords);}}finally{rotatedCanvas.width=rotatedCanvas.height=1;}}
   }finally{await worker.terminate();}}catch(err){console.warn('Enhanced OCR pass failed',err);}
+  }
   merge(nativeWords);
   for(const w of words){const b=w.bbox;let r=0,g=0,blue=0,n=0;for(let y=Math.max(0,Math.floor(b.y0));y<Math.min(canvas.height,Math.ceil(b.y1));y++)for(let x=Math.max(0,Math.floor(b.x0));x<Math.min(canvas.width,Math.ceil(b.x1));x++){const i=(y*canvas.width+x)*4,d=original.data;if(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2])>35){r+=d[i];g+=d[i+1];blue+=d[i+2];n++;}}if(n>3)w.inkColor='#'+[r,g,blue].map(v=>Math.round(v/n).toString(16).padStart(2,'0')).join('');}
   canvas.width=canvas.height=1;
   if(!words.length)throw Error('No text locations recognized.');
   if(currentSheetId!==sourceSheet||drawingView!==sourceView||!personalImages.includes(im))return;
   originalOCRSession={kind:im.kind,src:im.src,width:image.naturalWidth,height:image.naturalHeight,words,sheet:currentSheetId};
-  let recognized=(nativeText&&words.every(w=>w.nativePdf)?nativeText:normalizeOCRList(recognition?.data?.text).trim())||nativeText||words.map(w=>w.text).join(' ');
-  // Preserve recognized locations omitted by the primary recognition pass.
-  const tokenCounts=new Map();for(const token of recognized.match(/\S+/g)||[]){const k=token.toLowerCase();tokenCounts.set(k,(tokenCounts.get(k)||0)+1);}
-  const omitted=[];for(const word of words){const k=word.text.toLowerCase(),count=tokenCounts.get(k)||0;if(count)tokenCounts.set(k,count-1);else omitted.push(word);}
-  if(omitted.length){omitted.sort((a,b)=>a.bbox.y0-b.bbox.y0||a.bbox.x0-b.bbox.x0);recognized+=(recognized?'\n':'')+omitted.map(w=>w.text).join(' ');}
-  originalOCRSession.fullText=recognized;selectedNodeIds.clear();selectedLineIds.clear();selected=null;mode='select';
+  originalOCRSession.fullText=buildOCRTranscript(words);
+
+
+
+
+  originalOCRSession.rangesReady=true;selectedNodeIds.clear();selectedLineIds.clear();selected=null;mode='select';
   $('calibrationControls').hidden=true;$('calibrateBackground').setAttribute('aria-expanded','false');$('calibrateBackground').closest('details')?.removeAttribute('open');
   const inspector=$('drawingInspector');if(inspector?.classList.contains('collapsed'))$('toggleInspector')?.click();
-  render();output.textContent='Recognized '+words.length+' words.';
+  render();output.textContent='Recognized '+words.length+' words'+(usedPdfTiles?' from the original PDF.':im.pdfSource?' using the drawing preview.':' from the imported image.');
   $('status').textContent='Full recognized text is available in Properties. Double-click original text for in-place correction.';
  }catch(error){output.textContent='Edit Original: '+(error.message||'Unable to recognize text.');}finally{delete button.dataset.ocrBusy;syncOCRButtons();}
 });
@@ -2602,7 +2692,7 @@ $('svg').addEventListener('dblclick',async e=>{
 },true);
 
 function mountOriginalOCRProperties(panel,session){
- panel.classList.add('text-leader-properties');panel.innerHTML='<div class="shared-property-caption" style="background:#b4cbe6;color:#111;border-radius:6px;padding:5px 8px;font-weight:700">OCR – Edit Original</div><label class="field">Note text<textarea data-ocr-full-text rows="8"></textarea></label>';
+ panel.classList.add('text-leader-properties');panel.innerHTML='<div class="shared-property-caption" style="background:#b4cbe6;color:#111;border-radius:6px;padding:5px 8px;font-weight:700">OCR – Edit Original</div><label class="field">Recognized text<textarea data-ocr-full-text rows="8"></textarea></label>';
  const area=panel.querySelector('textarea');area.value=session.fullText||'';area.addEventListener('beforeinput',e=>{if(e.inputType!=='historyUndo'&&e.inputType!=='historyRedo')return;if(!e.cancelable)return;e.preventDefault();e.stopPropagation();const redo=e.inputType==='historyRedo';finishPropertyHistory();if(hasDrawingHistory(redo))applyDrawingHistory(redo);});area.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();if(k!=='z'&&k!=='y')return;const redo=k==='y'||e.shiftKey;e.preventDefault();e.stopPropagation();finishPropertyHistory();if(hasDrawingHistory(redo))applyDrawingHistory(redo);});
  if(!session.rangesReady){const ordered=[...session.words].sort((a,b)=>{const h=Math.min(a.bbox.y1-a.bbox.y0,b.bbox.y1-b.bbox.y0);return Math.abs(a.bbox.y0-b.bbox.y0)<h*.65?a.bbox.x0-b.bbox.x0:a.bbox.y0-b.bbox.y0;});const buckets=new Map();for(const word of ordered){const key=word.text.toLowerCase();if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(word);}for(const match of session.fullText.matchAll(/\S+/g)){const token=match[0],bucket=buckets.get(token.toLowerCase());if(!bucket?.length)continue;const exact=bucket.findIndex(w=>w.text===token);const word=bucket.splice(exact<0?0:exact,1)[0];word.ocrRange={start:match.index,end:match.index+token.length};}session.rangesReady=true;}
  const target=()=>session.words.find(w=>w.ocrRange&&area.selectionStart>=w.ocrRange.start&&area.selectionStart<w.ocrRange.end)||session.activeWord;
