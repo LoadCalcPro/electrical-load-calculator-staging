@@ -7820,18 +7820,21 @@ function schedulePdfRegion(){clearTimeout(pdfRegionTimer);pdfRegionTimer=setTime
 function pdfRegionTarget(){
  const svg=$('svg'),viewport=$('viewport');if(!svg||!viewport)return null;
  const clip=viewport.getBoundingClientRect();
- for(const im of personalImages.filter(x=>x.pdfSource&&x.pdfPage&&!x.layerHidden&&!Number(x.rotation))){
+ for(const im of personalImages.filter(x=>x.pdfSource&&x.pdfPage&&!x.layerHidden)){
   const group=Array.from(svg.querySelectorAll('[data-personal-image]')).find(g=>g.dataset.personalImage===im.kind),image=group?.querySelector('image');if(!image)continue;
   const cached=pdfDetailCache.get(currentSheetId+':'+im.kind);if(cached?.vector&&cached.source===im.pdfSource&&cached.page===im.pdfPage){group.querySelector('[data-pdf-region]')?.remove();continue;}
-  const b=image.getBoundingClientRect(),dpr=Math.max(2,devicePixelRatio||1);
-  if(!b.width||!b.height||Math.max(b.width,b.height)*dpr<=5000)continue;
-  const x=Math.max(0,Math.floor((clip.left-b.left-160)/b.width*1000)/1000),y=Math.max(0,Math.floor((clip.top-b.top-160)/b.height*1000)/1000),r=Math.min(1,Math.ceil((clip.right-b.left+160)/b.width*1000)/1000),bottom=Math.min(1,Math.ceil((clip.bottom-b.top+160)/b.height*1000)/1000);
+  const matrix=image.getScreenCTM(),dpr=Math.max(2,devicePixelRatio||1);if(!matrix||!im.w||!im.h)continue;
+  const width=Math.hypot(matrix.a,matrix.b)*im.w,height=Math.hypot(matrix.c,matrix.d)*im.h,pixels=Math.max(width,height)*dpr;
+  if(!width||!height||pixels<=5000){group.querySelector('[data-pdf-region]')?.remove();continue;}
+  let inverse;try{inverse=matrix.inverse();}catch(err){continue;}
+  const corners=[[clip.left-160,clip.top-160],[clip.right+160,clip.top-160],[clip.right+160,clip.bottom+160],[clip.left-160,clip.bottom+160]].map(([x,y])=>{const p=svg.createSVGPoint();p.x=x;p.y=y;const q=p.matrixTransform(inverse);return [(q.x-im.x)/im.w,(q.y-im.y)/im.h];});
+  const x=Math.max(0,Math.floor(Math.min(...corners.map(p=>p[0]))*1000)/1000),y=Math.max(0,Math.floor(Math.min(...corners.map(p=>p[1]))*1000)/1000),r=Math.min(1,Math.ceil(Math.max(...corners.map(p=>p[0]))*1000)/1000),bottom=Math.min(1,Math.ceil(Math.max(...corners.map(p=>p[1]))*1000)/1000);
   if(r<=x||bottom<=y)continue;
-  return {im,group,image,sheet:currentSheetId,x,y,w:r-x,h:bottom-y,pixels:Math.max(b.width,b.height)*dpr};
+  return {im,group,image,sheet:currentSheetId,x,y,w:r-x,h:bottom-y,pixels};
  }return null;
 }
 function applyPdfRegion(t,c){
- if(!t||!c||c.sheet!==t.sheet||c.source!==t.im.pdfSource||c.page!==t.im.pdfPage||c.kind!==t.im.kind||c.pixels<t.pixels*.95||c.x>t.x||c.y>t.y||c.x+c.w<t.x+t.w-1e-8||c.y+c.h<t.y+t.h-1e-8)return false;
+ if(!t||!c||c.sheet!==t.sheet||c.source!==t.im.pdfSource||c.page!==t.im.pdfPage||c.kind!==t.im.kind||(c.pixels<t.pixels*.95&&c.requested!==t.pixels)||c.x>t.x||c.y>t.y||c.x+c.w<t.x+t.w-1e-8||c.y+c.h<t.y+t.h-1e-8)return false;
  t.group.querySelector('[data-pdf-region]')?.remove();
  const el=document.createElementNS('http://www.w3.org/2000/svg','image');el.setAttribute('data-pdf-region','');el.setAttribute('href',c.url);el.setAttribute('x',t.im.x+c.x*t.im.w);el.setAttribute('y',t.im.y+c.y*t.im.h);el.setAttribute('width',c.w*t.im.w);el.setAttribute('height',c.h*t.im.h);el.setAttribute('preserveAspectRatio','none');el.setAttribute('pointer-events','none');t.image.after(el);return true;
 }
@@ -7845,7 +7848,7 @@ async function renderPdfRegion(){
   const vp=page.getViewport({scale});canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.ceil(vp.width*t.w));canvas.height=Math.max(1,Math.ceil(vp.height*t.h));
   await page.render({canvasContext:canvas.getContext('2d'),viewport:vp,transform:[1,0,0,1,-vp.width*t.x,-vp.height*t.y]}).promise;
   const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));if(!blob)return;
-  const c={sheet:t.sheet,source:t.im.pdfSource,page:t.im.pdfPage,kind:t.im.kind,x:t.x,y:t.y,w:t.w,h:t.h,pixels:t.pixels,url:URL.createObjectURL(blob)};
+  const c={sheet:t.sheet,source:t.im.pdfSource,page:t.im.pdfPage,kind:t.im.kind,x:t.x,y:t.y,w:t.w,h:t.h,requested:t.pixels,pixels:scale*Math.max(base.width,base.height),url:URL.createObjectURL(blob)};
   const now=pdfRegionTarget();if(applyPdfRegion(now,c)){if(pdfRegionCache)URL.revokeObjectURL(pdfRegionCache.url);pdfRegionCache=c;}else URL.revokeObjectURL(c.url);
  }catch(err){console.warn('PDF visible-region rendering failed',err);}finally{if(canvas)canvas.width=canvas.height=1;if(doc)try{await doc.destroy();}catch(err){}pdfRegionBusy=false;if(pdfRegionPending){pdfRegionPending=false;schedulePdfRegion();}}
 }
