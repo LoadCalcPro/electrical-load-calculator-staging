@@ -1530,6 +1530,8 @@ function captureCurrentSheetPage(){
  if(sheetPointerDown)return;
  const clone=svg.cloneNode(true);
  clone.querySelectorAll('[data-pdf-region]').forEach(n=>n.remove());
+ // Snapshots must never retain revocable cache URLs.
+ for(const group of clone.querySelectorAll('[data-personal-image]')){const im=personalImages.find(x=>x.kind===group.dataset.personalImage);if(im?.pdfSource)group.querySelector('image')?.setAttribute('href',im.src);}
  clone.removeAttribute('id');
  // Editor-only selection controls must never appear on printed-looking
  // inactive sheet previews.
@@ -1606,6 +1608,7 @@ rail.replaceChildren();
   viewport.scrollTop=newAnchor?priorTop+(newAnchor.getBoundingClientRect().top-viewport.getBoundingClientRect().top-anchorOffset):priorTop;
  }else viewport.scrollTop=priorTop;
  viewport.scrollLeft=priorLeft;
+ refreshCachedPdfSheetPreviews();
 }
 function addProjectSheet(duplicate=false){captureCurrentSheetPage();storeCurrentSheet();const sourceId=currentSheetId,old=projectSheets.find(s=>s.id===currentSheetId),view=drawingView,id=nextSheetId++,number=defaultSheetNumber(view),meta={...sheetMetadata(),number,title:duplicate?$('drawingTitle').value:({one:'LINE DIAGRAM',plan:'PLAN VIEW',ladder:'LADDER DIAGRAM'}[view])},views=duplicate?{...emptySheetState(),[view]:JSON.parse(JSON.stringify(old.views[view]))}:emptySheetState();projectSheets.push({id,view,meta,views});
 if(duplicate){
@@ -7813,6 +7816,23 @@ async function renderPdfRegion(){
   const now=pdfRegionTarget();if(applyPdfRegion(now,c)){if(pdfRegionCache)URL.revokeObjectURL(pdfRegionCache.url);pdfRegionCache=c;}else URL.revokeObjectURL(c.url);
  }catch(err){console.warn('PDF visible-region rendering failed',err);}finally{if(canvas)canvas.width=canvas.height=1;if(doc)try{await doc.destroy();}catch(err){}pdfRegionBusy=false;if(pdfRegionPending){pdfRegionPending=false;schedulePdfRegion();}}
 }
+// Inactive sheets use stable previews plus any still-live detailed cache entry.
+function refreshCachedPdfSheetPreviews(){
+ const rail=$('viewportSheetPages');if(!rail)return;
+ for(const page of rail.querySelectorAll('.viewport-sheet-page:not(.active)')){
+  const sh=projectSheets.find(x=>String(x.id)===page.dataset.sheetId);if(!sh)continue;
+  const images=sh.views?.[sh.view]?.personalImages||[];
+  for(const group of page.querySelectorAll('[data-personal-image]')){
+   const im=images.find(x=>x.kind===group.dataset.personalImage);if(!im?.pdfSource)continue;
+   const cached=pdfDetailCache.get(sh.id+':'+im.kind),image=group.querySelector('image');
+   if(image)image.setAttribute('href',cached?.source===im.pdfSource&&cached.page===im.pdfPage?cached.url:im.src);
+  }
+ }
+}
+function trimPdfDetailCache(){
+ while(pdfDetailCache.size>5){const k=pdfDetailCache.keys().next().value,c=pdfDetailCache.get(k);pdfDetailCache.delete(k);refreshCachedPdfSheetPreviews();URL.revokeObjectURL(c.url);}
+ refreshCachedPdfSheetPreviews();
+}
 function schedulePdfDetail(){
  const region=pdfRegionTarget();if(region)applyPdfRegion(region,pdfRegionCache);schedulePdfRegion();
  clearTimeout(pdfDetailTimer);
@@ -7880,8 +7900,7 @@ async function runPdfDetail(){
     if(!live())continue;
     if(vector){
      const url=URL.createObjectURL(vector);pdfDetailCache.delete(key);pdfDetailCache.set(key,{source:im.pdfSource,page:im.pdfPage,size:Infinity,requested:Infinity,vector:true,url});live()?.setAttribute('href',url);
-     if(cached)URL.revokeObjectURL(cached.url);
-     while(pdfDetailCache.size>3){const k=pdfDetailCache.keys().next().value;URL.revokeObjectURL(pdfDetailCache.get(k).url);pdfDetailCache.delete(k);}continue;
+     trimPdfDetailCache();if(cached)URL.revokeObjectURL(cached.url);continue;
     }
     pdfVectorRejected.set(key,{source:im.pdfSource,page:im.pdfPage});while(pdfVectorRejected.size>16)pdfVectorRejected.delete(pdfVectorRejected.keys().next().value);
    }
@@ -7892,8 +7911,7 @@ async function runPdfDetail(){
    await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
    const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));if(!blob||!live())continue;
    const url=URL.createObjectURL(blob);pdfDetailCache.delete(key);pdfDetailCache.set(key,{source:im.pdfSource,page:im.pdfPage,size:actual,requested,vector:false,url});live()?.setAttribute('href',url);
-   if(cached)URL.revokeObjectURL(cached.url);
-   while(pdfDetailCache.size>3){const k=pdfDetailCache.keys().next().value;URL.revokeObjectURL(pdfDetailCache.get(k).url);pdfDetailCache.delete(k);}
+   trimPdfDetailCache();if(cached)URL.revokeObjectURL(cached.url);
   }catch(err){console.warn('PDF detail rendering failed',err);}finally{if(canvas)canvas.width=canvas.height=1;if(doc)try{await doc.destroy();}catch(err){console.warn('PDF cleanup failed',err);}}
  }}finally{pdfDetailBusy=false;if(pdfDetailPending){pdfDetailPending=false;schedulePdfDetail();}}
 }
