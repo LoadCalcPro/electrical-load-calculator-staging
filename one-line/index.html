@@ -2370,6 +2370,11 @@ function ocrWordHit(word,px,py,sx,sy){
  const center=Math.hypot(points.reduce((v,p)=>v+p[0],0)/points.length,points.reduce((v,p)=>v+p[1],0)/points.length);
  return {distance:positive&&negative?distance:0,center};
 }
+function ocrWordFrame(word){
+ const b=word.bbox,q=word.quad||[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]];
+ const dx=q[1][0]-q[0][0],dy=q[1][1]-q[0][1],width=Math.hypot(dx,dy),height=Math.hypot(q[3][0]-q[0][0],q[3][1]-q[0][1]);
+ return {x:q[0][0],y:q[0][1],width,height,angle:Math.atan2(dy,dx)*180/Math.PI};
+}
 function pdfWordQuad(t,start,end,height,ascent){
  const angle=Math.atan2(t[1],t[0]),ux=Math.cos(angle),uy=Math.sin(angle),nx=-uy,ny=ux;
  const at=(along,down)=>[t[4]+ux*along+nx*down,t[5]+uy*along+ny*down];
@@ -2391,7 +2396,7 @@ async function nativePdfWordLocations(im,width,height){
    }
   }
   // Existing edit-original consumers still require horizontal word boxes.
-  return words.filter(w=>Math.abs(Math.sin(w.angle*Math.PI/180))<=.02&&Math.cos(w.angle*Math.PI/180)>0);
+  return words.filter(w=>{const f=ocrWordFrame(w),angle=f.angle*Math.PI/180;return f.width>0&&f.height>0&&Math.abs(Math.sin(angle))<=.02&&Math.cos(angle)>0;});
  }catch(err){console.warn('Native PDF word locations unavailable',err);return [];}
 }
 let drawingOCRCache=null;
