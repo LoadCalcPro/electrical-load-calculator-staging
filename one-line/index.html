@@ -2361,6 +2361,15 @@ async function extractNativeDrawingText(im){
  }catch(err){console.warn('Native PDF text unavailable',err);return '';}
 }
 // Word geometry in PDF page coordinates, independent of drawing rotation.
+// Measure pointer distance to the actual word polygon in screen coordinates.
+function ocrWordHit(word,px,py,sx,sy){
+ const b=word.bbox;if(!b)return {distance:Infinity,center:Infinity};
+ const q=word.quad||[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]];
+ const points=q.map(([x,y])=>[(x-px)*sx,(y-py)*sy]);let positive=false,negative=false,distance=Infinity;
+ for(let i=0;i<points.length;i++){const [x,y]=points[i],[u,v]=points[(i+1)%points.length],dx=u-x,dy=v-y,l=dx*dx+dy*dy,cross=dx*(-y)-dy*(-x);if(cross>1e-8)positive=true;if(cross< -1e-8)negative=true;const t=l?Math.max(0,Math.min(1,-(x*dx+y*dy)/l)):0;distance=Math.min(distance,Math.hypot(x+t*dx,y+t*dy));}
+ const center=Math.hypot(points.reduce((v,p)=>v+p[0],0)/points.length,points.reduce((v,p)=>v+p[1],0)/points.length);
+ return {distance:positive&&negative?distance:0,center};
+}
 function pdfWordQuad(t,start,end,height,ascent){
  const angle=Math.atan2(t[1],t[0]),ux=Math.cos(angle),uy=Math.sin(angle),nx=-uy,ny=ux;
  const at=(along,down)=>[t[4]+ux*along+nx*down,t[5]+uy*along+ny*down];
@@ -2555,7 +2564,7 @@ $('svg').addEventListener('dblclick',async e=>{
  const p=$('svg').createSVGPoint();p.x=e.clientX;p.y=e.clientY;const pt=p.matrixTransform(matrix.inverse());
  const scale=Math.min(im.w/session.width,im.h/session.height),ox=im.x+(im.w-session.width*scale)/2,oy=im.y+(im.h-session.height*scale)/2;
  const px=(pt.x-ox)/scale,py=(pt.y-oy)/scale;
- const screenScaleX=Math.max(.000001,Math.hypot(matrix.a,matrix.b)*scale),screenScaleY=Math.max(.000001,Math.hypot(matrix.c,matrix.d)*scale);let word=null,bestDistance=Infinity,bestCenter=Infinity;for(const candidate of session.words){const b=candidate.bbox;if(!b)continue;const dx=Math.max(b.x0-px,0,px-b.x1)*screenScaleX,dy=Math.max(b.y0-py,0,py-b.y1)*screenScaleY;const distance=Math.hypot(dx,dy);const center=Math.abs(py-(b.y0+b.y1)/2)*screenScaleY;if(distance<=8&&(distance<bestDistance||(distance===bestDistance&&center<bestCenter))){word=candidate;bestDistance=distance;bestCenter=center;}}if(px<0||py<0||px>session.width||py>session.height||session.localBusy)return;
+ const screenScaleX=Math.max(.000001,Math.hypot(matrix.a,matrix.b)*scale),screenScaleY=Math.max(.000001,Math.hypot(matrix.c,matrix.d)*scale);let word=null,bestDistance=Infinity,bestCenter=Infinity;for(const candidate of session.words){const b=candidate.bbox;if(!b)continue;const hit=ocrWordHit(candidate,px,py,screenScaleX,screenScaleY),distance=hit.distance,center=candidate.quad?hit.center:Math.abs(py-(b.y0+b.y1)/2)*screenScaleY;if(distance<=8&&(distance<bestDistance||(distance===bestDistance&&center<bestCenter))){word=candidate;bestDistance=distance;bestCenter=center;}}if(px<0||py<0||px>session.width||py>session.height||session.localBusy)return;
  e.preventDefault();e.stopImmediatePropagation();session.localBusy=true;const output=$('recognizedDimensions');output.textContent='Recognizing selected text area…';
  try{if(!word){const img=new Image();img.src=session.src;await img.decode();const seed=word?.bbox||{x0:px-80,y0:py-16,x1:px+80,y1:py+16};const height=Math.max(5,seed.y1-seed.y0),left=Math.max(0,Math.floor(seed.x0-height*1.5)),top=Math.max(0,Math.floor(seed.y0-height*.5)),right=Math.min(session.width,Math.ceil(seed.x1+height*1.5)),bottom=Math.min(session.height,Math.ceil(seed.y1+height*.5));const factor=Math.max(2,Math.min(6,45/height)),crop=document.createElement('canvas');crop.width=Math.ceil((right-left)*factor);crop.height=Math.ceil((bottom-top)*factor);const ctx=crop.getContext('2d');ctx.drawImage(img,left,top,right-left,bottom-top,0,0,crop.width,crop.height);const worker=await window.Tesseract.createWorker('eng');try{await worker.setParameters({tessedit_pageseg_mode:'7'});const result=await worker.recognize(crop);const candidates=(result.data.words||result.data.blocks?.flatMap(b=>(b.paragraphs||[]).flatMap(p=>(p.lines||[]).flatMap(l=>l.words||[])))||[]).filter(w=>w.text?.trim()&&w.bbox).map(w=>({...w,bbox:{x0:left+w.bbox.x0/factor,y0:top+w.bbox.y0/factor,x1:left+w.bbox.x1/factor,y1:top+w.bbox.y1/factor}}));const hit=candidates.find(w=>px>=w.bbox.x0&&px<=w.bbox.x1&&py>=w.bbox.y0&&py<=w.bbox.y1);if(hit&&(!word||Number(hit.confidence)>=Math.max(35,Number(word.confidence||0)-10)))word={...hit,inkColor:word?.inkColor};}finally{await worker.terminate();}}}catch(err){console.warn('Local OCR failed',err);}finally{session.localBusy=false;}
  if(originalOCRSession!==session||session.sheet!==currentSheetId||drawingView!=='plan')return;
