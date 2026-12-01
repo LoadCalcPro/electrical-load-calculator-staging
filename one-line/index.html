@@ -2360,7 +2360,31 @@ async function extractNativeDrawingText(im){
   }return out.trim();
  }catch(err){console.warn('Native PDF text unavailable',err);return '';}
 }
-async function nativePdfWordLocations(im,width,height){if(!im.pdfSource||!im.pdfPage)return [];try{const {vp,content}=await readNativePdfText(im),U=window.pdfjsLib.Util,words=[];for(const item of content.items){if(!item.str?.trim())continue;const t=U.transform(vp.transform,item.transform),angle=Math.atan2(t[1],t[0]),h=Math.hypot(t[2],t[3]),w=item.width;if(!h||!w||Math.abs(Math.sin(angle))>.02||Math.cos(angle)<0)continue;const ascent=content.styles[item.fontName]?.ascent??.8;for(const match of item.str.matchAll(/\S+/g)){const x=t[4]+w*match.index/item.str.length,x2=x+w*match[0].length/item.str.length,y=t[5]-h*ascent;words.push({text:match[0],confidence:100,nativePdf:true,bbox:{x0:x*width/vp.width,y0:y*height/vp.height,x1:x2*width/vp.width,y1:(y+h)*height/vp.height}});}}return words;}catch(err){console.warn('Native PDF word locations unavailable',err);return [];}}
+// Word geometry in PDF page coordinates, independent of drawing rotation.
+function pdfWordQuad(t,start,end,height,ascent){
+ const angle=Math.atan2(t[1],t[0]),ux=Math.cos(angle),uy=Math.sin(angle),nx=-uy,ny=ux;
+ const at=(along,down)=>[t[4]+ux*along+nx*down,t[5]+uy*along+ny*down];
+ return [at(start,-height*ascent),at(end,-height*ascent),at(end,height*(1-ascent)),at(start,height*(1-ascent))];
+}
+async function nativePdfWordLocations(im,width,height){
+ if(!im.pdfSource||!im.pdfPage)return [];
+ try{
+  const {vp,content}=await readNativePdfText(im),U=window.pdfjsLib.Util,words=[];
+  for(const item of content.items){
+   if(!item.str?.trim())continue;
+   const t=U.transform(vp.transform,item.transform),angle=Math.atan2(t[1],t[0]),h=Math.hypot(t[2],t[3]),w=item.width;
+   if(!h||!w)continue;
+   const ascent=content.styles[item.fontName]?.ascent??.8;
+   for(const match of item.str.matchAll(/\S+/g)){
+    const quad=pdfWordQuad(t,w*match.index/item.str.length,w*(match.index+match[0].length)/item.str.length,h,ascent).map(([x,y])=>[x*width/vp.width,y*height/vp.height]);
+    const xs=quad.map(p=>p[0]),ys=quad.map(p=>p[1]);
+    words.push({text:match[0],confidence:100,nativePdf:true,angle:angle*180/Math.PI,quad,bbox:{x0:Math.min(...xs),y0:Math.min(...ys),x1:Math.max(...xs),y1:Math.max(...ys)}});
+   }
+  }
+  // Existing edit-original consumers still require horizontal word boxes.
+  return words.filter(w=>Math.abs(Math.sin(w.angle*Math.PI/180))<=.02&&Math.cos(w.angle*Math.PI/180)>0);
+ }catch(err){console.warn('Native PDF word locations unavailable',err);return [];}
+}
 let drawingOCRCache=null;
 async function recognizeDrawingOCR(src){if(drawingOCRCache?.src===src)return drawingOCRCache.result;const result=await window.Tesseract.recognize(src,'eng');drawingOCRCache={src,result};return result;}
 $('scanDrawingDimensions').addEventListener('click',async()=>{
