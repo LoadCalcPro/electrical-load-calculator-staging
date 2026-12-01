@@ -8020,38 +8020,46 @@ function pasteDrawingObject(){
  mode='select';render();
  $('status').textContent='Pasted '+objects.length+' drawing item(s). Drag to position.';
 }
-async function pasteFromDrawingContextMenu(){
- if(!navigator.clipboard?.read){if(drawingObjectClipboard){pasteDrawingObject();return;}$('status').textContent='Browser clipboard access is unavailable. Use Ctrl + V to paste.';return;}
+const drawingClipboardImageTypes=['image/png','image/jpeg','image/webp','image/bmp','image/x-ms-bmp'];
+async function pasteClipboardImage(file){
+ if(file.size>5*1024*1024){$('status').textContent='Pasted image exceeds 5 MB.';return;}
+ syncPlacementSheet();
+ const targetImages=personalImages;
  try{
+  const src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
+  const picture=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src});
+  if(personalImages!==targetImages){$('status').textContent='The active sheet changed. Paste the screenshot again on the intended sheet.';return;}
+  const scale=Math.min(1,280/Math.max(picture.naturalWidth,picture.naturalHeight));
+  const w=Math.max(1,picture.naturalWidth*scale),h=Math.max(1,picture.naturalHeight*scale);
+  const kind='clipboard-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+  personalImages.push({kind,src,...clipboardPlacement(w,h)});
+  selected={kind:'personalImage',id:kind};mode='select';render();
+  $('status').textContent='Screenshot pasted. Drag to move or resize.';
+ }catch(error){$('status').textContent='Unable to read the copied image.';}
+}
+function pasteClipboardText(text){
+ const placement=clipboardPlacement(250,70);
+ const note={id:next++,text:text.slice(0,12000),x:placement.x,y:placement.y,fontSize:12,align:'start',leader:false,arrow:'arrow',lineWidth:1,endX:515,endY:295,targetId:null,offsetX:0,offsetY:0};
+ annotations.push(note);selected={kind:'annotation',id:note.id};mode='select';render();
+ $('status').textContent='Text pasted as an editable drawing note.';
+}
+async function pasteFromDrawingContextMenu(){
+ try{
+  if(!navigator.clipboard?.read)throw Error('Clipboard API unavailable');
   const entries=await navigator.clipboard.read();
   for(const entry of entries){
-   const type=entry.types.find(t=>['image/png','image/jpeg','image/webp'].includes(t));
-   if(!type)continue;
-   const blob=await entry.getType(type);
-   if(blob.size>5*1024*1024){$('status').textContent='Pasted image exceeds 5 MB.';return;}
-   const src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)});
-   const picture=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src});
-   const scale=Math.min(1,280/Math.max(picture.naturalWidth,picture.naturalHeight));
-   const w=Math.max(1,picture.naturalWidth*scale),h=Math.max(1,picture.naturalHeight*scale);
-   const kind='clipboard-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
-   personalImages.push({kind,src,...clipboardPlacement(w,h)});
-   selected={kind:'personalImage',id:kind};mode='select';render();
-   $('status').textContent='Screenshot pasted. Drag to move or resize.';return;
-  }
-  const textEntry=entries.find(entry=>entry.types.includes('text/plain'));
-  if(textEntry){
-   const blob=await textEntry.getType('text/plain');
-   const text=await blob.text();
-   if(text.trim()){
-    const placement=clipboardPlacement(250,70);
-    const note={id:next++,text:text.slice(0,12000),x:placement.x,y:placement.y,fontSize:12,align:'start',leader:false,arrow:'arrow',lineWidth:1,endX:515,endY:295,targetId:null,offsetX:0,offsetY:0};
-    annotations.push(note);selected={kind:'annotation',id:note.id};mode='select';render();
-    $('status').textContent='Text pasted as an editable drawing note.';return;
-   }
+   const type=entry.types.find(t=>drawingClipboardImageTypes.includes(t));
+   if(type){await pasteClipboardImage(await entry.getType(type));return;}
   }
   if(drawingObjectClipboard){pasteDrawingObject();return;}
+  const textEntry=entries.find(entry=>entry.types.includes('text/plain'));
+  const text=textEntry?await (await textEntry.getType('text/plain')).text():'';
+  if(text.trim()){pasteClipboardText(text);return;}
   $('status').textContent='No supported text or image found in clipboard.';
- }catch(error){if(drawingObjectClipboard){pasteDrawingObject();return;}$('status').textContent='Clipboard permission was denied or unavailable. Use Ctrl + V instead.';}
+ }catch(error){
+  if(drawingObjectClipboard){pasteDrawingObject();return;}
+  $('status').textContent='Clipboard access is unavailable. Use Ctrl + V to paste.';
+ }
 }
 function deleteDrawingObject(){
  if(!selected)return;
@@ -8076,7 +8084,7 @@ $('svg').addEventListener('contextmenu',e=>{
 });
 function openDrawingEditMenu(x,y){
  closeDrawingMenu();
- const entries=[['Undo','Ctrl+Z',()=>applyDrawingHistory(false),!hasDrawingHistory(false)],['Redo','Ctrl+Shift+Z',()=>applyDrawingHistory(true),!hasDrawingHistory(true)],['Cut','Ctrl+X',()=>{if(copyDrawingObject())deleteDrawingObject()},!selected],['Copy','Ctrl+C',()=>copyDrawingObject(),!selected&&!drawingSelectAllPending],['Paste','Ctrl+V',()=>drawingObjectClipboard?pasteDrawingObject():pasteFromDrawingContextMenu(),false],['Duplicate','Ctrl+D',()=>{if(copyDrawingObject())pasteDrawingObject()},!selected],['Group','',()=>{const members=nodes.filter(n=>selectedNodeIds.has(n.id)&&!n.locked);if(members.length<2)return;const groups=new Set(members.map(n=>n.objectGroup).filter(Boolean));const g='group-'+next++;for(const n of nodes)if(!n.locked&&(selectedNodeIds.has(n.id)||groups.has(n.objectGroup))){n.objectGroup=g;selectedNodeIds.add(n.id);}render();},selectedNodeIds.size<2],['Ungroup','',()=>{const groups=new Set(nodes.filter(n=>selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)).map(n=>n.objectGroup).filter(Boolean));for(const n of nodes)if(groups.has(n.objectGroup))delete n.objectGroup;render();},!nodes.some(n=>n.objectGroup&&(selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)))],['Save as Custom Symbol','',()=>{},true],['Delete','Delete',()=>deleteDrawingObject(),!selected]];
+ const entries=[['Undo','Ctrl+Z',()=>applyDrawingHistory(false),!hasDrawingHistory(false)],['Redo','Ctrl+Shift+Z',()=>applyDrawingHistory(true),!hasDrawingHistory(true)],['Cut','Ctrl+X',()=>{if(copyDrawingObject())deleteDrawingObject()},!selected],['Copy','Ctrl+C',()=>copyDrawingObject(),!selected&&!drawingSelectAllPending],['Paste','Ctrl+V',pasteFromDrawingContextMenu,false],['Duplicate','Ctrl+D',()=>{if(copyDrawingObject())pasteDrawingObject()},!selected],['Group','',()=>{const members=nodes.filter(n=>selectedNodeIds.has(n.id)&&!n.locked);if(members.length<2)return;const groups=new Set(members.map(n=>n.objectGroup).filter(Boolean));const g='group-'+next++;for(const n of nodes)if(!n.locked&&(selectedNodeIds.has(n.id)||groups.has(n.objectGroup))){n.objectGroup=g;selectedNodeIds.add(n.id);}render();},selectedNodeIds.size<2],['Ungroup','',()=>{const groups=new Set(nodes.filter(n=>selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)).map(n=>n.objectGroup).filter(Boolean));for(const n of nodes)if(groups.has(n.objectGroup))delete n.objectGroup;render();},!nodes.some(n=>n.objectGroup&&(selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)))],['Save as Custom Symbol','',()=>{},true],['Delete','Delete',()=>deleteDrawingObject(),!selected]];
  for(const [label,shortcut,action,disabled] of entries){const button=document.createElement('button');button.type='button';button.disabled=disabled;button.style.cssText='display:flex;justify-content:space-between;gap:18px;width:100%;text-align:left;padding:6px 8px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer';const name=document.createElement('span'),key=document.createElement('span');name.textContent=label;key.textContent=shortcut;key.style.opacity='.65';button.append(name,key);button.onclick=()=>{closeDrawingMenu();if(label==='Undo'||label==='Redo'){finishPropertyHistory();action();return;}beginRectangleHistory();try{action();}finally{setTimeout(endRectangleHistory,0);}};drawingMenu.appendChild(button);}
  drawingMenu.style.display='block';drawingMenu.style.left=Math.max(0,Math.min(x,window.innerWidth-drawingMenu.offsetWidth-5))+'px';drawingMenu.style.top=Math.max(0,Math.min(y,window.innerHeight-drawingMenu.offsetHeight-5))+'px';$('drawingEditMenuButton').setAttribute('aria-expanded','true');
 }
@@ -8108,36 +8116,25 @@ window.addEventListener('keydown',e=>{
  if(!(e.metaKey||e.ctrlKey)||e.altKey)return;
  if(e.key.toLowerCase()==='d'&&copyDrawingObject()){e.preventDefault();pasteDrawingObject();}
  if(e.key.toLowerCase()==='c'&&copyDrawingObject())e.preventDefault();
- if(e.key.toLowerCase()==='v'&&drawingObjectClipboard){e.preventDefault();pasteDrawingObject();}
  if(e.key.toLowerCase()==='x'&&copyDrawingObject()){e.preventDefault();deleteDrawingObject();}
 });
-// External clipboard paste: text becomes an editable note; bitmap images become
-// ordinary selectable/resizable drawing images. Do not intercept form-field paste.
-window.addEventListener('paste',async e=>{
- if(e.defaultPrevented)return;
- const focus=document.activeElement;
- if(focus&&(/INPUT|TEXTAREA|SELECT/.test(focus.tagName)||focus.isContentEditable))return;
- const data=e.clipboardData;if(!data)return;
- const imageItem=[...data.items].find(item=>item.kind==='file'&&['image/png','image/jpeg','image/webp'].includes(item.type));
- if(imageItem){
-  e.preventDefault();const file=imageItem.getAsFile();if(!file)return;
-  if(file.size>5*1024*1024){$('status').textContent='Pasted image exceeds 5 MB.';return;}
-  try{
-   const src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
-   const picture=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src});
-   const ratio=picture.naturalWidth/Math.max(1,picture.naturalHeight);
-   const scale=Math.min(1,280/Math.max(picture.naturalWidth,picture.naturalHeight));const w=Math.max(1,picture.naturalWidth*scale),h=Math.max(1,picture.naturalHeight*scale);
-   const kind='clipboard-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
-   personalImages.push({kind,src,...clipboardPlacement(w,h)});
-   selected={kind:'personalImage',id:kind};mode='select';render();
-   $('status').textContent='Image pasted. Drag to move or resize with its corner handle.';
-  }catch(error){$('status').textContent='Unable to read the copied image.';}
+// Inspect the current system clipboard before using the in-app drawing clipboard.
+window.addEventListener('paste',e=>{
+ if(e.defaultPrevented||!e.clipboardData)return;
+ const focus=document.activeElement,data=e.clipboardData;
+ if(focus?.closest('dialog[open]'))return;
+ const imageItem=Array.from(data.items||[]).find(item=>item.kind==='file'&&drawingClipboardImageTypes.includes(item.type));
+ const file=imageItem?.getAsFile()||Array.from(data.files||[]).find(item=>drawingClipboardImageTypes.includes(item.type));
+ if(file){
+  e.preventDefault();
+  if(focus?.isContentEditable)focus.blur();
+  pasteClipboardImage(file);
   return;
  }
- const text=data.getData('text/plain');if(!text||!text.trim())return;
- e.preventDefault();const placement=clipboardPlacement(250,70);const a={id:next++,text:text.slice(0,12000),x:placement.x,y:placement.y,fontSize:12,align:'start',leader:false,arrow:'arrow',lineWidth:1,endX:515,endY:295,targetId:null,offsetX:0,offsetY:0};
- annotations.push(a);selected={kind:'annotation',id:a.id};mode='select';render();
- $('status').textContent='Text pasted as an editable drawing note.';
+ if(focus&&(/INPUT|TEXTAREA|SELECT/.test(focus.tagName)||focus.isContentEditable))return;
+ if(drawingObjectClipboard){e.preventDefault();pasteDrawingObject();return;}
+ const text=data.getData('text/plain');
+ if(text.trim()){e.preventDefault();pasteClipboardText(text);}
 });
 window.addEventListener('keydown',e=>{if(e.key!=='Delete'&&e.key!=='Backspace')return;const el=document.activeElement;if(el&&(/INPUT|TEXTAREA|SELECT/.test(el.tagName)||el.isContentEditable))return;if(selected){e.preventDefault();deleteSelectedItem();}});
 const deleteSelectedItem=()=>{if(!selected){$('status').textContent='Select an item on the drawing first.';return;}if(selected.kind==='personalImage'){personalImages=personalImages.filter(im=>im.kind!==selected.id);}else if(selected.kind==='line'){drawnLines=drawnLines.filter(l=>!selectedLineIds.has(l.id)&&l.id!==selected.id);selectedLineIds.clear();}else if(selected.kind==='annotation'){annotations=annotations.filter(a=>a.id!==selected.id)}else if(selected.kind==='node'){nodes=nodes.filter(n=>n.id!==selected.id);wires=wires.filter(w=>w.from!==selected.id&&w.to!==selected.id);annotations.forEach(a=>{if(a.targetId===selected.id){a.targetId=null;a.endX=a.endX??a.x+80;a.endY=a.endY??a.y+30}})}else if(selected.kind==='polyroute'){polyRoutes=polyRoutes.filter(r=>r.id!==selected.id)}else wires=wires.filter(w=>w.id!==selected.id);selected=null;activeInnerKey=null;selectedLineIds.clear();selectedNodeIds.clear();render();$('status').textContent='Selected drawing item deleted. Select another item to edit its Properties.';};$('new').onclick=()=>{if(!confirm('Start a new project? Unsaved work will be lost.'))return;pdfSaveProjectId=null;pdfSaveHandles.clear();rectangleUndo.length=rectangleRedo.length=ocrUndoHistory.length=ocrRedoHistory.length=0;rectangleTransaction=null;restoreRoundedToolSettings();viewState.one=null;viewState.plan=null;viewState.ladder=null;drawingView='plan';document.body.dataset.drawingView='plan';document.querySelectorAll('[data-drawing-tab]').forEach(b=>b.classList.toggle('active',b.dataset.drawingTab==='plan'));nodes=[];wires=[];annotations=[];drawnLines=[];polyRoutes=[];personalImages=[];try{const logo=localStorage.getItem('loadcalcprox-logo');if(logo)putImage('logo',logo,null,false);}catch{}selected=null;next=1;$('project').value='';$('projectNumber').value='';$('drawingTitle').value='ELECTRICAL PLAN VIEW';$('sheetNumber').value='E-001';$('address').value='';viewState=emptySheetState();initializeSheets();render()};if($('riser'))$('riser').onclick=()=>{if(nodes.length&&!confirm('Replace current drawing with the 400A riser example?'))return;nodes=[];wires=[];annotations=[];next=1;$('project').value='400A Residential Service Riser';$('type').value='Residential';$('voltage').value='120/240V, 1Ø';const specs=[['metercombo',425,260,'400A METER COMBO','400'],['panel',710,170,'PANEL A','200'],['panel',865,170,'PANEL B','200'],['panel',195,350,'PANEL P','100'],['bond',425,465,'BONDING TERMINAL',''],['electrode',425,552,'GROUND ROD','']];specs.forEach(([t,x,y,name,amps])=>{add(t,x,y);const n=nodes[nodes.length-1];n.name=name;n.amps=amps});const connect=(a,b,label,conductors='')=>wires.push({id:next++,from:nodes[a].id,to:nodes[b].id,label,amps:String(nodes[b].amps||''),conductors,neutral:'',egc:'',length:'',notes:''});connect(0,1,'① 200A FEEDER','3 × 3/0 CU THHN · 2 in. conduit');connect(0,2,'① 200A FEEDER','3 × 3/0 CU THHN · 2 in. conduit');connect(0,3,'② 100A FEEDER','Conductor sizes: verify');connect(0,4,'GEC / BOND','Verify electrode sizing');connect(4,5,'GROUND ROD');selected=null;gridOn=false;$('gridBackground').setAttribute('fill','white');$('gridToggle').textContent='Grid: Off';render();$('status').textContent='Professional 400A riser example. Conceptual layout only: verify all conductor sizes, equipment ratings, grounding and installation details.'};if($('auto'))$('auto').onclick=()=>{if(nodes.length&&!confirm('Replace current drawing with the example?'))return;nodes=[];wires=[];annotations=[];next=1;[['utility',200,95],['meter',200,220],['disconnect',200,345],['transformer',200,490],['panel',530,490]].forEach(([t,x,y])=>add(t,x,y));for(let i=0;i<4;i++)wires.push({id:next++,from:nodes[i].id,to:nodes[i+1].id,label:i===2?'PRIMARY FEEDER':'',amps:'',conductors:'',neutral:'',egc:'',length:''});nodes[2].name='MSB-1';nodes[3].name='TX-1';nodes[4].name='LP-1';selected=null;render();$('status').textContent='Example created. Edit the equipment and feeder properties.'};$('mainSite').onclick=()=>{window.location.href='../index.html'};$('calculators').onclick=()=>{window.location.href='../staging-member-dashboard.html'};function closeDrawingFileMenu(){ $('printSavePanel').hidden=true;$('printToggle').setAttribute('aria-expanded','false');$('printChevron').textContent='▾'; } $('printToggle').onclick=()=>{const panel=$('printSavePanel');if(!panel.hidden){closeDrawingFileMenu();return;}const r=$('printToggle').getBoundingClientRect();panel.hidden=false;panel.style.left=Math.max(5,Math.min(r.left,window.innerWidth-panel.offsetWidth-5))+'px';panel.style.top=Math.max(5,Math.min(r.bottom+3,window.innerHeight-panel.offsetHeight-5))+'px';$('printToggle').setAttribute('aria-expanded','true');$('printChevron').textContent='▴';};document.addEventListener('pointerdown',e=>{if(!e.target.closest('#printSavePanel,#printToggle'))closeDrawingFileMenu();},true);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawingFileMenu();});$('printSavePanel').addEventListener('click',e=>{if(e.target.closest('button'))closeDrawingFileMenu();});function packPdfProject(snapshot){const sources=[],ids=new Map();const packed=JSON.parse(JSON.stringify(snapshot,(key,value)=>{if(value&&typeof value==='object'&&!Array.isArray(value)&&typeof value.pdfSource==='string'&&value.pdfSource){let id=ids.get(value.pdfSource);if(id===undefined){id=sources.length;ids.set(value.pdfSource,id);sources.push(value.pdfSource);}const {pdfSource,...rest}=value;return {...rest,pdfSourceRef:id};}return value;}));packed.pdfSources=sources;packed.version=12;return packed;}
