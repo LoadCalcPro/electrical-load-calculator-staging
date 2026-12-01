@@ -7786,6 +7786,7 @@ function pdfRegionTarget(){
  const clip=viewport.getBoundingClientRect();
  for(const im of personalImages.filter(x=>x.pdfSource&&x.pdfPage&&!x.layerHidden&&!Number(x.rotation))){
   const group=Array.from(svg.querySelectorAll('[data-personal-image]')).find(g=>g.dataset.personalImage===im.kind),image=group?.querySelector('image');if(!image)continue;
+  const cached=pdfDetailCache.get(currentSheetId+':'+im.kind);if(cached?.vector&&cached.source===im.pdfSource&&cached.page===im.pdfPage){group.querySelector('[data-pdf-region]')?.remove();continue;}
   const b=image.getBoundingClientRect(),dpr=Math.max(2,devicePixelRatio||1);
   if(!b.width||!b.height||Math.max(b.width,b.height)*dpr<=5000)continue;
   const x=Math.max(0,Math.floor((clip.left-b.left-160)/b.width*1000)/1000),y=Math.max(0,Math.floor((clip.top-b.top-160)/b.height*1000)/1000),r=Math.min(1,Math.ceil((clip.right-b.left+160)/b.width*1000)/1000),bottom=Math.min(1,Math.ceil((clip.bottom-b.top+160)/b.height*1000)/1000);
@@ -7825,6 +7826,33 @@ function schedulePdfDetail(){
  }
  pdfDetailTimer=setTimeout(runPdfDetail,180);
 }
+// Only promote vector output when it agrees with the native PDF renderer.
+const pdfVectorRejected=new Map();
+async function verifiedPdfVector(page,base){
+ if(!window.pdfjsLib.SVGGraphics)return null;
+ let url,reference,comparison;
+ try{
+  const ops=await page.getOperatorList(),O=window.pdfjsLib.OPS;
+  const textOps=new Set([O.showText,O.showSpacedText,O.nextLineShowText,O.nextLineSetSpacingShowText].filter(Number.isFinite));
+  // Font-bearing pages retain native PDF rendering until font fidelity is verified separately.
+  if(ops.fnArray.some(op=>textOps.has(op)))return null;
+  const graphics=new window.pdfjsLib.SVGGraphics(page.commonObjs,page.objs);graphics.embedFonts=true;
+  const vector=await graphics.getSVG(ops,base);vector.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  const blob=new Blob([new XMLSerializer().serializeToString(vector)],{type:'image/svg+xml'});
+  url=URL.createObjectURL(blob);const img=new Image();img.src=url;await img.decode();
+  const vp=page.getViewport({scale:Math.min(2,1600/Math.max(base.width,base.height))});
+  reference=document.createElement('canvas');comparison=document.createElement('canvas');
+  reference.width=comparison.width=Math.ceil(vp.width);reference.height=comparison.height=Math.ceil(vp.height);
+  const a=reference.getContext('2d',{willReadFrequently:true}),b=comparison.getContext('2d',{willReadFrequently:true});
+  await page.render({canvasContext:a,viewport:vp}).promise;
+  b.fillStyle='#fff';b.fillRect(0,0,comparison.width,comparison.height);b.drawImage(img,0,0,vp.width,vp.height);
+  const x=a.getImageData(0,0,reference.width,reference.height).data,y=b.getImageData(0,0,comparison.width,comparison.height).data;
+  let ink=0,delta=0,bad=0;
+  for(let i=0;i<x.length;i+=4){const d=Math.max(Math.abs(x[i]-y[i]),Math.abs(x[i+1]-y[i+1]),Math.abs(x[i+2]-y[i+2]));if(Math.min(x[i],x[i+1],x[i+2],y[i],y[i+1],y[i+2])<245){ink++;delta+=d;if(d>32)bad++;}}
+  if(!ink||delta/ink>3||bad/ink>.015)return null;
+  return blob;
+ }catch(err){console.warn('PDF vector verification fallback',err);return null;}finally{if(url)URL.revokeObjectURL(url);if(reference)reference.width=reference.height=1;if(comparison)comparison.width=comparison.height=1;}
+}
 async function runPdfDetail(){
  if(pdfDetailBusy){pdfDetailPending=true;return;}
  pdfDetailBusy=true;const sheet=currentSheetId;
@@ -7835,7 +7863,7 @@ async function runPdfDetail(){
   const bounds=el.getBoundingClientRect();if(!bounds.width||!bounds.height)continue;
   const requested=Math.min(8192,Math.max(3200,Number(im.pdfPreviewPixels)||1600,Math.ceil(Math.max(bounds.width,bounds.height)*Math.max(2,devicePixelRatio||1)/512)*512));
   const cached=pdfDetailCache.get(key),same=cached?.source===im.pdfSource&&cached.page===im.pdfPage;
-  if(same&&cached.requested>=requested){el.setAttribute('href',cached.url);continue;}
+  if(same&&(cached.vector||cached.requested>=requested)){el.setAttribute('href',cached.url);continue;}
   let doc,canvas;
   try{
    doc=await openDetailPdf(im.pdfSource);const page=await doc.getPage(im.pdfPage),base=page.getViewport({scale:1});
@@ -7844,6 +7872,17 @@ async function runPdfDetail(){
     try{const ops=await page.getOperatorList();pdfGeometryCache.set(key,{source:im.pdfSource,page:im.pdfPage,segments:readPdfStraightGeometry(ops,base)});while(pdfGeometryCache.size>8)pdfGeometryCache.delete(pdfGeometryCache.keys().next().value);}catch(err){console.warn('PDF geometry extraction failed',err);}
    }
    if(!live())continue;
+   const rejected=pdfVectorRejected.get(key);
+   if(!same&&(rejected?.source!==im.pdfSource||rejected.page!==im.pdfPage)){
+    const vector=await verifiedPdfVector(page,base);
+    if(!live())continue;
+    if(vector){
+     const url=URL.createObjectURL(vector);pdfDetailCache.delete(key);pdfDetailCache.set(key,{source:im.pdfSource,page:im.pdfPage,size:Infinity,requested:Infinity,vector:true,url});live()?.setAttribute('href',url);
+     if(cached)URL.revokeObjectURL(cached.url);
+     while(pdfDetailCache.size>3){const k=pdfDetailCache.keys().next().value;URL.revokeObjectURL(pdfDetailCache.get(k).url);pdfDetailCache.delete(k);}continue;
+    }
+    pdfVectorRejected.set(key,{source:im.pdfSource,page:im.pdfPage});while(pdfVectorRejected.size>16)pdfVectorRejected.delete(pdfVectorRejected.keys().next().value);
+   }
    const vp=page.getViewport({scale:Math.min(requested/Math.max(base.width,base.height),Math.sqrt(24000000/(base.width*base.height)))});
    const actual=Math.max(Math.ceil(vp.width),Math.ceil(vp.height));
    if(actual<(Number(im.pdfPreviewPixels)||1600)||(same&&actual<=cached.size)){if(same)cached.requested=Math.max(cached.requested||0,requested);continue;}
