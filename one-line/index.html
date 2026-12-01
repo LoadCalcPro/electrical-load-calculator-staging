@@ -1529,6 +1529,7 @@ function captureCurrentSheetPage(){
  // Snapshotting while dragging would otherwise preserve selection artifacts.
  if(sheetPointerDown)return;
  const clone=svg.cloneNode(true);
+ clone.querySelectorAll('[data-pdf-region]').forEach(n=>n.remove());
  clone.removeAttribute('id');
  // Editor-only selection controls must never appear on printed-looking
  // inactive sheet previews.
@@ -7741,7 +7742,7 @@ function buildRecoverySnapshot(){viewState[drawingView]=snapshotView();storeCurr
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});
  window.addEventListener('pagehide',save);
 })();
-async function preparePdfPrintBackgrounds(sheet){for(const im of personalImages.filter(x=>x.pdfSource&&x.pdfPage)){const group=Array.from(sheet.querySelectorAll('[data-personal-image]')).find(g=>g.dataset.personalImage===im.kind),image=group?.querySelector('image');if(!image)continue;let doc;try{doc=await openDetailPdf(im.pdfSource);const page=await doc.getPage(im.pdfPage),vp=page.getViewport({scale:1});let vector=null;try{if(window.pdfjsLib.SVGGraphics){const graphics=new window.pdfjsLib.SVGGraphics(page.commonObjs,page.objs);graphics.embedFonts=true;vector=await graphics.getSVG(await page.getOperatorList(),vp);}}catch(err){console.warn('Vector print fallback',err);}if(vector){const nested=document.importNode(vector,true);for(const k of ['x','y','width','height'])nested.setAttribute(k,image.getAttribute(k));nested.setAttribute('viewBox','0 0 '+vp.width+' '+vp.height);nested.setAttribute('preserveAspectRatio','xMidYMid meet');image.replaceWith(nested);}else{const scale=Math.min(8192/Math.max(vp.width,vp.height),Math.sqrt(24000000/(vp.width*vp.height))),v=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;image.setAttribute('href',canvas.toDataURL('image/png'));}}catch(err){throw Error('Unable to prepare original PDF page '+im.pdfPage+': '+err.message);}finally{if(doc)await doc.destroy();}}}
+async function preparePdfPrintBackgrounds(sheet){sheet.querySelectorAll('[data-pdf-region]').forEach(n=>n.remove());for(const im of personalImages.filter(x=>x.pdfSource&&x.pdfPage)){const group=Array.from(sheet.querySelectorAll('[data-personal-image]')).find(g=>g.dataset.personalImage===im.kind),image=group?.querySelector('image');if(!image)continue;let doc;try{doc=await openDetailPdf(im.pdfSource);const page=await doc.getPage(im.pdfPage),vp=page.getViewport({scale:1});let vector=null;try{if(window.pdfjsLib.SVGGraphics){const graphics=new window.pdfjsLib.SVGGraphics(page.commonObjs,page.objs);graphics.embedFonts=true;vector=await graphics.getSVG(await page.getOperatorList(),vp);}}catch(err){console.warn('Vector print fallback',err);}if(vector){const nested=document.importNode(vector,true);for(const k of ['x','y','width','height'])nested.setAttribute(k,image.getAttribute(k));nested.setAttribute('viewBox','0 0 '+vp.width+' '+vp.height);nested.setAttribute('preserveAspectRatio','xMidYMid meet');image.replaceWith(nested);}else{const scale=Math.min(8192/Math.max(vp.width,vp.height),Math.sqrt(24000000/(vp.width*vp.height))),v=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;image.setAttribute('href',canvas.toDataURL('image/png'));}}catch(err){throw Error('Unable to prepare original PDF page '+im.pdfPage+': '+err.message);}finally{if(doc)await doc.destroy();}}}
 ;$('print').onclick=async()=>{try{renderCanvasOnly();const source=$('svg');if(!source)throw Error('Drawing sheet not found');document.getElementById('singleSheetPrint')?.remove();const dims=sheetDimensions[$('paper').value]||sheetDimensions.letter;const holder=document.createElement('div');holder.id='singleSheetPrint';const sheet=source.cloneNode(true);sheet.id='printOnlySvg';sheet.removeAttribute('style');sheet.setAttribute('width',dims[0]+'in');sheet.setAttribute('height',dims[1]+'in');sheet.style.cssText='display:block;width:100%;height:100%;max-width:none;max-height:none;transform:none;';sheet.querySelectorAll('[data-line-end],[data-image-resize],[data-conduit-end],#drawingGuides,#positionSpacingOverlay,#alignmentGuides,#fieldVerifyCrosshairs').forEach(el=>el.remove());const bg=sheet.querySelector('#gridBackground');if(bg)bg.setAttribute('fill','white');$('status').textContent='Preparing original PDF quality for printing…';await preparePdfPrintBackgrounds(sheet);holder.appendChild(sheet);document.body.appendChild(holder);let style=document.getElementById('drawingPrintPageSize');if(!style){style=document.createElement('style');style.id='drawingPrintPageSize';document.head.appendChild(style);}style.textContent='@media screen{#singleSheetPrint{display:none!important}}@media print{@page{size:'+dims[0]+'in '+dims[1]+'in;margin:0!important}html,body{margin:0!important;padding:0!important;width:'+dims[0]+'in!important;height:'+dims[1]+'in!important;overflow:hidden!important}body>*:not(#singleSheetPrint){display:none!important}#singleSheetPrint{display:block!important;position:fixed!important;inset:0!important;width:'+dims[0]+'in!important;height:'+dims[1]+'in!important;margin:0!important;padding:0!important;overflow:hidden!important;break-inside:avoid!important}#printOnlySvg{display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;transform:none!important}}';const cleanup=()=>{window.removeEventListener('afterprint',cleanup);holder.remove();};window.addEventListener('afterprint',cleanup,{once:true});$('status').textContent='Printing current drawing sheet only.';requestAnimationFrame(()=>requestAnimationFrame(()=>{try{window.print()}catch(err){cleanup();alert('Print failed: '+err.message)}}));}catch(err){alert('Unable to prepare drawing for print: '+err.message)}};$('fitImportedDrawing').onclick=()=>{const im=calibrationTarget();if(!im){alert('Import a PDF/image or select the imported drawing first.');return;}const old={x:im.x,y:im.y,w:im.w,h:im.h};const aspect=Number(im.w)/Number(im.h);if(!Number.isFinite(aspect)||aspect<=0){alert('The imported drawing has invalid dimensions.');return;}const maxW=944,maxH=Math.max(100,sheetDrawingBottom()-32);const w=Math.min(maxW,maxH*aspect),h=w/aspect;im.w=w;im.h=h;im.x=500-w/2;im.y=16+(maxH-h)/2;selected={kind:'personalImage',id:im.kind};render();$('status').textContent='Imported drawing fitted proportionally to this sheet. If previously calibrated, recalibrate before measuring.';};$('insertReport').onclick=()=>$('reportImageFile').click();async function classifyImportedPdfPage(page){
  let vectorOps=0,imageOps=0,textItems=0;
  try{const ops=await page.getOperatorList();const O=window.pdfjsLib.OPS;const vectorSet=new Set([O.moveTo,O.lineTo,O.curveTo,O.curveTo2,O.curveTo3,O.rectangle,O.constructPath,O.stroke,O.fill,O.eoFill,O.fillStroke,O.eoFillStroke,O.closeStroke]);const imageSet=new Set([O.paintImageXObject,O.paintInlineImageXObject,O.paintImageMaskXObject,O.paintJpegXObject,O.paintImageXObjectRepeat,O.paintInlineImageXObjectGroup]);for(const op of ops.fnArray){if(vectorSet.has(op))vectorOps++;if(imageSet.has(op))imageOps++;}}
@@ -7777,7 +7778,42 @@ function importedPdfSnap(pt,limit,wallOnly=false){let best=null;for(const im of 
 const pdfDetailCache=new Map();let pdfDetailTimer;
 async function openDetailPdf(source){if(!window.pdfjsLib){await new Promise((ok,no)=>{const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';script.onload=ok;script.onerror=no;document.head.appendChild(script);});}window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return window.pdfjsLib.getDocument({data:Uint8Array.from(atob(source),c=>c.charCodeAt(0))}).promise;}
 let pdfDetailBusy=false,pdfDetailPending=false;
+// High-zoom visible-region PDF rendering; transient and never saved or printed.
+let pdfRegionTimer,pdfRegionBusy=false,pdfRegionPending=false,pdfRegionCache=null;
+function schedulePdfRegion(){clearTimeout(pdfRegionTimer);pdfRegionTimer=setTimeout(renderPdfRegion,240);}
+function pdfRegionTarget(){
+ const svg=$('svg'),viewport=$('viewport');if(!svg||!viewport)return null;
+ const clip=viewport.getBoundingClientRect();
+ for(const im of personalImages.filter(x=>x.pdfSource&&x.pdfPage&&!x.layerHidden&&!Number(x.rotation))){
+  const group=Array.from(svg.querySelectorAll('[data-personal-image]')).find(g=>g.dataset.personalImage===im.kind),image=group?.querySelector('image');if(!image)continue;
+  const b=image.getBoundingClientRect(),dpr=Math.max(2,devicePixelRatio||1);
+  if(!b.width||!b.height||Math.max(b.width,b.height)*dpr<=5000)continue;
+  const x=Math.max(0,Math.floor((clip.left-b.left-160)/b.width*1000)/1000),y=Math.max(0,Math.floor((clip.top-b.top-160)/b.height*1000)/1000),r=Math.min(1,Math.ceil((clip.right-b.left+160)/b.width*1000)/1000),bottom=Math.min(1,Math.ceil((clip.bottom-b.top+160)/b.height*1000)/1000);
+  if(r<=x||bottom<=y)continue;
+  return {im,group,image,sheet:currentSheetId,x,y,w:r-x,h:bottom-y,pixels:Math.max(b.width,b.height)*dpr};
+ }return null;
+}
+function applyPdfRegion(t,c){
+ if(!t||!c||c.sheet!==t.sheet||c.source!==t.im.pdfSource||c.page!==t.im.pdfPage||c.kind!==t.im.kind||c.pixels<t.pixels*.95||c.x>t.x||c.y>t.y||c.x+c.w<t.x+t.w-1e-8||c.y+c.h<t.y+t.h-1e-8)return false;
+ t.group.querySelector('[data-pdf-region]')?.remove();
+ const el=document.createElementNS('http://www.w3.org/2000/svg','image');el.setAttribute('data-pdf-region','');el.setAttribute('href',c.url);el.setAttribute('x',t.im.x+c.x*t.im.w);el.setAttribute('y',t.im.y+c.y*t.im.h);el.setAttribute('width',c.w*t.im.w);el.setAttribute('height',c.h*t.im.h);el.setAttribute('preserveAspectRatio','none');el.setAttribute('pointer-events','none');t.image.after(el);return true;
+}
+async function renderPdfRegion(){
+ if(pdfRegionBusy){pdfRegionPending=true;return;}
+ const t=pdfRegionTarget();if(!t)return;if(applyPdfRegion(t,pdfRegionCache))return;
+ pdfRegionBusy=true;let doc,canvas;
+ try{
+  doc=await openDetailPdf(t.im.pdfSource);const page=await doc.getPage(t.im.pdfPage),base=page.getViewport({scale:1});
+  const scale=Math.min(t.pixels/Math.max(base.width,base.height),4096/(base.width*t.w),4096/(base.height*t.h));
+  const vp=page.getViewport({scale});canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.ceil(vp.width*t.w));canvas.height=Math.max(1,Math.ceil(vp.height*t.h));
+  await page.render({canvasContext:canvas.getContext('2d'),viewport:vp,transform:[1,0,0,1,-vp.width*t.x,-vp.height*t.y]}).promise;
+  const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));if(!blob)return;
+  const c={sheet:t.sheet,source:t.im.pdfSource,page:t.im.pdfPage,kind:t.im.kind,x:t.x,y:t.y,w:t.w,h:t.h,pixels:t.pixels,url:URL.createObjectURL(blob)};
+  const now=pdfRegionTarget();if(applyPdfRegion(now,c)){if(pdfRegionCache)URL.revokeObjectURL(pdfRegionCache.url);pdfRegionCache=c;}else URL.revokeObjectURL(c.url);
+ }catch(err){console.warn('PDF visible-region rendering failed',err);}finally{if(canvas)canvas.width=canvas.height=1;if(doc)try{await doc.destroy();}catch(err){}pdfRegionBusy=false;if(pdfRegionPending){pdfRegionPending=false;schedulePdfRegion();}}
+}
 function schedulePdfDetail(){
+ const region=pdfRegionTarget();if(region)applyPdfRegion(region,pdfRegionCache);schedulePdfRegion();
  clearTimeout(pdfDetailTimer);
  const svg=$('svg');if(!svg||!personalImages.some(x=>x.pdfSource&&x.pdfPage&&!x.layerHidden))return;
  for(const im of personalImages.filter(x=>x.pdfSource&&x.pdfPage&&!x.layerHidden)){
@@ -7997,6 +8033,7 @@ function syncActiveSheetToViewport(){
  }finally{sheetSwitchInProgress=false;}
 }
 $('viewport').addEventListener('scroll',()=>{
+ schedulePdfRegion();
  if(sheetSwitchInProgress)return;
  if(sheetScrollFrame)cancelAnimationFrame(sheetScrollFrame);
  sheetScrollFrame=requestAnimationFrame(()=>{
