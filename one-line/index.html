@@ -1470,29 +1470,6 @@ body:has(.suite-header) main#drawingMain > #drawingInspector.drawing-inspector{
 
 
 /* Selected Polyline: one shared content edge and vertical rhythm. */
-/* Text / Leader uses the same group spacing as the controls around Box Fill. */
-#drawingMain #drawingInspector #properties.text-leader-properties:has(>.leader-line-thickness-row){
- display:flex;flex-direction:column;gap:var(--property-field-gap);
-}
-#drawingMain #drawingInspector #properties.text-leader-properties:has(>.leader-line-thickness-row) > :is(.field,.section,.leader-line-thickness-row,details),
-#drawingMain #drawingInspector #properties.text-leader-properties:has(>.leader-line-thickness-row) :is(label.field,.equipment-format-targets,[data-universal-text-alignment],.font-family-size-row){
- margin-block:0!important;
-}
-#drawingMain #drawingInspector #properties.text-leader-properties:has(>.leader-line-thickness-row) :is(
- .shared-text-editor, div.field:has(>.endpoint-group-caption),div.field:has(>.shared-property-fill-settings),[data-oval-options]:not([hidden])
-){
- display:flex;flex-direction:column;gap:var(--property-field-gap);
-}
-#drawingMain #drawingInspector #properties.text-leader-properties:has(>.leader-line-thickness-row) :is(
- .endpoint-group-caption,.shared-property-caption
-){
- margin-block:0;
-}
-#drawingMain #drawingInspector #properties.text-leader-properties:has(>.leader-line-thickness-row) > [data-oval-options],
-#drawingMain #drawingInspector #properties.text-leader-properties:has(>.leader-line-thickness-row) > .shared-endpoint-buttons{
- padding-block:0;
-}
-
 #drawingMain #drawingInspector #textInspector .polyline-matched-properties .polyline-unified-controls{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:0!important;padding:0!important;}
 #drawingMain #drawingInspector #textInspector .polyline-matched-properties .polyline-unified-controls:has(>#polyLineCount),#drawingMain #drawingInspector #textInspector .polyline-matched-properties .polyline-unified-controls:has(>label>#polyLineCount){display:flex!important;}
 #drawingMain #drawingInspector #textInspector .polyline-matched-properties .polyline-unified-controls> :is(label.field,.section,.equipment-format-targets,.shared-endpoint-buttons){width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;}
@@ -9846,4 +9823,34 @@ if(document.readyState==='complete')setup();else window.addEventListener('load',
 #drawingMain #drawingInspector #textInspector .revision-matched-properties [data-revision-rounded-corners]{appearance:auto!important;position:static!important;display:block!important;order:-1!important;flex:0 0 var(--property-checkbox-size)!important;width:var(--property-checkbox-size)!important;height:var(--property-checkbox-size)!important;min-width:var(--property-checkbox-size)!important;min-height:var(--property-checkbox-size)!important;margin:0!important;}
 #drawingMain #drawingInspector #textInspector .revision-matched-properties .poly-rounded-option>span{color:#111!important;text-align:left!important;}
 #drawingMain #drawingInspector #textInspector .revision-matched-properties :is(.revision-unified-label,.revision-unified-outline){gap:var(--property-row-gap)!important;margin:0!important;padding:0!important;}
+</style><style id="textLeaderSpacing">
+#drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row){
+ --note-group-gap:12px;
+ --note-label-gap:6px;
+ display:flex!important;flex-direction:column!important;row-gap:var(--note-group-gap)!important;
+}
+#drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row) > *{flex-shrink:0;margin-block:0!important;}
+#drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row) :is(label.field,.equipment-format-targets,[data-universal-text-alignment],.font-family-size-row,.shared-property-color-heading,.shared-property-color-bar,.shared-property-caption,.endpoint-group-caption){
+ margin-block:0!important;
+}
+#drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row) label.field:not(:has(input[type=checkbox],input[type=radio])),
+#drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row) :is(div.field:has(>.endpoint-group-caption),div.field:has(>.shared-property-fill-settings),.shared-endpoint-buttons){
+ display:flex;flex-direction:column;row-gap:var(--note-label-gap)!important;
+}
+#drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row) label.field > :is(input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea,.shared-fill-mode-buttons){
+ margin-block:0!important;
+}
+#drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row) .shared-text-editor{
+ display:flex;flex-direction:column;row-gap:var(--note-label-gap)!important;
+ padding-bottom:0!important;
+}
+#drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row) .shared-text-editor :is(.font-family-size-row,[data-universal-text-alignment],.shared-property-color-heading){
+ margin-top:var(--note-label-gap)!important;
+}
+#drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row) :is([data-oval-options],.shared-endpoint-buttons){
+ padding-block:0!important;
+}
+#drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row) [data-oval-options]:not([hidden]){
+ display:grid;row-gap:var(--note-group-gap);
+}
 </style></body></html>
