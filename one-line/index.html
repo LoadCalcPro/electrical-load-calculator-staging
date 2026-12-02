@@ -8240,9 +8240,27 @@ function setScanEraserAppearance(group,enabled){
  else surface.removeAttribute('mask');
 }
 let scanEraserTool=null,scanEraserStroke=null,scanEraserClick=false;
+let scanEraserCursor=null;
+function showScanEraserCursor(event){
+ const tool=scanEraserTool;
+ if(!tool||!$('svg').contains(event.target)){
+  if(scanEraserCursor)scanEraserCursor.hidden=true;
+  return;
+ }
+ if(!scanEraserCursor){
+  scanEraserCursor=document.createElement('div');
+  scanEraserCursor.className='scan-eraser-cursor';
+  scanEraserCursor.setAttribute('aria-hidden','true');
+  document.body.appendChild(scanEraserCursor);
+ }
+ const size=Number(tool.size.value);
+ Object.assign(scanEraserCursor.style,{left:event.clientX+'px',top:event.clientY+'px',width:size+'px',height:size+'px'});
+ scanEraserCursor.hidden=false;
+}
 function stopScanEraser(){
  const tool=scanEraserTool;
  scanEraserTool=null;
+ if(scanEraserCursor)scanEraserCursor.hidden=true;
  if(tool){tool.button.setAttribute('aria-pressed','false');tool.sizeField.hidden=true;}
  $('svg')?.classList.remove('scan-eraser-active');
 }
@@ -8251,7 +8269,7 @@ window.addEventListener('pointerdown',event=>{
  const tool=scanEraserTool,svg=$('svg');
  if(!tool)return;
  const image=tool.image;
- if(!tool.button.isConnected||selected?.kind!=='personalImage'||selected.id!==image.kind||!personalImages.includes(image)){stopScanEraser();return;}
+ if(selected?.kind!=='personalImage'||selected.id!==image.kind||!personalImages.includes(image)){stopScanEraser();return;}
  if(event.button!==0||!svg.contains(event.target))return;
  const group=[...$('personalImages').querySelectorAll('[data-personal-image]')].find(el=>el.dataset.personalImage===image.kind);
  const mask=group?.querySelector('[data-scan-eraser-mask]');
@@ -8279,6 +8297,7 @@ window.addEventListener('pointerdown',event=>{
  svg.setPointerCapture(event.pointerId);
 },true);
 window.addEventListener('pointermove',event=>{
+ showScanEraserCursor(event);
  const active=scanEraserStroke;
  if(!active||active.pointerId!==event.pointerId)return;
  event.preventDefault();event.stopImmediatePropagation();
@@ -8312,14 +8331,20 @@ function mountScanCleanup(panel,image){
  cleanup.innerHTML='<summary>Scan Cleanup</summary><label class="field">Smudge Reduction <output></output><input type="range" min="0" max="100" step="1" aria-label="Smudge Reduction"></label><label class="field"><input type="checkbox" data-image-property-checkbox> Show Original</label><button type="button" data-apply-cleanup>Apply</button><button type="button" data-spot-eraser aria-pressed="false">Spot Eraser</button><label class="field" data-eraser-size hidden>Brush size<input type="range" min="4" max="60" value="14" step="1"></label>';
  const slider=cleanup.querySelector('input[type=range]'),original=cleanup.querySelector('input[type=checkbox]'),amount=cleanup.querySelector('output'),apply=cleanup.querySelector('[data-apply-cleanup]');
  const eraser=cleanup.querySelector('[data-spot-eraser]'),sizeField=cleanup.querySelector('[data-eraser-size]'),size=sizeField.querySelector('input');
- if(scanEraserTool)stopScanEraser();
+ const keepEraser=scanEraserTool?.image===image;
+ if(keepEraser){
+  size.value=scanEraserTool.size.value;
+  scanEraserTool={image,button:eraser,sizeField,size};
+  sizeField.hidden=false;
+  eraser.setAttribute('aria-pressed','true');
+ }else if(scanEraserTool)stopScanEraser();
  eraser.addEventListener('click',()=>{
   if(scanEraserTool?.button===eraser){stopScanEraser();return;}
   original.checked=false;update();
   scanEraserTool={image,button:eraser,sizeField,size};
   sizeField.hidden=false;eraser.setAttribute('aria-pressed','true');
   $('svg').classList.add('scan-eraser-active');
-  $('status').textContent='Drag across a smudge to erase it. Press Escape to finish.';
+  $('status').textContent='Hold the left mouse button and drag over a smudge. Press Escape to finish.';
  });
  const applied=()=>Math.max(0,Math.min(100,Number(image.scanCleanup)||0));
  slider.value=applied();
@@ -10211,6 +10236,8 @@ if(document.readyState==='complete')setup();else window.addEventListener('load',
 }
 </style><style id="scanSpotEraserStyles">
 #svg.scan-eraser-active,#svg.scan-eraser-active *{cursor:crosshair!important}
+.scan-eraser-cursor{position:fixed;z-index:100001;pointer-events:none;transform:translate(-50%,-50%);box-sizing:border-box;border:1px solid #167d8b;border-radius:50%;box-shadow:0 0 0 1px #fff}
+.scan-eraser-cursor[hidden]{display:none!important}
 #drawingInspector .scan-cleanup [data-eraser-size][hidden]{display:none!important}
 #drawingInspector .scan-cleanup [data-spot-eraser][aria-pressed="true"]{background:#d3e7ff;border-color:#1769c2}
 </style></body></html>
