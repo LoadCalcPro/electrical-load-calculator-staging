@@ -1494,28 +1494,54 @@ body:has(.suite-header) main#drawingMain > #drawingInspector.drawing-inspector{
 })();
 </script>
 <script>
-(()=>{'use strict';const types=[['utility','Utility','⚡'],['meter','Meter','◉'],['meterbank','Meter Bank','▦'],['disconnect','Disconnect','⧄'],['panel','Panel','▤'],['switchboard','Switchboard','▦'],['junction','Junction Box','□'],['planroom','Room','▣'],['planwall','Wall','━'],['plandimension','Dimension','↔'],['plandoor','Door','◴'],['planwindow','Window','▥'],['planpanel','Panel Footprint','▤'],['plantransformer','Transformer Footprint','▣'],['plangenerator','Generator Footprint','▭'],['planclearance','Working Clearance','▧'],['plansymbol','Electrical Plan Symbol','⊗'],['gutter','Electrical Gutter / Wireway','▭'],['transformer','Transformer','◎'],['generator','Generator','Ⓖ'],['ats','ATS','⇄'],['ups','UPS','▣'],['motor','Motor','Ⓜ'],['solar','Solar PV','☀'],['ground','Ground','⏚'],['breaker','Breaker','⊗'],['fuse','Fuse','◇'],['battery','Battery','▥'],['load','Load','⬡'],['metercombo','Meter Combo','▣'],['surge','Surge Protection','▥'],['bond','Bonding Terminal','⏚'],['groundterminal','Ground Terminal (G)',''],['neutralterminal','Neutral Terminal (N)',''],['electrode','Ground Rod','⏚'],['ges','Grounding Electrode System (GES)','⏚'],['isbj','Intersystem Bonding Jumper','⏚']];let branchContactId=null;let gridOn=false;let annotations=[];let drawnLines=[];let polyRoutes=[];let activePoly=null;let lineStart=null;let polyPrevious=null;let linePreview=null;let activeInnerKey=null;let freeConnectStart=null;let selectedLineIds=new Set();let selectedNodeIds=new Set();let contactSizeDefaults={};try{contactSizeDefaults=JSON.parse(localStorage.getItem('loadcalcprox-contact-sizes')||'{}')||{}}catch(e){}let personalImages=[];let nodes=[],wires=[],selected=null,mode='select',start=null,drag=null,zoom=1,panX=0,panY=0,next=1;let drawingView='plan';let viewState={one:null,plan:null,ladder:null};let projectSheets=[];let pdfSaveProjectId=null;const pdfSaveHandles=new Map();let currentSheetId=1;let nextSheetId=2;let wholeDrawingResizeBackup=null;
-function resizeEntireDrawing(percent){
- const factor=Number(percent)/100;
- if(!Number.isFinite(factor)||factor<=0||factor>2)return false;
- const all=[...nodes.map(n=>({x:n.x,y:n.y})),...drawnLines.flatMap(l=>[{x:l.x1,y:l.y1},{x:l.x2,y:l.y2}]),...polyRoutes.flatMap(p=>p.points||[]),...annotations.map(a=>({x:a.x,y:a.y})),...personalImages.map(i=>({x:i.x,y:i.y}))];
- if(!all.length)return false;
- wholeDrawingResizeBackup=JSON.stringify({nodes,wires,drawnLines,polyRoutes,annotations,personalImages});
- const cx=(Math.min(...all.map(p=>p.x))+Math.max(...all.map(p=>p.x)))/2;
- const cy=(Math.min(...all.map(p=>p.y))+Math.max(...all.map(p=>p.y)))/2;
- const scale=(p)=>{if(Number.isFinite(Number(p.x)))p.x=cx+(Number(p.x)-cx)*factor;if(Number.isFinite(Number(p.y)))p.y=cy+(Number(p.y)-cy)*factor;};
- for(const n of nodes){scale(n);n.scaleX=(Number(n.scaleX)||1)*factor;n.scaleY=(Number(n.scaleY)||1)*factor;}
- for(const l of drawnLines){const a={x:l.x1,y:l.y1},b={x:l.x2,y:l.y2};scale(a);scale(b);l.x1=a.x;l.y1=a.y;l.x2=b.x;l.y2=b.y;}
- for(const p of polyRoutes){for(const point of p.points||[])scale(point);for(const point of p.cloudPoints||[])scale(point);if(Number.isFinite(p.spacing))p.spacing*=factor;}
- for(const a of annotations){scale(a);if(Number.isFinite(a.endX)){const end={x:a.endX,y:a.endY};scale(end);a.endX=end.x;a.endY=end.y;}if(Number.isFinite(a.w))a.w*=factor;if(Number.isFinite(a.h))a.h*=factor;if(Number.isFinite(a.fontSize))a.fontSize*=factor;}
- for(const i of personalImages){scale(i);if(Number.isFinite(i.w))i.w*=factor;if(Number.isFinite(i.h))i.h*=factor;}
- for(const w of wires){if(Number.isFinite(w.routeOffset))w.routeOffset=cy+(w.routeOffset-cy)*factor;}
- selected=null;selectedNodeIds.clear();selectedLineIds.clear();render();return true;
-}
-function undoEntireDrawingResize(){
- if(!wholeDrawingResizeBackup)return;
- const d=JSON.parse(wholeDrawingResizeBackup);nodes=d.nodes;wires=d.wires;drawnLines=d.drawnLines;polyRoutes=d.polyRoutes;annotations=d.annotations;personalImages=d.personalImages;
- wholeDrawingResizeBackup=null;selected=null;selectedNodeIds.clear();selectedLineIds.clear();render();
+(()=>{'use strict';const types=[['utility','Utility','⚡'],['meter','Meter','◉'],['meterbank','Meter Bank','▦'],['disconnect','Disconnect','⧄'],['panel','Panel','▤'],['switchboard','Switchboard','▦'],['junction','Junction Box','□'],['planroom','Room','▣'],['planwall','Wall','━'],['plandimension','Dimension','↔'],['plandoor','Door','◴'],['planwindow','Window','▥'],['planpanel','Panel Footprint','▤'],['plantransformer','Transformer Footprint','▣'],['plangenerator','Generator Footprint','▭'],['planclearance','Working Clearance','▧'],['plansymbol','Electrical Plan Symbol','⊗'],['gutter','Electrical Gutter / Wireway','▭'],['transformer','Transformer','◎'],['generator','Generator','Ⓖ'],['ats','ATS','⇄'],['ups','UPS','▣'],['motor','Motor','Ⓜ'],['solar','Solar PV','☀'],['ground','Ground','⏚'],['breaker','Breaker','⊗'],['fuse','Fuse','◇'],['battery','Battery','▥'],['load','Load','⬡'],['metercombo','Meter Combo','▣'],['surge','Surge Protection','▥'],['bond','Bonding Terminal','⏚'],['groundterminal','Ground Terminal (G)',''],['neutralterminal','Neutral Terminal (N)',''],['electrode','Ground Rod','⏚'],['ges','Grounding Electrode System (GES)','⏚'],['isbj','Intersystem Bonding Jumper','⏚']];let branchContactId=null;let gridOn=false;let annotations=[];let drawnLines=[];let polyRoutes=[];let activePoly=null;let lineStart=null;let polyPrevious=null;let linePreview=null;let activeInnerKey=null;let freeConnectStart=null;let selectedLineIds=new Set();let selectedNodeIds=new Set();let contactSizeDefaults={};try{contactSizeDefaults=JSON.parse(localStorage.getItem('loadcalcprox-contact-sizes')||'{}')||{}}catch(e){}let personalImages=[];let nodes=[],wires=[],selected=null,mode='select',start=null,drag=null,zoom=1,panX=0,panY=0,next=1;let drawingView='plan';let viewState={one:null,plan:null,ladder:null};let projectSheets=[];let pdfSaveProjectId=null;const pdfSaveHandles=new Map();let currentSheetId=1;let nextSheetId=2;
+// Scale sheet geometry around one point so the imported plan and drawing stay registered.
+function resizeEntireDrawing(factor,origin){
+ const {x:cx,y:cy}=origin,scaled=new WeakSet();
+ const number=(object,key,center)=>{if(Number.isFinite(object[key]))object[key]=center+(object[key]-center)*factor;};
+ const point=(object,x='x',y='y')=>{number(object,x,cx);number(object,y,cy);};
+ const points=list=>{for(const p of list||[])if(p&&typeof p==='object'&&!scaled.has(p)){scaled.add(p);point(p);}};
+ const lengths=(object,keys)=>{for(const key of keys)if(Number.isFinite(object[key]))object[key]*=factor;};
+ const positions=object=>{
+  point(object);
+  for(const [x,y] of [['x1','y1'],['x2','y2'],['endX','endY'],['startX','startY'],['curveX','curveY'],['bendX','bendY'],['labelX','labelY'],['pivotX','pivotY']])point(object,x,y);
+ };
+ for(const n of nodes){
+  point(n);lengths(n,['wallOffset','parentOffsetX','parentOffsetY']);
+  if(n.type==='planwall'){
+   n.wallLengthIn=(Number(n.wallLengthIn)||120)*factor;
+   n.wallThicknessIn=(Number(n.wallThicknessIn)||6)*factor;
+  }else{
+   n.scaleX=(Number(n.scaleX)||1)*factor;n.scaleY=(Number(n.scaleY)||1)*factor;
+  }
+ }
+ for(const line of drawnLines){positions(line);lengths(line,['labelDX','labelDY','labelFontSize','parallelSpacing']);}
+ for(const route of polyRoutes){
+  positions(route);points(route.points);points(route.cloudPoints);
+  lengths(route,['spacing','w','h','width','height','labelDX','labelDY','labelFontSize','perimeterFeet']);
+  if(Number.isFinite(route.squareFeet))route.squareFeet*=factor*factor;
+ }
+ for(const wire of wires){
+  positions(wire);points(wire.manualPoints);
+  lengths(wire,['labelDX','labelDY','labelFontSize','parallelSpacing','offsetX','offsetY']);
+  if(Number.isFinite(wire.routeOffset)){
+   const center=['up','down'].includes(wire.routeStyle)?cy:['left','right'].includes(wire.routeStyle)?cx:cy;
+   number(wire,'routeOffset',center);
+  }
+ }
+ for(const note of annotations){
+  positions(note);
+  lengths(note,['w','h','fontSize','symbolSize','symbolFontSize','gap','textDX','textDY','offsetX','offsetY','ocrFitWidth','ocrFitHeight','ocrReferenceWidth']);
+  for(const leader of note.leaders||[]){positions(leader);lengths(leader,['offsetX','offsetY']);}
+  if(note.originalOCR){positions(note.originalOCR);lengths(note.originalOCR,['w','h']);}
+  for(const highlight of note.ocrGapHighlights||[]){point(highlight);lengths(highlight,['w','h']);}
+  if(note.ocrRotationPivotOffset)lengths(note.ocrRotationPivotOffset,['x','y']);
+ }
+ for(const image of personalImages){
+  point(image);lengths(image,['w','h']);
+  if(image.calibrationReference)image.calibrationReference={...image.calibrationReference,unitsPerInch:planUnitsPerInch(),widthAtCalibration:image.w};
+  delete image.calibrationVerification;
+ }
 }
 function snapshotView(){return {nodes,wires,annotations,drawnLines,polyRoutes,personalImages,selected,next};}
 function sheetMetadata(){return {number:$('sheetNumber').value,title:$('drawingTitle').value,scale:$('drawingScale').value,voltage:$('voltage').value,planScale:$('planScaleSelect')?.value||'0.25',paper:$('paper')?.value||'letter',showTitleDivider:$('showTitleDivider')?.checked!==false,titleBlockPosition:$('titleBlockPosition')?.value||'bottom',titleDividerSize:titleDividerSize,titleDividerLocked:titleDividerLocked};}
@@ -2234,6 +2260,82 @@ $('svg').addEventListener('pointerdown',e=>{
  render();$('status').textContent='Area selected. Drag its text or change Font Size in Properties.';
 },true);
 let draggingMeasuredAreaLabel=null;
+function closedAreaPoints(route){
+ if(!route||!Array.isArray(route.points)||route.points.length<3)return null;
+ const points=route.points.filter((p,i,list)=>i===0||Math.hypot(p.x-list[i-1].x,p.y-list[i-1].y)>.01);
+ if(points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)))return null;
+ const first=points[0],last=points.at(-1),closed=Math.hypot(first.x-last.x,first.y-last.y)<=(route.kind==='measured-area'?.01:2);
+ if(route.kind!=='measured-area'&&!(route.kind==='polyline'&&!route.planConduit&&!route.curved&&closed))return null;
+ if(closed)points.pop();
+ if(points.length<3)return null;
+ const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+ const between=(a,b,c)=>c.x>=Math.min(a.x,b.x)-.001&&c.x<=Math.max(a.x,b.x)+.001&&c.y>=Math.min(a.y,b.y)-.001&&c.y<=Math.max(a.y,b.y)+.001;
+ for(let i=0;i<points.length;i++)for(let j=i+2;j<points.length;j++){
+  if(i===0&&j===points.length-1)continue;
+  const a=points[i],b=points[(i+1)%points.length],c=points[j],d=points[(j+1)%points.length];
+  const abC=cross(a,b,c),abD=cross(a,b,d),cdA=cross(c,d,a),cdB=cross(c,d,b);
+  if((abC*abD<0&&cdA*cdB<0)||[[abC,a,b,c],[abD,a,b,d],[cdA,c,d,a],[cdB,c,d,b]].some(([side,p,q,r])=>Math.abs(side)<.001&&between(p,q,r)))return null;
+ }
+ return points;
+}
+function footprintArea(points){
+ let twiceArea=0;
+ for(let i=0;i<points.length;i++){
+  const a=points[i],b=points[(i+1)%points.length];
+  twiceArea+=a.x*b.y-b.x*a.y;
+ }
+ return Math.abs(twiceArea)/2;
+}
+function mountAreaCalibration(host,route){
+ if(drawingView!=='plan')return;
+ const points=closedAreaPoints(route);
+ if(!points)return;
+ const section=document.createElement('section');
+ section.className='plan-area-calibration';
+ section.innerHTML='<h4>Calibrate from Area</h4><label class="field">Known area (sq ft)<input type="number" min="0.01" step="any"></label><div role="status"></div><button type="button" data-calibrate-area>Scale Entire Drawing</button><button type="button" data-exterior-walls>Use as Exterior Walls</button>';
+ const known=section.querySelector('input'),result=section.querySelector('[role=status]'),scale=section.querySelector('[data-calibrate-area]'),walls=section.querySelector('[data-exterior-walls]');
+ const area=footprintArea(points),units=planUnitsPerInch();
+ const current=area/(units*units*144);
+ const ready=$('planScaleSelect').value!=='nts'&&current>0;
+ const target=calibrationTarget();
+ known.value=route.knownCalibrationArea||'';
+ const factor=()=>Math.sqrt(Number(known.value)/current);
+ const refresh=()=>{
+  const multiplier=factor(),valid=ready&&multiplier>=.01&&multiplier<=100;
+  scale.disabled=!valid;
+  walls.disabled=!ready||nodes.some(node=>node.exteriorOutlineId===route.id);
+  result.textContent=!ready?'Choose a Plan View scale and trace a nonzero area.':valid?'Current area '+current.toFixed(1)+' sq ft. Resize to '+(multiplier*100).toFixed(1)+'%.':'Current area '+current.toFixed(1)+' sq ft. Enter the known area.';
+ };
+ known.addEventListener('input',refresh);
+ scale.addEventListener('click',()=>{
+  const multiplier=factor();
+  if(scale.disabled||!Number.isFinite(multiplier))return;
+  const left=Math.min(...points.map(p=>p.x)),right=Math.max(...points.map(p=>p.x));
+  const top=Math.min(...points.map(p=>p.y)),bottom=Math.max(...points.map(p=>p.y));
+  const origin=target?{x:target.x+target.w/2,y:target.y+target.h/2}:{x:(left+right)/2,y:(top+bottom)/2};
+  finishPropertyHistory();beginRectangleHistory(true);
+  resizeEntireDrawing(multiplier,origin);
+  route.knownCalibrationArea=Number(known.value);
+  if(route.kind==='measured-area')route.squareFeet=route.knownCalibrationArea;
+  if(target)target.calibrationReference={knownSquareFeet:route.knownCalibrationArea,unitsPerInch:units,widthAtCalibration:target.w};
+  endRectangleHistory();render();
+  $('status').textContent='Entire sheet drawing scaled to '+(multiplier*100).toFixed(1)+'% for '+route.knownCalibrationArea+' sq ft. Use Undo to restore the previous size.';
+ });
+ walls.addEventListener('click',()=>{
+  if(walls.disabled)return;
+  finishPropertyHistory();beginRectangleHistory();
+  const exterior=points.map((a,index)=>{
+   const b=points[(index+1)%points.length];
+   return {id:next++,type:'planwall',name:'',x:(a.x+b.x)/2,y:(a.y+b.y)/2,wallLengthIn:Math.hypot(b.x-a.x,b.y-a.y)/units,
+    wallThicknessIn:6,wallAngle:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI,exteriorOutlineId:route.id};
+  });
+  nodes.push(...exterior);
+  exterior.forEach((wall,index)=>registerPlanWallJoint(wall,exterior[(index+1)%exterior.length],1,-1));
+  endRectangleHistory();render();
+  $('status').textContent=exterior.length+' connected exterior walls created from the outline.';
+ });
+ refresh();host.appendChild(section);
+}
 function renderMeasuredAreaProperties(){
  if(selected?.kind!=='measured-area')return;
  const route=polyRoutes.find(v=>v.id===selected.id&&v.kind==='measured-area');
@@ -2252,6 +2354,7 @@ function renderMeasuredAreaProperties(){
  label.appendChild(size);section.appendChild(label);
  const note=document.createElement('div');note.textContent='Drag the measurement text to move it independently of the area outline.';note.style.cssText='font-size:12px;margin-top:6px';section.appendChild(note);
  host.appendChild(section);
+ mountAreaCalibration(host,route);
 }
 window.addEventListener('pointermove',e=>{
  if(!draggingMeasuredAreaLabel)return;
@@ -2647,9 +2750,9 @@ const ocrUndoHistory=[],ocrRedoHistory=[];
 const rectangleUndo=[],rectangleRedo=[];
 let rectangleTransaction=null,historySequence=0;
 const historyProjectFields=['project','projectNumber','address','drawingTitle','sheetNumber','drawingScale','planScaleSelect','titleBlockPosition','paper','voltage'];
-function rectangleState(){return {nodes:structuredClone(nodes),routes:structuredClone(polyRoutes),wires:structuredClone(wires),lines:structuredClone(drawnLines),notes:structuredClone(annotations.filter(a=>!a.originalOCR)),images:personalImages.map(im=>({...structuredClone(Object.fromEntries(Object.entries(im).filter(([k])=>k!=='src'))),src:im.src})),meta:{fields:Object.fromEntries(historyProjectFields.map(k=>[k,$(k)?.value])),show:Object.fromEntries([...document.querySelectorAll('[data-project-show]')].map(el=>[el.dataset.projectShow,el.checked])),styles:structuredClone(projectTextStyles),divider:[titleDividerSize,titleDividerLocked,titleDividerColor,titleDividerHighlight,titleDividerLineWidth]}};}
-function beginRectangleHistory(){if(!['plan','one','ladder'].includes(drawingView)||rectangleTransaction)return;rectangleTransaction={sheet:currentSheetId,view:drawingView,before:rectangleState()};}
-function endRectangleHistory(){const t=rectangleTransaction;rectangleTransaction=null;if(!t||!ocrHistoryMatches(t))return;const after=rectangleState();if(JSON.stringify(t.before)===JSON.stringify(after))return;rectangleUndo.push({...t,after,seq:++historySequence});if(rectangleUndo.filter(ocrHistoryMatches).length>100)rectangleUndo.splice(rectangleUndo.findIndex(ocrHistoryMatches),1);for(const stack of [rectangleRedo,ocrRedoHistory])for(let i=stack.length-1;i>=0;i--)if(ocrHistoryMatches(stack[i]))stack.splice(i,1);}
+function rectangleState(includeOcrNotes=false){return {nodes:structuredClone(nodes),routes:structuredClone(polyRoutes),wires:structuredClone(wires),lines:structuredClone(drawnLines),notes:structuredClone(annotations.filter(a=>includeOcrNotes||!a.originalOCR)),images:personalImages.map(im=>({...structuredClone(Object.fromEntries(Object.entries(im).filter(([k])=>k!=='src'))),src:im.src})),meta:{fields:Object.fromEntries(historyProjectFields.map(k=>[k,$(k)?.value])),show:Object.fromEntries([...document.querySelectorAll('[data-project-show]')].map(el=>[el.dataset.projectShow,el.checked])),styles:structuredClone(projectTextStyles),divider:[titleDividerSize,titleDividerLocked,titleDividerColor,titleDividerHighlight,titleDividerLineWidth]}};}
+function beginRectangleHistory(includeOcrNotes=false){if(!['plan','one','ladder'].includes(drawingView)||rectangleTransaction)return;rectangleTransaction={sheet:currentSheetId,view:drawingView,includeOcrNotes,before:rectangleState(includeOcrNotes)};}
+function endRectangleHistory(){const t=rectangleTransaction;rectangleTransaction=null;if(!t||!ocrHistoryMatches(t))return;const after=rectangleState(t.includeOcrNotes);if(JSON.stringify(t.before)===JSON.stringify(after))return;rectangleUndo.push({...t,after,seq:++historySequence});if(rectangleUndo.filter(ocrHistoryMatches).length>100)rectangleUndo.splice(rectangleUndo.findIndex(ocrHistoryMatches),1);for(const stack of [rectangleRedo,ocrRedoHistory])for(let i=stack.length-1;i>=0;i--)if(ocrHistoryMatches(stack[i]))stack.splice(i,1);}
 function latestHistory(redo){const a=(redo?rectangleRedo:rectangleUndo).filter(ocrHistoryMatches).at(-1),b=(redo?ocrRedoHistory:ocrUndoHistory).filter(ocrHistoryMatches).at(-1);return {a,b};}
 function hasDrawingHistory(redo){const {a,b}=latestHistory(redo);return !!(a||b);}
 function applyDrawingHistory(redo){const {a,b}=latestHistory(redo);if(!a||(b&&(redo?(b.undoSeq||0)>(a.undoSeq||0):(b.seq||0)>(a.seq||0)))){if(b){if(!redo)b.undoSeq=++historySequence;applyOCRHistory(redo);}return;}
@@ -6298,6 +6401,7 @@ if(skipProperties){
  syncPositionSpacingInputs();
 }
 if(!skipProperties){const inspector=$('textInspector');inspector.syncSelectedText=null;inspector.syncLineColor=null;inspector.selectDrawingLineConductor=null;inspector.selectPolylineConductor=null;inspector.replaceChildren();props();if(selectedNodeIds.size>1){const host=$('developerSettingsHost');if(host){host.replaceChildren();host.style.display='none';}}else{organizeEquipmentProperties();standardizeDrawingProperties();{const host=$('developerSettingsHost');if(selected?.kind!=='node'&&host){host.replaceChildren();host.style.display='none';}}if(selected?.kind==='node'){const current=nodes.find(n=>n.id===selected.id);if(current)installPlanElectricalInformation($('properties'),current);}renderLinearLightDimensions();renderPositionSpacingProperties();renderPlanConduitProperties();renderAboveConduitProperties();bindRoomDimensionInputs();mountUniversalTextAlignment();compactLineTemplate();
+if(selected?.kind==='polyroute')mountAreaCalibration($('properties'),polyRoutes.find(route=>route.id===selected.id));
 // Install after all item-specific controls are rendered, including lines,
 // conduits, polylines, annotations, measurements, and connections.
 // Node equipment uses its existing subtype-specific registry unchanged.
@@ -10573,4 +10677,8 @@ if(document.readyState==='complete')setup();else window.addEventListener('load',
 #drawingInspector .pdf-markup-control{display:grid;gap:6px;margin:8px 0}
 #drawingMain #drawingInspector #properties .pdf-markup-control :is(button,label)[hidden],
 #drawingInspector .pdf-markup-control [role=status]:empty{display:none!important}
+</style><style id="areaCalibrationProperties">
+#drawingInspector .plan-area-calibration{display:grid;gap:8px;margin:10px 0;padding:10px 0;border-top:1px solid #cbd9ea}
+#drawingInspector .plan-area-calibration h4{margin:0;font-size:14px}
+#drawingInspector .plan-area-calibration button{width:100%}
 </style></body></html>
