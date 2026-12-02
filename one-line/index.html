@@ -8937,7 +8937,7 @@ const deleteSelectedItem=()=>{if(!selected){$('status').textContent='Select an i
 function unpackPdfProject(snapshot){if(!Array.isArray(snapshot.pdfSources))return snapshot;const sources=snapshot.pdfSources;const walk=value=>{if(!value||typeof value!=='object')return;if(Object.hasOwn(value,'pdfSourceRef')){const id=value.pdfSourceRef;if(!Number.isInteger(id)||typeof sources[id]!=='string')throw Error('Project contains a missing PDF source');value.pdfSource=sources[id];delete value.pdfSourceRef;}for(const [k,v] of Object.entries(value))if(k!=='pdfSources')walk(v);};walk(snapshot);delete snapshot.pdfSources;return snapshot;}
 function buildRecoverySnapshot(){viewState[drawingView]=snapshotView();storeCurrentSheet();return {format:'LoadCalcProX-OneLine',version:11,pdfSaveProjectId,roundedToolSettings:{connect:newConnectRounded,polyline:newDrawingPolylineCurved,aboveConduit:window.newAboveConduitSettings?.rounded!==false},sheets:projectSheets,activeSheetId:currentSheetId,drawingViews:viewState,activeDrawingView:drawingView,annotations,drawnLines,polyRoutes,drawingTitle:$('drawingTitle').value,drawingScale:$('drawingScale').value,sheetNumber:$('sheetNumber').value,project:$('project').value,projectNumber:$('projectNumber').value,personalImages,address:$('address').value,voltage:$('voltage').value,nodes,wires};} $('save').onclick=async()=>{
  const status=$('status');
- const filename=([$('projectNumber').value,$('project').value].map(value=>value.trim().replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/g,'')).filter(Boolean).join(' - ')||importedPdfForSave(personalImages)?.pdfFilename?.replace(/\.pdf$/i,'')||'Untitled')+'.lcpx';
+ const filename=([$('projectNumber').value,$('project').value].map(value=>value.trim().replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/g,'')).filter(Boolean).join(' - ')||'Untitled')+'.lcpx';
  let contents;
  try{if(document.activeElement?.isContentEditable)document.activeElement.blur();finishPropertyHistory();contents=JSON.stringify(packPdfProject(buildRecoverySnapshot()));}
  catch(error){status.textContent='Could not prepare project: '+error.message;return;}
@@ -9138,24 +9138,11 @@ async function rememberPdfHandle(projectId,sheetId,handle){
   });
  }catch(error){console.warn('Could not retain PDF location between sessions',error);}
 }
-function importedPdfForSave(images){
- return images.find(image=>selected?.kind==='personalImage'&&image.kind===selected.id&&image.pdfSource&&image.pdfPage)||
-  images.find(image=>image.pdfSource&&image.pdfPage);
-}
-async function replaceSavedPdfPage(bytes,destination,canvas,width,height){
- const {PDFDocument,PDFName,degrees}=await loadPdfMarkupLibrary();
- const doc=await PDFDocument.load(bytes,{updateMetadata:false});
- if(destination.pageCount&&doc.getPageCount()!==destination.pageCount)throw Error('The PDF page count changed. Use Save PDF As to save a separate copy.');
- const page=doc.getPage(destination.pageNumber-1),w=width*72,h=height*72;
- // Keep the page object so bookmarks and the rest of the document keep their references.
- page.node.delete(PDFName.of('Contents'));
- page.node.delete(PDFName.of('Annots'));
- page.setRotation(degrees(0));
- page.setSize(w,h);
- page.setMediaBox(0,0,w,h);
- page.setCropBox(0,0,w,h);
- page.drawImage(await doc.embedPng(canvas.toDataURL('image/png')),{x:0,y:0,width:w,height:h});
- return new Blob([await doc.save({updateFieldAppearances:false})],{type:'application/pdf'});
+function drawingPdfDestination(record){
+ // Old raw handles came from an explicit export. Ignore unmarked records that
+ // could have been created automatically by importing a background PDF.
+ if(record?.kind==='file')return record;
+ return record?.kind==='drawing-output'?record.handle:null;
 }
 let savingDrawingPdf=false;
 async function saveDrawingPdf(saveAs){
@@ -9167,40 +9154,29 @@ async function saveDrawingPdf(saveAs){
   const {sheet,dims:[width,height],images}=prepareDrawingOutput(true);
   let projectId=pdfSaveProjectId;
   const sheetId=currentSheetId,sourceSheet=projectSheets.find(sheet=>sheet.id===sheetId);
-  const imported=importedPdfForSave(images);
   const title=[$('project').value,$('sheetNumber').value].map(value=>value.trim().replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/g,'')).filter(Boolean).join(' - ')||'Drawing';
   closeDrawingFileMenu();
   const stored=projectId?await savedPdfHandle(projectId,sheetId):null;
-  const previous=stored?.kind==='file'?{handle:stored}:stored;
-  let destination=!saveAs?previous:null;
+  const previous=drawingPdfDestination(stored);
+  let handle=saveAs?null:previous;
   let currentFile=null;
-  if(destination){
+  if(handle){
    const access={mode:'readwrite'};
-   if(await destination.handle.queryPermission(access)!=='granted'&&await destination.handle.requestPermission(access)!=='granted'){
-    status.textContent='PDF save canceled. Allow access to the opened file or choose Save PDF As.';return;
+   if(await handle.queryPermission(access)!=='granted'&&await handle.requestPermission(access)!=='granted'){
+    status.textContent='PDF save canceled. Allow access to the drawing’s PDF or choose Save PDF As.';return;
    }
-   try{currentFile=await destination.handle.getFile();}
-   catch(error){if(error.name!=='NotFoundError')throw error;destination=null;}
+   try{currentFile=await handle.getFile();}
+   catch(error){if(error.name!=='NotFoundError')throw error;handle=null;}
   }
-  let sourceBytes;
-  if(!destination){
+  if(!handle){
    if(typeof window.showSaveFilePicker!=='function')throw Error('Use desktop Chrome or Edge to choose a PDF save location.');
    status.textContent='Choose where to save the PDF…';
-   const handle=await window.showSaveFilePicker({
-    suggestedName:previous?.handle.name||imported?.pdfFilename||title+'.pdf',
+   handle=await window.showSaveFilePicker({
+    suggestedName:previous?.name||title+'.pdf',
     excludeAcceptAllOption:true,
     types:[{description:'PDF document',accept:{'application/pdf':['.pdf']}}]
    });
-   destination={handle,pageNumber:previous?.pageNumber||imported?.pdfPage,pageCount:previous?.pageCount||imported?.pdfPageCount};
-   if(previous?.pageNumber){
-    try{sourceBytes=await (await previous.handle.getFile()).arrayBuffer();}
-    catch{if(!imported?.pdfSource)throw Error('Could not read the source PDF for Save As.');}
-   }
-   if(!sourceBytes&&imported?.pdfSource)sourceBytes=Uint8Array.from(atob(imported.pdfSource),char=>char.charCodeAt(0));
-  }else if(destination.pageNumber){
-   sourceBytes=await currentFile.arrayBuffer();
   }
-  const {handle}=destination;
   if(!/\.pdf$/i.test(handle.name))throw Error('Choose a filename ending in .pdf.');
   status.textContent='Preparing PDF…';
   await preparePdfPrintBackgrounds(sheet,{allowVector:false,images});
@@ -9215,16 +9191,10 @@ async function saveDrawingPdf(saveAs){
   context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
   context.drawImage(image,0,0,canvas.width,canvas.height);
 
-  let output;
-  if(sourceBytes&&destination.pageNumber){
-   output=await replaceSavedPdfPage(sourceBytes,destination,canvas,width,height);
-  }else{
-   const PDF=await loadDrawingPdfLibrary();
-   const pdf=new PDF({orientation:width>=height?'landscape':'portrait',unit:'in',format:[width,height],compress:true});
-   pdf.addImage(canvas,'PNG',0,0,width,height,undefined,'FAST');
-   output=pdf.output('blob');
-   if(destination.pageNumber)destination.pageCount=1;
-  }
+  const PDF=await loadDrawingPdfLibrary();
+  const pdf=new PDF({orientation:width>=height?'landscape':'portrait',unit:'in',format:[width,height],compress:true});
+  pdf.addImage(canvas,'PNG',0,0,width,height,undefined,'FAST');
+  const output=pdf.output('blob');
   if(currentFile){
    const latest=await handle.getFile();
    if(latest.lastModified!==currentFile.lastModified||latest.size!==currentFile.size)throw Error('The PDF changed while it was being saved. Try again.');
@@ -9234,7 +9204,7 @@ async function saveDrawingPdf(saveAs){
   await writable.close();
   writable=null;
   if(!projectId&&pdfSaveProjectId===null&&projectSheets.includes(sourceSheet))pdfSaveProjectId=projectId=crypto.randomUUID();
-  if(projectId)await rememberPdfHandle(projectId,sheetId,destination);
+  if(projectId)await rememberPdfHandle(projectId,sheetId,{kind:'drawing-output',handle});
   status.textContent='PDF saved: '+handle.name;
  }catch(error){
   if(writable)await writable.abort().catch(()=>{});
@@ -9255,7 +9225,7 @@ $('print').onclick=async()=>{try{
  sheet.style.cssText='display:block;width:100%;height:100%;max-width:none;max-height:none;transform:none;';
  $('status').textContent='Preparing original PDF quality for printing…';
  await preparePdfPrintBackgrounds(sheet,{images});
-holder.appendChild(sheet);document.body.appendChild(holder);let style=document.getElementById('drawingPrintPageSize');if(!style){style=document.createElement('style');style.id='drawingPrintPageSize';document.head.appendChild(style);}style.textContent='@media screen{#singleSheetPrint{display:none!important}}@media print{@page{size:'+dims[0]+'in '+dims[1]+'in;margin:0!important}html,body{margin:0!important;padding:0!important;width:'+dims[0]+'in!important;height:'+dims[1]+'in!important;overflow:hidden!important}body>*:not(#singleSheetPrint){display:none!important}#singleSheetPrint{display:block!important;position:fixed!important;inset:0!important;width:'+dims[0]+'in!important;height:'+dims[1]+'in!important;margin:0!important;padding:0!important;overflow:hidden!important;break-inside:avoid!important}#printOnlySvg{display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;transform:none!important}}';const cleanup=()=>{window.removeEventListener('afterprint',cleanup);holder.remove();};window.addEventListener('afterprint',cleanup,{once:true});$('status').textContent='Printing current drawing sheet only.';requestAnimationFrame(()=>requestAnimationFrame(()=>{try{window.print()}catch(err){cleanup();alert('Print failed: '+err.message)}}));}catch(err){alert('Unable to prepare drawing for print: '+err.message)}};$('fitImportedDrawing').onclick=()=>{const im=calibrationTarget();if(!im){alert('Import a PDF/image or select the imported drawing first.');return;}const old={x:im.x,y:im.y,w:im.w,h:im.h};const aspect=Number(im.w)/Number(im.h);if(!Number.isFinite(aspect)||aspect<=0){alert('The imported drawing has invalid dimensions.');return;}const maxW=944,maxH=Math.max(100,sheetDrawingBottom()-32);const w=Math.min(maxW,maxH*aspect),h=w/aspect;im.w=w;im.h=h;im.x=500-w/2;im.y=16+(maxH-h)/2;selected={kind:'personalImage',id:im.kind};render();$('status').textContent='Imported drawing fitted proportionally to this sheet. If previously calibrated, recalibrate before measuring.';};$('insertReport').onclick=openDrawingImport;async function classifyImportedPdfPage(page){
+holder.appendChild(sheet);document.body.appendChild(holder);let style=document.getElementById('drawingPrintPageSize');if(!style){style=document.createElement('style');style.id='drawingPrintPageSize';document.head.appendChild(style);}style.textContent='@media screen{#singleSheetPrint{display:none!important}}@media print{@page{size:'+dims[0]+'in '+dims[1]+'in;margin:0!important}html,body{margin:0!important;padding:0!important;width:'+dims[0]+'in!important;height:'+dims[1]+'in!important;overflow:hidden!important}body>*:not(#singleSheetPrint){display:none!important}#singleSheetPrint{display:block!important;position:fixed!important;inset:0!important;width:'+dims[0]+'in!important;height:'+dims[1]+'in!important;margin:0!important;padding:0!important;overflow:hidden!important;break-inside:avoid!important}#printOnlySvg{display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;transform:none!important}}';const cleanup=()=>{window.removeEventListener('afterprint',cleanup);holder.remove();};window.addEventListener('afterprint',cleanup,{once:true});$('status').textContent='Printing current drawing sheet only.';requestAnimationFrame(()=>requestAnimationFrame(()=>{try{window.print()}catch(err){cleanup();alert('Print failed: '+err.message)}}));}catch(err){alert('Unable to prepare drawing for print: '+err.message)}};$('fitImportedDrawing').onclick=()=>{const im=calibrationTarget();if(!im){alert('Import a PDF/image or select the imported drawing first.');return;}const old={x:im.x,y:im.y,w:im.w,h:im.h};const aspect=Number(im.w)/Number(im.h);if(!Number.isFinite(aspect)||aspect<=0){alert('The imported drawing has invalid dimensions.');return;}const maxW=944,maxH=Math.max(100,sheetDrawingBottom()-32);const w=Math.min(maxW,maxH*aspect),h=w/aspect;im.w=w;im.h=h;im.x=500-w/2;im.y=16+(maxH-h)/2;selected={kind:'personalImage',id:im.kind};render();$('status').textContent='Imported drawing fitted proportionally to this sheet. If previously calibrated, recalibrate before measuring.';};$('insertReport').onclick=()=>$('reportImageFile').click();async function classifyImportedPdfPage(page){
  let vectorOps=0,imageOps=0,textItems=0;
  try{const ops=await page.getOperatorList();const O=window.pdfjsLib.OPS;const vectorSet=new Set([O.moveTo,O.lineTo,O.curveTo,O.curveTo2,O.curveTo3,O.rectangle,O.constructPath,O.stroke,O.fill,O.eoFill,O.fillStroke,O.eoFillStroke,O.closeStroke]);const imageSet=new Set([O.paintImageXObject,O.paintInlineImageXObject,O.paintImageMaskXObject,O.paintJpegXObject,O.paintImageXObjectRepeat,O.paintInlineImageXObjectGroup]);for(const op of ops.fnArray){if(vectorSet.has(op))vectorOps++;if(imageSet.has(op))imageOps++;}}
  catch(err){return {type:'Unknown',detail:'Could not inspect PDF drawing operations.'};}
@@ -9459,7 +9429,7 @@ async function runPdfDetail(){
   }catch(err){console.warn('PDF detail rendering failed',err);}finally{if(canvas)canvas.width=canvas.height=1;if(doc)try{await doc.destroy();}catch(err){console.warn('PDF cleanup failed',err);}}
  }}finally{pdfDetailBusy=false;if(pdfDetailPending){pdfDetailPending=false;schedulePdfDetail();}}
 }
-async function importPdfPagesAsSheets(pdf,pages,filename,pdfSource,sourceHandle){
+async function importPdfPagesAsSheets(pdf,pages,filename,pdfSource){
  const prepared=[];for(const n of pages){const page=await pdf.getPage(n),initial=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(2.5,1600/Math.max(initial.width,initial.height))}),canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);try{await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;prepared.push({n,src:canvas.toDataURL('image/png'),pixels:Math.max(canvas.width,canvas.height),aspect:initial.width/initial.height,paper:'pdf-'+(initial.width/72).toFixed(6)+'x'+(initial.height/72).toFixed(6)});}finally{canvas.width=canvas.height=1;page.cleanup();}}
  // Use the empty starter sheet before adding PDF sheets to the project.
  const hasDrawingContent=view=>['nodes','wires','annotations','drawnLines','polyRoutes','personalImages']
@@ -9468,41 +9438,20 @@ async function importPdfPagesAsSheets(pdf,pages,filename,pdfSource,sourceHandle)
  const viewSheets=sheetsForView();
  const useStarterSheet=viewSheets.length===1&&viewSheets[0].id===currentSheetId&&
   !Object.values(viewSheets[0].views).some(hasDrawingContent);
- const destinations=[];
- const projectId=sourceHandle&&prepared.length?(pdfSaveProjectId??=crypto.randomUUID()):null;
  for(const [index,item] of prepared.entries()){
   if(index!==0||!useStarterSheet)addProjectSheet(false);
-  setDrawingPaper(item.paper);$('showTitleDivider').checked=false;$('titleBlockPosition').value='none';updateSheetProportions();const w=1000,h=1000/item.aspect;const im={kind:'report-'+next++,src:item.src,x:0,y:0,w,h,locked:true,pdfPage:item.n,pdfPreviewPixels:item.pixels,pdfFilename:filename,pdfPageCount:pdf.numPages,pdfSource};finishPropertyHistory();beginRectangleHistory();personalImages.push(im);selected={kind:'personalImage',id:im.kind};mode='select';render();endRectangleHistory();storeCurrentSheet();
-  if(projectId)destinations.push(rememberPdfHandle(projectId,currentSheetId,{handle:sourceHandle,pageNumber:item.n,pageCount:pdf.numPages}));
+  setDrawingPaper(item.paper);$('showTitleDivider').checked=false;$('titleBlockPosition').value='none';updateSheetProportions();const w=1000,h=1000/item.aspect;const im={kind:'report-'+next++,src:item.src,x:0,y:0,w,h,locked:true,pdfPage:item.n,pdfPreviewPixels:item.pixels,pdfFilename:filename,pdfSource};finishPropertyHistory();beginRectangleHistory();personalImages.push(im);selected={kind:'personalImage',id:im.kind};mode='select';render();endRectangleHistory();storeCurrentSheet();
  }
- await Promise.all(destinations);
  if(prepared.length)revealScanCleanupProperties();
  $('status').textContent=(prepared.length===1?'PDF page imported.':prepared.length+' PDF pages imported as separate sheets.')+' Use Scan Cleanup in Properties to reduce smudges. Calibrate before measuring.';
-}
-async function openDrawingImport(){
- if(typeof window.showOpenFilePicker==='function'){
-  try{
-   const [handle]=await window.showOpenFilePicker({multiple:false,types:[
-    {description:'PDF document',accept:{'application/pdf':['.pdf']}},
-    {description:'Image',accept:{'image/png':['.png'],'image/jpeg':['.jpg','.jpeg'],'image/webp':['.webp']}}
-   ]});
-   if(handle){await importDrawingFile(await handle.getFile(),handle);return;}
-  }catch(error){
-   if(error.name==='AbortError')return;
-   if(!['SecurityError','NotAllowedError','TypeError'].includes(error.name)){
-    $('status').textContent='Could not open file: '+error.message;return;
-   }
-  }
- }
- $('reportImageFile').click();
 }
 $('reportImageFile').onchange=e=>{
  const file=e.target.files?.[0];
  e.target.value='';
  if(file)importDrawingFile(file);
 };
-async function importDrawingFile(f,sourceHandle=null){
- try{if(f.size>12*1024*1024)throw Error('Choose a PDF or image up to 12 MB.');let canvas;if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){if(!window.pdfjsLib){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';script.onload=resolve;script.onerror=()=>reject(Error('PDF reader could not load. Check your internet connection.'));document.head.appendChild(script);});}const pdfjs=window.pdfjsLib;pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const pdf=await pdfjs.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;try{const pages=pdf.numPages>1?await chooseImportedPdfPages(pdf):[1];if(pages.length)await importPdfPagesAsSheets(pdf,pages,f.name,await new Promise((ok,no)=>{const reader=new FileReader();reader.onload=()=>ok(String(reader.result).split(',')[1]);reader.onerror=no;reader.readAsDataURL(f);}),sourceHandle);}finally{await pdf.destroy();}return;}else{if(!['image/png','image/jpeg','image/webp'].includes(f.type))throw Error('Choose a PDF, PNG, JPG or WebP file.');const url=URL.createObjectURL(f);try{const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url});canvas=document.createElement('canvas');const factor=Math.min(1,1600/img.width,1600/img.height);canvas.width=Math.max(1,Math.round(img.width*factor));canvas.height=Math.max(1,Math.round(img.height*factor));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);}finally{URL.revokeObjectURL(url)}}if(f.type==='application/pdf'||/\\.pdf$/i.test(f.name)){const a=window.lastImportedPdfAnalysis;if(a){const result=document.createElement('div');result.setAttribute('role','status');result.style.cssText='padding:10px;margin:8px 0;background:#eef5fa;border:1px solid #c9d9e8;border-radius:8px;font-size:12px';result.textContent='PDF Analysis — Page '+a.page+': '+a.type+'. '+a.detail+' This import remains a background image; vector elements are not converted into editable drawing objects.';const host=$('textInspector')||$('properties');host?.prepend(result);}}const src=canvas.toDataURL('image/png'),w=Math.min(380,Math.max(120,canvas.width/3)),h=w*canvas.height/canvas.width;const center=visibleEquipmentPlacement('report',0)||{x:500,y:300};const im={kind:'report-'+next++,src,x:Math.max(18,Math.min(982-w,center.x-w/2)),y:Math.max(16,Math.min(sheetDrawingBottom()-h,center.y-h/2)),w,h,locked:true};finishPropertyHistory();beginRectangleHistory();personalImages.push(im);selected={kind:'personalImage',id:im.kind};mode='select';render();endRectangleHistory();revealScanCleanupProperties();if(document.body.dataset.drawingView==='plan')showDetectedWallSuggestions(canvas,im);$('status').textContent='Image imported and locked. Use Scan Cleanup in Properties to reduce smudges. Unlock the image to move or resize it.';if(document.body.dataset.drawingView==='plan')$('status').textContent+=' Wall detection preview: '+detectedWallSuggestions.length+' blue candidate segments; verify before using the Wall tool.';}catch(err){alert(err.message||'Unable to insert report')}
+async function importDrawingFile(f){
+ try{if(f.size>12*1024*1024)throw Error('Choose a PDF or image up to 12 MB.');let canvas;if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){if(!window.pdfjsLib){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';script.onload=resolve;script.onerror=()=>reject(Error('PDF reader could not load. Check your internet connection.'));document.head.appendChild(script);});}const pdfjs=window.pdfjsLib;pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const pdf=await pdfjs.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;try{const pages=pdf.numPages>1?await chooseImportedPdfPages(pdf):[1];if(pages.length)await importPdfPagesAsSheets(pdf,pages,f.name,await new Promise((ok,no)=>{const reader=new FileReader();reader.onload=()=>ok(String(reader.result).split(',')[1]);reader.onerror=no;reader.readAsDataURL(f);}));}finally{await pdf.destroy();}return;}else{if(!['image/png','image/jpeg','image/webp'].includes(f.type))throw Error('Choose a PDF, PNG, JPG or WebP file.');const url=URL.createObjectURL(f);try{const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url});canvas=document.createElement('canvas');const factor=Math.min(1,1600/img.width,1600/img.height);canvas.width=Math.max(1,Math.round(img.width*factor));canvas.height=Math.max(1,Math.round(img.height*factor));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);}finally{URL.revokeObjectURL(url)}}if(f.type==='application/pdf'||/\\.pdf$/i.test(f.name)){const a=window.lastImportedPdfAnalysis;if(a){const result=document.createElement('div');result.setAttribute('role','status');result.style.cssText='padding:10px;margin:8px 0;background:#eef5fa;border:1px solid #c9d9e8;border-radius:8px;font-size:12px';result.textContent='PDF Analysis — Page '+a.page+': '+a.type+'. '+a.detail+' This import remains a background image; vector elements are not converted into editable drawing objects.';const host=$('textInspector')||$('properties');host?.prepend(result);}}const src=canvas.toDataURL('image/png'),w=Math.min(380,Math.max(120,canvas.width/3)),h=w*canvas.height/canvas.width;const center=visibleEquipmentPlacement('report',0)||{x:500,y:300};const im={kind:'report-'+next++,src,x:Math.max(18,Math.min(982-w,center.x-w/2)),y:Math.max(16,Math.min(sheetDrawingBottom()-h,center.y-h/2)),w,h,locked:true};finishPropertyHistory();beginRectangleHistory();personalImages.push(im);selected={kind:'personalImage',id:im.kind};mode='select';render();endRectangleHistory();revealScanCleanupProperties();if(document.body.dataset.drawingView==='plan')showDetectedWallSuggestions(canvas,im);$('status').textContent='Image imported and locked. Use Scan Cleanup in Properties to reduce smudges. Unlock the image to move or resize it.';if(document.body.dataset.drawingView==='plan')$('status').textContent+=' Wall detection preview: '+detectedWallSuggestions.length+' blue candidate segments; verify before using the Wall tool.';}catch(err){alert(err.message||'Unable to insert report')}
 }
 for(const [kind,reuse,remove] of [['logo','reuseLogo','removeLogo'],['sign','reuseSign','removeSign']]){$(reuse).onclick=()=>{const src=localStorage.getItem('loadcalcprox-'+kind);if(src){putImage(kind,src,kind==='sign'?localStorage.getItem('loadcalcprox-sign-color'):null);if(kind==='sign')$('status').textContent='Signature inserted on the current sheet.';}else $('status').textContent='No saved '+kind+' in this browser.'};$(remove).onclick=()=>{personalImages=personalImages.filter(im=>im.kind!==kind);selected=null;render()};}function putImage(kind,src,signatureColor,placeInView=true){
  if(placeInView)syncPlacementSheet();
