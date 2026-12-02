@@ -2286,14 +2286,52 @@ function footprintArea(points){
  }
  return Math.abs(twiceArea)/2;
 }
+function buildConnectedWalls(points,closed,units,wallUse,outlineId,allocateId,join){
+ const count=closed?points.length:points.length-1;
+ const walls=Array.from({length:count},(_,index)=>{
+  const a=points[index],b=points[(index+1)%points.length];
+  return {id:allocateId(),type:'planwall',name:'',wallUse,wallOutlineId:outlineId,
+   x:(a.x+b.x)/2,y:(a.y+b.y)/2,wallLengthIn:Math.hypot(b.x-a.x,b.y-a.y)/units,
+   wallThicknessIn:6,wallAngle:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI};
+ });
+ for(let i=0;i<(closed?count:count-1);i++)join(walls[i],walls[(i+1)%count],1,-1);
+ return walls;
+}
+function mountWallConversion(host,route,outline){
+ const straight=route?.kind==='polyline'&&!route.planConduit&&!route.curved;
+ const points=outline||(straight?route.points?.filter((p,i,list)=>i===0||Math.hypot(p.x-list[i-1].x,p.y-list[i-1].y)>.01):null);
+ if(!points||points.length<2||points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)))return;
+ // Reject invalid closed shapes instead of treating them as open wall runs.
+ if(!outline&&Math.hypot(points[0].x-points.at(-1).x,points[0].y-points.at(-1).y)<=2)return;
+ const section=document.createElement('section');
+ section.className='plan-area-calibration';
+ section.innerHTML='<h4>Convert to Walls</h4>'+(outline?'<button type="button" data-wall-conversion="exterior">Use as Exterior Walls</button>':'')+'<button type="button" data-wall-conversion="interior">Use as Interior Walls</button><div role="status"></div>';
+ const alreadyConverted=()=>nodes.some(node=>node.wallOutlineId===route.id||node.exteriorOutlineId===route.id);
+ const scaleSet=$('planScaleSelect').value!=='nts',units=planUnitsPerInch();
+ const result=section.querySelector('[role=status]');
+ result.textContent=!scaleSet?'Choose a Plan View scale before creating walls.':alreadyConverted()?'Walls already exist for this outline.':'';
+ for(const button of section.querySelectorAll('[data-wall-conversion]')){
+  button.disabled=!scaleSet||alreadyConverted();
+  button.addEventListener('click',()=>{
+   if(!scaleSet||alreadyConverted())return;
+   const use=button.dataset.wallConversion;
+   finishPropertyHistory();beginRectangleHistory();
+   const walls=buildConnectedWalls(points,!!outline,units,use,route.id,()=>next++,registerPlanWallJoint);
+   nodes.push(...walls);
+   endRectangleHistory();render();
+   $('status').textContent=walls.length+' '+use+' wall'+(walls.length===1?'':'s')+' created.';
+  });
+ }
+ host.appendChild(section);
+}
 function mountAreaCalibration(host,route){
  if(drawingView!=='plan')return;
  const points=closedAreaPoints(route);
- if(!points)return;
+ if(!points){mountWallConversion(host,route,null);return;}
  const section=document.createElement('section');
  section.className='plan-area-calibration';
- section.innerHTML='<h4>Calibrate from Area</h4><label class="field">Known area (sq ft)<input type="number" min="0.01" step="any"></label><div role="status"></div><button type="button" data-calibrate-area>Scale Entire Drawing</button><button type="button" data-exterior-walls>Use as Exterior Walls</button>';
- const known=section.querySelector('input'),result=section.querySelector('[role=status]'),scale=section.querySelector('[data-calibrate-area]'),walls=section.querySelector('[data-exterior-walls]');
+ section.innerHTML='<h4>Calibrate from Area</h4><label class="field">Known area (sq ft)<input type="number" min="0.01" step="any"></label><div role="status"></div><button type="button" data-calibrate-area>Scale Entire Drawing</button>';
+ const known=section.querySelector('input'),result=section.querySelector('[role=status]'),scale=section.querySelector('[data-calibrate-area]');
  const area=footprintArea(points),units=planUnitsPerInch();
  const current=area/(units*units*144);
  const ready=$('planScaleSelect').value!=='nts'&&current>0;
@@ -2303,7 +2341,6 @@ function mountAreaCalibration(host,route){
  const refresh=()=>{
   const multiplier=factor(),valid=ready&&multiplier>=.01&&multiplier<=100;
   scale.disabled=!valid;
-  walls.disabled=!ready||nodes.some(node=>node.exteriorOutlineId===route.id);
   result.textContent=!ready?'Choose a Plan View scale and trace a nonzero area.':valid?'Current area '+current.toFixed(1)+' sq ft. Resize to '+(multiplier*100).toFixed(1)+'%.':'Current area '+current.toFixed(1)+' sq ft. Enter the known area.';
  };
  known.addEventListener('input',refresh);
@@ -2321,20 +2358,8 @@ function mountAreaCalibration(host,route){
   endRectangleHistory();render();
   $('status').textContent='Entire sheet drawing scaled to '+(multiplier*100).toFixed(1)+'% for '+route.knownCalibrationArea+' sq ft. Use Undo to restore the previous size.';
  });
- walls.addEventListener('click',()=>{
-  if(walls.disabled)return;
-  finishPropertyHistory();beginRectangleHistory();
-  const exterior=points.map((a,index)=>{
-   const b=points[(index+1)%points.length];
-   return {id:next++,type:'planwall',name:'',x:(a.x+b.x)/2,y:(a.y+b.y)/2,wallLengthIn:Math.hypot(b.x-a.x,b.y-a.y)/units,
-    wallThicknessIn:6,wallAngle:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI,exteriorOutlineId:route.id};
-  });
-  nodes.push(...exterior);
-  exterior.forEach((wall,index)=>registerPlanWallJoint(wall,exterior[(index+1)%exterior.length],1,-1));
-  endRectangleHistory();render();
-  $('status').textContent=exterior.length+' connected exterior walls created from the outline.';
- });
  refresh();host.appendChild(section);
+ mountWallConversion(host,route,points);
 }
 function renderMeasuredAreaProperties(){
  if(selected?.kind!=='measured-area')return;
@@ -6202,6 +6227,7 @@ function installSelectedItemHeading(){
  let name=item?.planConduit?(item.planConduit.location==='Above Ground'?'Above-Ground Conduit':'Underground Conduit'):item?.type==='planwindow'?(item.windowStyle||'Window'):item?.type==='plandoor'?(item.doorStyle==='double'?'Double Hinged Door':item.doorStyle==='sliding'?(item.slideConfig==='double'?'Double Sliding Door':item.slideConfig==='bypass'?'Bypass Sliding Door':'Single Sliding Door'):'Single Hinged Door'):item?.equipmentSubtype||names[item?.type]||names[item?.kind]||names[kind]||humanize(item?.type||kind);
  if(kind==='annotation'&&item?.ocrExtracted)name='OCR – Extract Text';
  else if(kind==='annotation'&&$('properties')?.classList.contains('numbered-note-properties'))name='Numbered Notes';
+ else if(item?.type==='planwall'&&item.wallUse)name=item.wallUse==='interior'?'Interior Wall':'Exterior Wall';
  else if(item?.shape)name=humanize(item.shape);
  const roots=Array.from(inspector.querySelectorAll('#properties,#textInspector'));
  let placed=false;
