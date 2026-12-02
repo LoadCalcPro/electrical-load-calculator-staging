@@ -1536,7 +1536,7 @@ function captureCurrentSheetPage(){
  const clone=svg.cloneNode(true);
  clone.querySelectorAll('[data-pdf-region]').forEach(n=>n.remove());
  // Snapshots must never retain revocable cache URLs.
- for(const group of clone.querySelectorAll('[data-personal-image]')){const im=personalImages.find(x=>x.kind===group.dataset.personalImage);if(im){setScanCleanupAppearance(group,im.scanCleanup);setScanEraserAppearance(group,!!im.scanEraseStrokes?.length);}if(im?.pdfSource)group.querySelector('image')?.setAttribute('href',im.src);}
+ for(const group of clone.querySelectorAll('[data-personal-image]')){const im=personalImages.find(x=>x.kind===group.dataset.personalImage);if(im){setScanCleanupAppearance(group,im.scanCleanup);setScanEraserAppearance(group,!!im.scanEraseStrokes?.length);}if(im?.pdfSource&&!im.pdfCleanupLayers)group.querySelector('image')?.setAttribute('href',im.src);}
  clone.removeAttribute('id');
  // Editor-only selection controls must never appear on printed-looking
  // inactive sheet previews.
@@ -6210,7 +6210,7 @@ function normalizeDrawingSelectionHandles(){
 }
 function roomWallHitMarkup(n){const px=planUnitsPerInch(),w=Math.max(1,Number(n.roomLengthIn??240))*px/2,h=Math.max(1,Number(n.roomWidthIn??144))*px/2,t=Math.max(0,Number(n.wallInches??6))*px;const x=w+t/2,y=h+t/2;return '<rect x="'+(-x)+'" y="'+(-y)+'" width="'+(2*x)+'" height="'+(2*y)+'" fill="none" stroke="transparent" stroke-width="'+Math.max(6,t+4)+'" pointer-events="stroke"/>';}
 function render(skipProperties=false){queuePdfDetailSchedule();const editingSolarField=document.activeElement;const editingSolarNode=selected?.kind==='node'?nodes.find(n=>n.id===selected.id):null;if(editingSolarNode&&(/solar|photovoltaic|\bpv\b|bidirectional/i.test(editingSolarNode.equipmentSubtype||'')||editingSolarNode.type==='solar')&&editingSolarField?.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=color]),textarea')&&editingSolarField.closest('#properties,#textInspector'))skipProperties=true;queueMicrotask(drawManualConnectPreview);syncOCRButtons();syncWallRecognitionControls();queueMicrotask(refreshPlanSymbolSelectionBounds);if(independentDrawingToolActive&&mode!==independentDrawingToolActive){enterIndependentDrawingTool(null);}for(const n of nodes){if(n.type==='plansymbol'&&Number(n.symbolAngle)){const k=n.equipmentSubtype||n.name;if(['Single-Pole Switch','Three-Way Switch','Four-Way Switch','Duplex Receptacle','GFCI Receptacle','Weatherproof Receptacle'].includes(k))n.drawingRotation=((Number(n.drawingRotation)||0)+Number(n.symbolAngle))%360;n.symbolAngle=0;}}syncPlanConduits();const scaleSelect=$('planScaleSelect');if(scaleSelect){scaleSelect.disabled=drawingView!=='plan';for(const option of scaleSelect.options)option.hidden=drawingView!=='plan'&&option.value!=='nts';if($('drawingScale'))$('drawingScale').value=drawingView==='plan'?scaleSelect.selectedOptions[0].textContent:'NTS';}removeInvalidPlanWallJoints();syncAssociativePlanDimensions();sizeDrawingSheetForScroll();syncShapeConnections();renderDrawingGuides();syncDrawingScrollbars();$('zoomPercent').textContent=Math.round(zoom*100)+'%';syncLadderLines();nodes.forEach(n=>{const sx=Number(n.scaleX)||1,sy=Number(n.scaleY)||1;if(!['gutter','planroom','planwall','plansymbol','plandoor','planwindow','planpanel','plantransformer','plangenerator','planclearance','disconnect','panel','switchboard','meter','metercombo','ats'].includes(n.type)&&Math.abs(sx-sy)>.0001){const uniform=Math.sqrt(sx*sy);n.scaleX=uniform;n.scaleY=uniform;}});const g='';// Zoom the complete SVG sheet uniformly through its layout dimensions, including grid and title block.
-$('sheetLayer').removeAttribute('transform');$('titleblock').removeAttribute('transform');$('personalImages').setAttribute('transform',g);$('personalImages').innerHTML=personalImages.map((im,index)=>`<g data-personal-image="${im.kind}" transform="rotate(${Number(im.rotation)||0} ${im.x+im.w/2} ${im.y+im.h/2})" opacity="${Math.max(.15,Math.min(1,Number(im.opacity??1)))}" style="pointer-events:auto">${scanCleanupMarkup(im.scanCleanup,index)}${scanEraserMask(im,index)}<g data-scan-cleanup-surface ${Number(im.scanCleanup)>0?'filter="url(#scan-cleanup-'+index+')"':''}><g data-scan-eraser-raster ${im.scanEraseStrokes?.some(stroke=>!stroke.color)?'mask="url(#scan-eraser-'+index+')"':''}><image href="${im.src}" x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" preserveAspectRatio="xMidYMid meet" style="pointer-events:all"/></g>${scanEraserPaint(im,index)}</g><rect x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" fill="transparent" data-editor-overlay="" stroke="${selected?.kind==='personalImage'&&selected.id===im.kind?'#168c9a':'none'}" stroke-width="${2.5/zoom}" stroke-dasharray="${5/zoom} ${3/zoom}" style="cursor:${im.locked?'pointer':'move'};pointer-events:all"/>${!im.locked&&selected?.kind==='personalImage'&&selected.id===im.kind?`<rect data-image-resize="corner" x="${im.x+im.w-4/zoom}" y="${im.y+im.h-4/zoom}" width="${8/zoom}" height="${8/zoom}" fill="white" data-editor-overlay="" stroke="#168c9a" stroke-width="${2/zoom}" style="cursor:nwse-resize;pointer-events:all"/>`:``}</g>`).join('');$('wires').setAttribute('transform',g);$('drawnLines').setAttribute('transform',g);$('nodes').setAttribute('transform',g);$('wires').innerHTML=wires.map(w=>{const a=nodes.find(n=>n.id===w.from),b=wireDestination(w);if(!a||!b)return '';const route=feederPath(a,b,w);
+$('sheetLayer').removeAttribute('transform');$('titleblock').removeAttribute('transform');$('personalImages').setAttribute('transform',g);$('personalImages').innerHTML=personalImages.map((im,index)=>`<g data-personal-image="${im.kind}" transform="rotate(${Number(im.rotation)||0} ${im.x+im.w/2} ${im.y+im.h/2})" opacity="${Math.max(.15,Math.min(1,Number(im.opacity??1)))}" style="pointer-events:auto">${scanCleanupMarkup(im.scanCleanup,index)}${scanEraserMask(im,index)}<g data-scan-cleanup-surface ${Number(im.scanCleanup)>0?'filter="url(#scan-cleanup-'+index+')"':''}><g data-scan-eraser-raster ${im.scanEraseStrokes?.some(stroke=>!stroke.color)?'mask="url(#scan-eraser-'+index+')"':''}><image href="${im.pdfCleanupLayers?.scan||im.src}" x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" preserveAspectRatio="xMidYMid meet" style="pointer-events:all"/></g>${scanEraserPaint(im,index)}</g>${im.pdfCleanupLayers&&im.showPdfMarkups!==false?`<image data-pdf-markup-overlay href="${im.pdfCleanupLayers.markups}" x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>`:''}<rect x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" fill="transparent" data-editor-overlay="" stroke="${selected?.kind==='personalImage'&&selected.id===im.kind?'#168c9a':'none'}" stroke-width="${2.5/zoom}" stroke-dasharray="${5/zoom} ${3/zoom}" style="cursor:${im.locked?'pointer':'move'};pointer-events:all"/>${!im.locked&&selected?.kind==='personalImage'&&selected.id===im.kind?`<rect data-image-resize="corner" x="${im.x+im.w-4/zoom}" y="${im.y+im.h-4/zoom}" width="${8/zoom}" height="${8/zoom}" fill="white" data-editor-overlay="" stroke="#168c9a" stroke-width="${2/zoom}" style="cursor:nwse-resize;pointer-events:all"/>`:``}</g>`).join('');$('wires').setAttribute('transform',g);$('drawnLines').setAttribute('transform',g);$('nodes').setAttribute('transform',g);$('wires').innerHTML=wires.map(w=>{const a=nodes.find(n=>n.id===w.from),b=wireDestination(w);if(!a||!b)return '';const route=feederPath(a,b,w);
 const segments=[...route.d.matchAll(/([MLHV])\s*(-?[\d.]+)(?:[ ,]+(-?[\d.]+))?/g)];
 let px=0,py=0,anchor={x:route.lx,y:route.ly,length:0,vertical:false};
 for(const m of segments){const cmd=m[1],v=Number(m[2]),v2=Number(m[3]);let x=px,y=py;if(cmd==='M'||cmd==='L'){x=v;y=v2;}else if(cmd==='H')x=v;else if(cmd==='V')y=v;const len=Math.hypot(x-px,y-py);if(cmd!=='M'&&len>anchor.length){anchor={x:(px+x)/2,y:(py+y)/2,length:len,vertical:Math.abs(y-py)>Math.abs(x-px)};}px=x;py=y;}
@@ -8322,11 +8322,12 @@ function setScanEraserAppearance(group,enabled){
 }
 const scanEraserSamples=new WeakMap();
 function prepareScanEraserSample(image){
+ const src=image.pdfCleanupLayers?.scan||image.src;
  const cached=scanEraserSamples.get(image);
- if(cached?.src===image.src)return cached;
- const sample={src:image.src,source:null,error:false};
+ if(cached?.src===src)return cached;
+ const sample={src,source:null,error:false};
  scanEraserSamples.set(image,sample);
- const source=new Image();source.src=image.src;
+ const source=new Image();source.src=src;
  source.decode().then(()=>{sample.source=source;}).catch(()=>{sample.error=true;});
  return sample;
 }
@@ -8467,11 +8468,108 @@ window.addEventListener('keydown',event=>{
 function hasScanCleanup(image){
  return Number(image.scanCleanup)>0||!!image.scanEraseStrokes?.length;
 }
+let pdfMarkupLibrary;
+function loadPdfMarkupLibrary(){
+ if(window.PDFLib)return Promise.resolve(window.PDFLib);
+ if(!pdfMarkupLibrary)pdfMarkupLibrary=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
+  script.onload=()=>window.PDFLib?resolve(window.PDFLib):reject(Error('PDF markup library unavailable.'));
+  script.onerror=()=>reject(Error('Could not load the PDF markup library.'));
+  document.head.appendChild(script);
+ }).catch(error=>{pdfMarkupLibrary=null;throw error;});
+ return pdfMarkupLibrary;
+}
+async function splitPdfMarkupPage(bytes,pageNumber,lib){
+ const {PDFDocument,PDFName,PDFArray,PDFDict}=lib;
+ const document=await PDFDocument.load(bytes,{updateMetadata:false});
+ const page=document.getPage(pageNumber-1),context=document.context;
+ const key=name=>PDFName.of(name);
+ const annotations=page.node.lookupMaybe(key('Annots'),PDFArray);
+ if(!annotations?.size())throw Error('This page has no separate PDF markups.');
+ const refs=Array.from({length:annotations.size()},(_,index)=>annotations.get(index));
+ const crop=page.getCropBox();
+ function containsImage(resources,depth=0){
+  const objects=resources?.lookupMaybe(key('XObject'),PDFDict);
+  if(!objects||depth>5)return false;
+  return objects.entries().some(([,ref])=>{
+   const stream=context.lookup(ref),dict=stream?.dict;
+   return dict?.get(key('Subtype'))?.toString()==='/Image'||
+    (dict?.get(key('Subtype'))?.toString()==='/Form'&&containsImage(dict.lookupMaybe(key('Resources'),PDFDict),depth+1));
+  });
+ }
+ const scanStamps=refs.filter(ref=>{
+  const annotation=context.lookup(ref);
+  if(annotation?.get(key('Subtype'))?.toString()!=='/Stamp')return false;
+  const rect=annotation.lookupMaybe(key('Rect'),PDFArray);
+  const [x1,y1,x2,y2]=rect?.asArray().map(value=>Number(context.lookup(value)?.asNumber?.()))||[];
+  const width=Math.abs(x2-x1),height=Math.abs(y2-y1);
+  if(!(width>=crop.width*.25&&height>=crop.height*.25))return false;
+  const appearance=annotation.lookupMaybe(key('AP'),PDFDict)?.lookup(key('N'));
+  return containsImage(appearance?.dict?.lookupMaybe(key('Resources'),PDFDict));
+ });
+ const contents=page.node.get(key('Contents'));
+ if(scanStamps.length>1||(!contents&&!scanStamps.length))throw Error('This page’s scan could not be separated safely from its markups.');
+ const markups=refs.filter(ref=>!scanStamps.includes(ref));
+ if(!markups.length)throw Error('This page has no separate PDF markups.');
+ const save=()=>document.save({addDefaultPage:false,updateFieldAppearances:false});
+ page.node.set(key('Annots'),context.obj(scanStamps));
+ const scan=await save();
+ page.node.delete(key('Contents'));
+ page.node.set(key('Annots'),context.obj(markups));
+ return {scan,markups:await save()};
+}
+async function renderPdfMarkupLayer(bytes,pageNumber,transparent){
+ const doc=await openDetailPdf(bytes);
+ const canvas=document.createElement('canvas');
+ try{
+  const page=await doc.getPage(pageNumber),size=page.getViewport({scale:1});
+  const viewport=page.getViewport({scale:Math.min(4000/Math.max(size.width,size.height),Math.sqrt(14000000/(size.width*size.height)))});
+  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+  const background=transparent?'rgba(0,0,0,0)':'#ffffff';
+  await page.render({canvasContext:canvas.getContext('2d'),viewport,background}).promise;
+  return canvas.toDataURL('image/png');
+ }finally{canvas.width=canvas.height=1;await doc.destroy();}
+}
+function mountPdfMarkupControl(cleanup,image){
+ const control=document.createElement('div');
+ control.className='pdf-markup-control';
+ control.innerHTML='<button type="button">Separate PDF Markups</button><label class="field" hidden><input type="checkbox" data-image-property-checkbox> Show PDF Markups</label><div role="status"></div>';
+ const button=control.querySelector('button'),label=control.querySelector('label'),checkbox=label.querySelector('input'),status=control.querySelector('[role=status]');
+ const sync=()=>{
+  button.hidden=!!image.pdfCleanupLayers;
+  label.hidden=!image.pdfCleanupLayers;
+  checkbox.checked=image.showPdfMarkups!==false;
+ };
+ sync();
+ button.addEventListener('click',async()=>{
+  button.disabled=true;status.textContent='Separating the scan and PDF markups…';
+  try{
+   const lib=await loadPdfMarkupLibrary();
+   const bytes=Uint8Array.from(atob(image.pdfSource),char=>char.charCodeAt(0));
+   const split=await splitPdfMarkupPage(bytes,image.pdfPage,lib);
+   const scan=await renderPdfMarkupLayer(split.scan,image.pdfPage,false);
+   const markups=await renderPdfMarkupLayer(split.markups,image.pdfPage,true);
+   if(!control.isConnected||!personalImages.includes(image))return;
+   finishPropertyHistory();beginRectangleHistory();
+   image.pdfCleanupLayers={scan,markups};
+   endRectangleHistory();
+   sync();renderCanvasOnly();
+   status.textContent='Uncheck Show PDF Markups to clean the scan by itself.';
+  }catch(error){status.textContent=error.message;button.disabled=false;}
+ });
+ checkbox.addEventListener('change',()=>{
+  image.showPdfMarkups=checkbox.checked;
+  renderCanvasOnly();
+ });
+ cleanup.querySelector('summary').after(control);
+}
 function mountScanCleanup(panel,image){
  const cleanup=document.createElement('details');
  cleanup.className='equipment-category scan-cleanup';
  cleanup.open=true;
  cleanup.innerHTML='<summary>Scan Cleanup</summary><label class="field">Smudge Reduction <output></output><input type="range" min="0" max="100" step="1" aria-label="Smudge Reduction"></label><label class="field"><input type="checkbox" data-image-property-checkbox> Show Original</label><button type="button" data-reset-cleanup>Reset Cleanup</button>';
+ if(image.pdfSource&&image.pdfPage)mountPdfMarkupControl(cleanup,image);
  const spotSection=document.createElement('section');
  spotSection.className='scan-spot-eraser';
  spotSection.setAttribute('aria-label','Spot Eraser');
@@ -8808,7 +8906,7 @@ function buildRecoverySnapshot(){viewState[drawingView]=snapshotView();storeCurr
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();});
  window.addEventListener('pagehide',save);
 })();
-async function preparePdfPrintBackgrounds(sheet,{allowVector=true,images=personalImages}={}){sheet.querySelectorAll('[data-pdf-region]').forEach(n=>n.remove());for(const im of images.filter(x=>x.pdfSource&&x.pdfPage)){const group=Array.from(sheet.querySelectorAll('[data-personal-image]')).find(g=>g.dataset.personalImage===im.kind),image=group?.querySelector('image');if(!image)continue;let doc;try{doc=await openDetailPdf(im.pdfSource);const page=await doc.getPage(im.pdfPage),vp=page.getViewport({scale:1});let vector=null;try{if(allowVector&&window.pdfjsLib.SVGGraphics){const graphics=new window.pdfjsLib.SVGGraphics(page.commonObjs,page.objs);graphics.embedFonts=true;vector=await graphics.getSVG(await page.getOperatorList(),vp);}}catch(err){console.warn('Vector print fallback',err);}if(vector){const nested=document.importNode(vector,true);for(const k of ['x','y','width','height'])nested.setAttribute(k,image.getAttribute(k));nested.setAttribute('viewBox','0 0 '+vp.width+' '+vp.height);nested.setAttribute('preserveAspectRatio','xMidYMid meet');image.replaceWith(nested);}else{const scale=Math.min(8192/Math.max(vp.width,vp.height),Math.sqrt(24000000/(vp.width*vp.height))),v=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;image.setAttribute('href',canvas.toDataURL('image/png'));}}catch(err){throw Error('Unable to prepare original PDF page '+im.pdfPage+': '+err.message);}finally{if(doc)await doc.destroy();}}}
+async function preparePdfPrintBackgrounds(sheet,{allowVector=true,images=personalImages}={}){sheet.querySelectorAll('[data-pdf-region]').forEach(n=>n.remove());for(const im of images.filter(x=>x.pdfSource&&x.pdfPage&&!x.pdfCleanupLayers)){const group=Array.from(sheet.querySelectorAll('[data-personal-image]')).find(g=>g.dataset.personalImage===im.kind),image=group?.querySelector('image');if(!image)continue;let doc;try{doc=await openDetailPdf(im.pdfSource);const page=await doc.getPage(im.pdfPage),vp=page.getViewport({scale:1});let vector=null;try{if(allowVector&&window.pdfjsLib.SVGGraphics){const graphics=new window.pdfjsLib.SVGGraphics(page.commonObjs,page.objs);graphics.embedFonts=true;vector=await graphics.getSVG(await page.getOperatorList(),vp);}}catch(err){console.warn('Vector print fallback',err);}if(vector){const nested=document.importNode(vector,true);for(const k of ['x','y','width','height'])nested.setAttribute(k,image.getAttribute(k));nested.setAttribute('viewBox','0 0 '+vp.width+' '+vp.height);nested.setAttribute('preserveAspectRatio','xMidYMid meet');image.replaceWith(nested);}else{const scale=Math.min(8192/Math.max(vp.width,vp.height),Math.sqrt(24000000/(vp.width*vp.height))),v=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;image.setAttribute('href',canvas.toDataURL('image/png'));}}catch(err){throw Error('Unable to prepare original PDF page '+im.pdfPage+': '+err.message);}finally{if(doc)await doc.destroy();}}}
 function prepareDrawingOutput(inlineStyles=false){
  if(document.activeElement?.isContentEditable)document.activeElement.blur();
  finishPropertyHistory();renderCanvasOnly();
@@ -9016,7 +9114,7 @@ function pdfFeatureSnap(pt,limit){
 }
 function importedPdfSnap(pt,limit,wallOnly=false){if(!wallOnly){const feature=pdfFeatureSnap(pt,limit*.65);if(feature)return feature;}let best=null;for(const im of personalImages){if(!im.pdfSource||!im.pdfPage||im.layerHidden)continue;const entry=pdfGeometryCache.get(currentSheetId+':'+im.kind);const segments=entry?.source===im.pdfSource&&entry.page===im.pdfPage?entry.segments:null;if(!segments)continue;const angle=(Number(im.rotation)||0)*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle),cx=im.x+im.w/2,cy=im.y+im.h/2;const map=p=>{const x=(p[0]-.5)*im.w,y=(p[1]-.5)*im.h;return {x:cx+x*c-y*s,y:cy+x*s+y*c};};const nearby=wallOnly?segments.map(seg=>seg.map(map)).filter(([a,b])=>{const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy);if(l<8)return false;return Math.abs((pt.x-a.x)*dy-(pt.y-a.y)*dx)/l<limit+12&&Math.hypot(pt.x-a.x,pt.y-a.y)<l+limit+12;}):null;for(const seg of segments){const a=map(seg[0]),b=map(seg[1]),dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy;if(!len)continue;if(wallOnly){const l=Math.sqrt(len),ux=dx/l,uy=dy/l,unit=planUnitsPerInch(),minGap=Math.max(.35,unit*2),maxGap=Math.max(minGap+.1,unit*24);if(l<Math.max(8,unit*18))continue;const paired=nearby.some(([c,d])=>{const vx=d.x-c.x,vy=d.y-c.y,vl=Math.hypot(vx,vy);if(vl<8||Math.abs(ux*vy-uy*vx)/vl>.035)return false;const gap=Math.abs((c.x-a.x)*uy-(c.y-a.y)*ux);if(gap<minGap||gap>maxGap)return false;const t1=(c.x-a.x)*ux+(c.y-a.y)*uy,t2=(d.x-a.x)*ux+(d.y-a.y)*uy;return Math.min(l,Math.max(t1,t2))-Math.max(0,Math.min(t1,t2))>=Math.min(l,vl)*.55;});if(!paired)continue;}const t=Math.max(0,Math.min(1,((pt.x-a.x)*dx+(pt.y-a.y)*dy)/len)),p={x:a.x+t*dx,y:a.y+t*dy},d=Math.hypot(pt.x-p.x,pt.y-p.y);if(d<limit){limit=d;best={...p,d};}}}return best;}
 const pdfDetailCache=new Map();let pdfDetailTimer;
-async function openDetailPdf(source){if(!window.pdfjsLib){await new Promise((ok,no)=>{const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';script.onload=ok;script.onerror=no;document.head.appendChild(script);});}window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return window.pdfjsLib.getDocument({data:Uint8Array.from(atob(source),c=>c.charCodeAt(0))}).promise;}
+async function openDetailPdf(source){if(!window.pdfjsLib){await new Promise((ok,no)=>{const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';script.onload=ok;script.onerror=no;document.head.appendChild(script);});}window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return window.pdfjsLib.getDocument({data:typeof source==='string'?Uint8Array.from(atob(source),c=>c.charCodeAt(0)):source}).promise;}
 let pdfDetailBusy=false,pdfDetailPending=false;
 // High-zoom visible-region PDF rendering; transient and never saved or printed.
 let pdfRegionTimer,pdfRegionBusy=false,pdfRegionPending=false,pdfRegionCache=null;
@@ -9024,7 +9122,7 @@ function schedulePdfRegion(){clearTimeout(pdfRegionTimer);pdfRegionTimer=setTime
 function pdfRegionTarget(){
  const svg=$('svg'),viewport=$('viewport');if(!svg||!viewport)return null;
  const clip=viewport.getBoundingClientRect();
- for(const im of personalImages.filter(x=>x.pdfSource&&x.pdfPage&&!x.layerHidden)){
+ for(const im of personalImages.filter(x=>x.pdfSource&&x.pdfPage&&!x.layerHidden&&!x.pdfCleanupLayers)){
   const group=Array.from(svg.querySelectorAll('[data-personal-image]')).find(g=>g.dataset.personalImage===im.kind),image=group?.querySelector('image');if(!image)continue;
   const cached=pdfDetailCache.get(currentSheetId+':'+im.kind);if(cached?.vector&&cached.source===im.pdfSource&&cached.page===im.pdfPage){group.querySelector('[data-pdf-region]')?.remove();continue;}
   const matrix=image.getScreenCTM(),dpr=Math.max(2,devicePixelRatio||1);if(!matrix||!im.w||!im.h)continue;
@@ -9063,7 +9161,7 @@ function refreshCachedPdfSheetPreviews(){
   const sh=projectSheets.find(x=>String(x.id)===page.dataset.sheetId);if(!sh)continue;
   const images=sh.views?.[sh.view]?.personalImages||[];
   for(const group of page.querySelectorAll('[data-personal-image]')){
-   const im=images.find(x=>x.kind===group.dataset.personalImage);if(!im?.pdfSource)continue;
+   const im=images.find(x=>x.kind===group.dataset.personalImage);if(!im?.pdfSource||im.pdfCleanupLayers)continue;
    const cached=pdfDetailCache.get(sh.id+':'+im.kind),image=group.querySelector('image');
    if(image)image.setAttribute('href',cached?.source===im.pdfSource&&cached.page===im.pdfPage?cached.url:im.src);
   }
@@ -9084,8 +9182,8 @@ function queuePdfDetailSchedule(){
 function schedulePdfDetail(){
  const region=pdfRegionTarget();if(region)applyPdfRegion(region,pdfRegionCache);schedulePdfRegion();
  clearTimeout(pdfDetailTimer);
- const svg=$('svg');if(!svg||!personalImages.some(x=>x.pdfSource&&x.pdfPage&&!x.layerHidden))return;
- for(const im of personalImages.filter(x=>x.pdfSource&&x.pdfPage&&!x.layerHidden)){
+ const svg=$('svg');if(!svg||!personalImages.some(x=>x.pdfSource&&x.pdfPage&&!x.layerHidden&&!x.pdfCleanupLayers))return;
+ for(const im of personalImages.filter(x=>x.pdfSource&&x.pdfPage&&!x.layerHidden&&!x.pdfCleanupLayers)){
   const key=currentSheetId+':'+im.kind,cached=pdfDetailCache.get(key);
   if(cached?.source===im.pdfSource&&cached.page===im.pdfPage){
    const el=Array.from(svg.querySelectorAll('[data-personal-image]')).find(g=>g.dataset.personalImage===im.kind)?.querySelector('image');
@@ -9126,9 +9224,9 @@ async function verifiedPdfVector(page,base){
 async function runPdfDetail(){
  if(pdfDetailBusy){pdfDetailPending=true;return;}
  pdfDetailBusy=true;const sheet=currentSheetId;
- try{for(const im of personalImages.filter(x=>x.pdfSource&&x.pdfPage&&!x.layerHidden)){
+ try{for(const im of personalImages.filter(x=>x.pdfSource&&x.pdfPage&&!x.layerHidden&&!x.pdfCleanupLayers)){
   if(currentSheetId!==sheet)break;
-  const key=sheet+':'+im.kind,live=()=>currentSheetId===sheet&&personalImages.includes(im)&&!im.layerHidden?Array.from($('svg')?.querySelectorAll('[data-personal-image]')||[]).find(g=>g.dataset.personalImage===im.kind)?.querySelector('image'):null,el=live();
+  const key=sheet+':'+im.kind,live=()=>currentSheetId===sheet&&personalImages.includes(im)&&!im.layerHidden&&!im.pdfCleanupLayers?Array.from($('svg')?.querySelectorAll('[data-personal-image]')||[]).find(g=>g.dataset.personalImage===im.kind)?.querySelector('image'):null,el=live();
   if(!el)continue;
   const bounds=el.getBoundingClientRect();if(!bounds.width||!bounds.height)continue;
   const requested=Math.min(8192,Math.max(3200,Number(im.pdfPreviewPixels)||1600,Math.ceil(Math.max(bounds.width,bounds.height)*Math.max(2,devicePixelRatio||1)/512)*512));
@@ -10447,4 +10545,7 @@ if(document.readyState==='complete')setup();else window.addEventListener('load',
 .scan-cleanup-confirm h3{margin:0 0 8px}
 .scan-cleanup-confirm p{margin:0 0 14px}
 .scan-cleanup-confirm form>div{display:flex;justify-content:flex-end;gap:8px}
+</style><style id="pdfMarkupCleanupControl">
+#drawingInspector .pdf-markup-control{display:grid;gap:6px;margin:8px 0}
+#drawingInspector .pdf-markup-control [hidden],#drawingInspector .pdf-markup-control [role=status]:empty{display:none!important}
 </style></body></html>
