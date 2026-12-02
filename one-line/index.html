@@ -2455,8 +2455,16 @@ function mountAreaCalibration(host,route){
  if(!points){mountWallConversion(host,route,null);return;}
  const section=document.createElement('section');
  section.className='plan-area-calibration';
- section.innerHTML='<h4>Calibrate from Area</h4><label class="field">Known area (sq ft)<input type="number" min="0.01" step="any"></label><div role="status"></div><button type="button" data-calibrate-area>Scale Entire Drawing</button>';
+ section.innerHTML='<h4>Calibrate from Area</h4><label class="field">Known area (sq ft)<input type="number" min="0.01" step="any"></label><div role="status"></div><button type="button" data-calibrate-area>Scale Entire Drawing</button><button type="button" data-undo-area-scale hidden>Undo Scale</button>';
  const known=section.querySelector('input'),result=section.querySelector('[role=status]'),scale=section.querySelector('[data-calibrate-area]');
+ const undo=section.querySelector('[data-undo-area-scale]');
+ const {a:recentScale,b:recentOcr}=latestHistory(false);
+ undo.hidden=recentScale?.operation!=='scale-area'||(recentOcr?.seq??0)>recentScale.seq;
+ undo.onclick=()=>{
+  finishPropertyHistory();
+  const {a,b}=latestHistory(false);
+  if(a?.operation==='scale-area'&&(b?.seq??0)<a.seq)applyDrawingHistory(false);
+ };
  const area=footprintArea(points),units=planUnitsPerInch();
  const current=area/(units*units*144);
  const ready=$('planScaleSelect').value!=='nts'&&current>0;
@@ -2475,7 +2483,7 @@ function mountAreaCalibration(host,route){
   const left=Math.min(...points.map(p=>p.x)),right=Math.max(...points.map(p=>p.x));
   const top=Math.min(...points.map(p=>p.y)),bottom=Math.max(...points.map(p=>p.y));
   const origin=target?{x:target.x+target.w/2,y:target.y+target.h/2}:{x:(left+right)/2,y:(top+bottom)/2};
-  finishPropertyHistory();beginRectangleHistory(true);
+  finishPropertyHistory();beginRectangleHistory(true,'scale-area');
   resizeEntireDrawing(multiplier,origin);
   route.knownCalibrationArea=Number(known.value);
   if(route.kind==='measured-area')route.squareFeet=route.knownCalibrationArea;
@@ -3019,7 +3027,7 @@ const rectangleUndo=[],rectangleRedo=[];
 let rectangleTransaction=null,historySequence=0;
 const historyProjectFields=['project','projectNumber','address','drawingTitle','sheetNumber','drawingScale','planScaleSelect','titleBlockPosition','paper','voltage'];
 function rectangleState(includeOcrNotes=false){return {nodes:structuredClone(nodes),routes:structuredClone(polyRoutes),wires:structuredClone(wires),lines:structuredClone(drawnLines),notes:structuredClone(annotations.filter(a=>includeOcrNotes||!a.originalOCR)),images:personalImages.map(im=>({...structuredClone(Object.fromEntries(Object.entries(im).filter(([k])=>k!=='src'))),src:im.src})),meta:{fields:Object.fromEntries(historyProjectFields.map(k=>[k,$(k)?.value])),show:Object.fromEntries([...document.querySelectorAll('[data-project-show]')].map(el=>[el.dataset.projectShow,el.checked])),styles:structuredClone(projectTextStyles),divider:[titleDividerSize,titleDividerLocked,titleDividerColor,titleDividerHighlight,titleDividerLineWidth]}};}
-function beginRectangleHistory(includeOcrNotes=false){if(!['plan','one','ladder'].includes(drawingView)||rectangleTransaction)return;rectangleTransaction={sheet:currentSheetId,view:drawingView,includeOcrNotes,before:rectangleState(includeOcrNotes)};}
+function beginRectangleHistory(includeOcrNotes=false,operation){if(!['plan','one','ladder'].includes(drawingView)||rectangleTransaction)return;rectangleTransaction={sheet:currentSheetId,view:drawingView,includeOcrNotes,operation,before:rectangleState(includeOcrNotes)};}
 function endRectangleHistory(){const t=rectangleTransaction;rectangleTransaction=null;if(!t||!ocrHistoryMatches(t))return;const after=rectangleState(t.includeOcrNotes);if(JSON.stringify(t.before)===JSON.stringify(after))return;rectangleUndo.push({...t,after,seq:++historySequence});if(rectangleUndo.filter(ocrHistoryMatches).length>100)rectangleUndo.splice(rectangleUndo.findIndex(ocrHistoryMatches),1);for(const stack of [rectangleRedo,ocrRedoHistory])for(let i=stack.length-1;i>=0;i--)if(ocrHistoryMatches(stack[i]))stack.splice(i,1);}
 function latestHistory(redo){const a=(redo?rectangleRedo:rectangleUndo).filter(ocrHistoryMatches).at(-1),b=(redo?ocrRedoHistory:ocrUndoHistory).filter(ocrHistoryMatches).at(-1);return {a,b};}
 function hasDrawingHistory(redo){const {a,b}=latestHistory(redo);return !!(a||b);}
@@ -3028,8 +3036,8 @@ function applyDrawingHistory(redo){const {a,b}=latestHistory(redo);if(!a||(b&&(r
  const restore=(current,key)=>{const before=a.before[key],after=a.after[key],target=state[key];const bm=new Map(before.map(v=>[v.id,JSON.stringify(v)])),am=new Map(after.map(v=>[v.id,JSON.stringify(v)]));const ids=new Set([...bm.keys(),...am.keys()].filter(id=>bm.get(id)!==am.get(id)));const values=new Map(target.filter(v=>ids.has(v.id)).map(v=>[v.id,v]));const result=current.flatMap(v=>{if(!ids.has(v.id))return [v];if(!values.has(v.id))return [];const replacement=structuredClone(values.get(v.id));values.delete(v.id);return [replacement];});return result.concat(structuredClone([...values.values()]));};
  nodes=restore(nodes,'nodes');polyRoutes=restore(polyRoutes,'routes');wires=restore(wires,'wires');drawnLines=restore(drawnLines,'lines');annotations=restore(annotations,'notes');
  if(JSON.stringify(a.before.images)!==JSON.stringify(a.after.images))personalImages=state.images.map(im=>({...structuredClone(Object.fromEntries(Object.entries(im).filter(([k])=>k!=='src'))),src:im.src}));
- if(JSON.stringify(a.before.meta)!==JSON.stringify(a.after.meta)){for(const k of historyProjectFields)if($(k)&&a.before.meta.fields[k]!==a.after.meta.fields[k])$(k).value=state.meta.fields[k];for(const el of document.querySelectorAll('[data-project-show]'))if(a.before.meta.show[el.dataset.projectShow]!==a.after.meta.show[el.dataset.projectShow])el.checked=state.meta.show[el.dataset.projectShow];if(JSON.stringify(a.before.meta.styles)!==JSON.stringify(a.after.meta.styles)){for(const k of Object.keys(projectTextStyles))delete projectTextStyles[k];Object.assign(projectTextStyles,structuredClone(state.meta.styles));}if(JSON.stringify(a.before.meta.divider)!==JSON.stringify(a.after.meta.divider))[titleDividerSize,titleDividerLocked,titleDividerColor,titleDividerHighlight,titleDividerLineWidth]=state.meta.divider;refreshSheetPicker();}
- if(!redo)a.undoSeq=++historySequence;dest.push(a);const collection=selected&&({node:nodes,polyroute:polyRoutes,wire:wires,line:drawnLines,annotation:annotations,personalImage:personalImages})[selected.kind];if(!collection?.some(v=>(selected.kind==='personalImage'?v.kind:v.id)===selected.id))selected=null;selectedNodeIds.clear();selectedLineIds.clear();render();$('status').textContent=redo?'Drawing change redone.':'Drawing change undone.';
+ if(JSON.stringify(a.before.meta)!==JSON.stringify(a.after.meta)){for(const k of historyProjectFields)if($(k)&&a.before.meta.fields[k]!==a.after.meta.fields[k]){if(k==='paper')setDrawingPaper(state.meta.fields[k]);else $(k).value=state.meta.fields[k];}for(const el of document.querySelectorAll('[data-project-show]'))if(a.before.meta.show[el.dataset.projectShow]!==a.after.meta.show[el.dataset.projectShow])el.checked=state.meta.show[el.dataset.projectShow];if(JSON.stringify(a.before.meta.styles)!==JSON.stringify(a.after.meta.styles)){for(const k of Object.keys(projectTextStyles))delete projectTextStyles[k];Object.assign(projectTextStyles,structuredClone(state.meta.styles));}if(JSON.stringify(a.before.meta.divider)!==JSON.stringify(a.after.meta.divider))[titleDividerSize,titleDividerLocked,titleDividerColor,titleDividerHighlight,titleDividerLineWidth]=state.meta.divider;refreshSheetPicker();}
+ if(!redo)a.undoSeq=++historySequence;dest.push(a);const collection=selected&&({node:nodes,polyroute:polyRoutes,'measured-area':polyRoutes,wire:wires,line:drawnLines,annotation:annotations,personalImage:personalImages})[selected.kind];if(!collection?.some(v=>(selected.kind==='personalImage'?v.kind:v.id)===selected.id))selected=null;selectedNodeIds.clear();selectedLineIds.clear();render();$('status').textContent=redo?'Drawing change redone.':'Drawing change undone.';
 }
 const propertyHistorySelector='#properties,#textInspector,.project-info-field,#projectNumber,#planScaleSelect,#paper,#voltage';
 let propertyHistoryControl=null,propertyHistoryTimer=null,propertyPointerActive=false;
@@ -3612,6 +3620,7 @@ $('svg').addEventListener('pointerdown',e=>{
   if(!Number.isFinite(factor)||factor<=0||factor>100||factor<0.01){
    $('status').textContent='Calibration scale is outside the supported range. Check the entered length and endpoint selections.';
   }else{
+   finishPropertyHistory();beginRectangleHistory();
    previousBackgroundResize={kind:im.kind,geometry:oldGeometry};
    const cx=Number(im.x)+Number(im.w)/2,cy=Number(im.y)+Number(im.h)/2;
    im.w=Number(im.w)*factor;im.h=Number(im.h)*factor;
@@ -3620,6 +3629,7 @@ $('svg').addEventListener('pointerdown',e=>{
    // with the known reference without applying a second conversion.
    im.calibrationReference={knownInches:cal.inches,unitsPerInch:planUnitsPerInch(),widthAtCalibration:im.w};
    delete im.calibrationVerification;
+   endRectangleHistory();
    $('status').textContent='Drawing resized uniformly to match '+conduitFeetInches(cal.inches)+'. Verify another printed dimension before relying on measurements.';
    $('calibrationResult').textContent='Calibrated: imported drawing resized by '+(factor*100).toFixed(1)+'% to match '+conduitFeetInches(cal.inches)+'. Undo Resize restores the previous size. Verify another dimension for accuracy.';
   }
@@ -8526,9 +8536,10 @@ function showCustomPaperDialog(){
    return;
   }
   dialog.close();
+  finishPropertyHistory();beginRectangleHistory();
   selectDrawingPaper(key);
   updateSheetProportions();
-  storeCurrentSheet();
+  endRectangleHistory();storeCurrentSheet();
  };
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  document.body.append(dialog);
@@ -9325,6 +9336,7 @@ $('svg').addEventListener('contextmenu',e=>{
 
 });
 function openDrawingEditMenu(x,y){
+ finishPropertyHistory();
  closeDrawingMenu();
  const entries=[['Undo','Ctrl+Z',()=>applyDrawingHistory(false),!hasDrawingHistory(false)],['Redo','Ctrl+Shift+Z',()=>applyDrawingHistory(true),!hasDrawingHistory(true)],['Cut','Ctrl+X',()=>{if(copyDrawingObject())deleteDrawingObject()},!selected],['Copy','Ctrl+C',()=>copyDrawingObject(),!selected&&!drawingSelectAllPending],['Paste','Ctrl+V',pasteFromDrawingContextMenu,false],['Duplicate','Ctrl+D',()=>{if(copyDrawingObject())pasteDrawingObject()},!selected],['Group','',()=>{const members=nodes.filter(n=>selectedNodeIds.has(n.id)&&!n.locked);if(members.length<2)return;const groups=new Set(members.map(n=>n.objectGroup).filter(Boolean));const g='group-'+next++;for(const n of nodes)if(!n.locked&&(selectedNodeIds.has(n.id)||groups.has(n.objectGroup))){n.objectGroup=g;selectedNodeIds.add(n.id);}render();},selectedNodeIds.size<2],['Ungroup','',()=>{const groups=new Set(nodes.filter(n=>selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)).map(n=>n.objectGroup).filter(Boolean));for(const n of nodes)if(groups.has(n.objectGroup))delete n.objectGroup;render();},!nodes.some(n=>n.objectGroup&&(selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)))],['Save as Custom Symbol','',()=>{},true],['Delete','Delete',()=>deleteDrawingObject(),!selected]];
  for(const [label,shortcut,action,disabled] of entries){const button=document.createElement('button');button.type='button';button.disabled=disabled;button.style.cssText='display:flex;justify-content:space-between;gap:18px;width:100%;text-align:left;padding:6px 8px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer';const name=document.createElement('span'),key=document.createElement('span');name.textContent=label;key.textContent=shortcut;key.style.opacity='.65';button.append(name,key);button.onclick=()=>{closeDrawingMenu();if(label==='Undo'||label==='Redo'){finishPropertyHistory();action();return;}beginRectangleHistory();try{action();}finally{setTimeout(endRectangleHistory,0);}};drawingMenu.appendChild(button);}
