@@ -1555,6 +1555,24 @@ activateDrawingView(drawingView,true);refreshSheetPicker();render();$('status').
 // drawing viewport. This does not replace the active SVG or its editing handlers.
 // Keep inactive pages as SVG snapshots; only the selected page owns editor events.
 const sheetPageSnapshots=new Map();
+function namespaceDrawingClone(clone,prefix){
+ const ids=new Map();
+ for(const element of clone.querySelectorAll('[id]')){
+  const old=element.id;
+  element.id=prefix+old;
+  ids.set(old,element.id);
+ }
+ for(const element of clone.querySelectorAll('*')){
+  for(const attr of [...element.attributes]){
+   let value=attr.value.replace(/url\(#([^)]*)\)/g,(match,id)=>ids.has(id)?'url(#'+ids.get(id)+')':match);
+   if(value.startsWith('#')&&ids.has(value.slice(1)))value='#'+ids.get(value.slice(1));
+   if(value!==attr.value){
+    if(attr.namespaceURI)element.setAttributeNS(attr.namespaceURI,attr.name,value);
+    else element.setAttribute(attr.name,value);
+   }
+  }
+ }
+}
 function captureCurrentSheetPage(){
  const svg=$('svg');if(!svg||!projectSheets.length)return;
  // Flush the live sheet's drawing state before capturing its preview.
@@ -1572,19 +1590,7 @@ function captureCurrentSheetPage(){
  clone.querySelectorAll('[contenteditable],[tabindex]').forEach(n=>{n.removeAttribute('contenteditable');n.removeAttribute('tabindex');});
 // Namespace copied SVG definition IDs so clipping, gradients, and patterns
 // continue to resolve on inactive sheets without colliding with the editor.
-const prefix='sheet-preview-'+currentSheetId+'-';
-const idMap=new Map();
-clone.querySelectorAll('[id]').forEach(n=>{const oldId=n.id,newId=prefix+oldId;idMap.set(oldId,newId);n.id=newId;});
-clone.querySelectorAll('*').forEach(n=>{
- for(const attr of [...n.attributes]){
-  let value=attr.value;
-  for(const [from,to] of idMap){
-   value=value.split('url(#'+from+')').join('url(#'+to+')');
-   if(value==='#'+from)value='#'+to;
-  }
-  if(value!==attr.value)n.setAttribute(attr.name,value);
- }
-});
+namespaceDrawingClone(clone,'sheet-preview-'+currentSheetId+'-');
  clone.style.pointerEvents='none';
  clone.setAttribute('aria-hidden','true');
  sheetPageSnapshots.set(currentSheetId,clone.outerHTML);
@@ -2185,16 +2191,49 @@ const precisionStyle=document.createElement('style');
 precisionStyle.textContent=`
 #svg.precision-pick{cursor:crosshair!important}
 #precisionLens{position:fixed;z-index:99999;pointer-events:none;width:142px;height:142px;border:2px solid #2563eb;border-radius:8px;background:#fff;box-shadow:0 5px 20px #0004;display:none;overflow:hidden}
-#precisionLens canvas{width:142px;height:142px}
+#precisionLens>svg{display:block;width:142px;height:142px}
+#precisionLens::before,#precisionLens::after{content:"";position:absolute;z-index:1;background:#2563eb;pointer-events:none}
+#precisionLens::before{left:50%;top:0;width:1px;height:100%}
+#precisionLens::after{top:50%;left:0;width:100%;height:1px}
 #precisionHint{position:fixed;z-index:99999;pointer-events:none;background:#0f172a;color:white;padding:4px 7px;border-radius:5px;font:12px Arial;display:none}
 `;
 document.head.appendChild(precisionStyle);
 const measureButton=$('precisionMeasureButton');
 measureButton.title='Measure between two precise points on a calibrated plan (feet and inches)';
-const lens=document.createElement('div');lens.id='precisionLens';lens.innerHTML='<canvas width="142" height="142"></canvas>';
+const lens=document.createElement('div');lens.id='precisionLens';lens.setAttribute('aria-hidden','true');lens.inert=true;
 document.body.appendChild(lens);
 const hint=document.createElement('div');hint.id='precisionHint';document.body.appendChild(hint);
 const svgPrecision=$('svg');
+let precisionDrawing=null,precisionDrawingDirty=true;
+let precisionRefreshFrame=0;
+new MutationObserver(()=>{
+ precisionDrawingDirty=true;
+ if(lens.style.display!=='block'||precisionRefreshFrame)return;
+ precisionRefreshFrame=requestAnimationFrame(()=>{
+  precisionRefreshFrame=0;
+  const matrix=svgPrecision.getScreenCTM();
+  if(lens.style.display==='block'&&precisionActive()&&precisionPoint&&matrix)updatePrecisionLens(precisionPoint,matrix);
+ });
+}).observe(svgPrecision,{attributes:true,childList:true,subtree:true});
+function updatePrecisionLens(pt,matrix){
+ const scaleX=Math.hypot(matrix.a,matrix.b),scaleY=Math.hypot(matrix.c,matrix.d);
+ if(!scaleX||!scaleY)return;
+ if(!precisionDrawing||precisionDrawingDirty){
+  precisionDrawing=svgPrecision.cloneNode(true);
+  precisionDrawing.removeAttribute('id');
+  precisionDrawing.removeAttribute('style');
+  precisionDrawing.setAttribute('class','precision-lens-drawing');
+  precisionDrawing.setAttribute('width','142');
+  precisionDrawing.setAttribute('height','142');
+  precisionDrawing.setAttribute('preserveAspectRatio','none');
+  precisionDrawing.querySelectorAll('[data-editor-overlay],#drawingGuides,#positionSpacingOverlay,#alignmentGuides,[data-pdf-selection]').forEach(element=>element.remove());
+  namespaceDrawingClone(precisionDrawing,'precision-lens-');
+  lens.replaceChildren(precisionDrawing);
+  precisionDrawingDirty=false;
+ }
+ const width=35.5/scaleX,height=35.5/scaleY;
+ precisionDrawing.setAttribute('viewBox',`${pt.x-width/2} ${pt.y-height/2} ${width} ${height}`);
+}
 function precisionActive(){return mode==='calibrate-background'||mode==='verify-background'||mode==='precision-measure'||mode==='precision-area'}
 function showPrecision(e){
  if(!precisionActive())return;
@@ -2206,34 +2245,17 @@ function showPrecision(e){
   return;
  }
  svgPrecision.classList.add('precision-pick');
- const rect=svgPrecision.getBoundingClientRect();
+ const matrix=svgPrecision.getScreenCTM();
+ if(!matrix)return;
  const x=e.clientX,y=e.clientY;
  lens.style.left=Math.min(innerWidth-150,x+22)+'px';lens.style.top=Math.min(innerHeight-150,y+22)+'px';
  hint.style.left=Math.min(innerWidth-205,x+22)+'px';hint.style.top=Math.max(0,Math.min(innerHeight-180,y-24))+'px';
  lens.style.display='block';hint.style.display='block';
  hint.textContent='X '+pt.x.toFixed(1)+' · Y '+pt.y.toFixed(1)+' | arrows: fine adjust';
- // The lens magnifies the rendered SVG. A serialized SVG may contain external
- // resources, so use a local image only when serialization succeeds.
- const c=lens.querySelector('canvas'),ctx=c.getContext('2d');
- ctx.clearRect(0,0,142,142);ctx.fillStyle='#fff';ctx.fillRect(0,0,142,142);
- const scale=4;
- // Draw nearby SVG paths and raster background via a screen capture-free
- // SVG clone rendered to a local object URL.
- try{
-  const clone=svgPrecision.cloneNode(true);
-  clone.removeAttribute('id');clone.setAttribute('width',rect.width);clone.setAttribute('height',rect.height);
-  const xml=new XMLSerializer().serializeToString(clone);
-  const url=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml'}));
-  const img=new Image();img.onload=()=>{
-   if(!precisionActive()){URL.revokeObjectURL(url);return}
-   ctx.drawImage(img,(x-rect.left)-17.75,(y-rect.top)-17.75,35.5,35.5,0,0,142,142);
-   ctx.strokeStyle='#2563eb';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(71,0);ctx.lineTo(71,142);ctx.moveTo(0,71);ctx.lineTo(142,71);ctx.stroke();
-   URL.revokeObjectURL(url);
-  };img.onerror=()=>URL.revokeObjectURL(url);img.src=url;
- }catch(_){}
+ updatePrecisionLens(pt,matrix);
 }
 svgPrecision.addEventListener('pointermove',showPrecision,true);
-svgPrecision.addEventListener('pointerleave',()=>{lens.style.display='none';hint.style.display='none'},true);
+svgPrecision.addEventListener('pointerleave',()=>{lens.style.display='none';hint.style.display='none';lens.replaceChildren();precisionDrawing=null;},true);
 // Plan View measurement modes share the same precision crosshair and calibrated scale.
 const measurementMenu=document.createElement('span');
 measurementMenu.style.cssText='display:inline-flex;gap:4px;align-items:center;margin-left:5px';
