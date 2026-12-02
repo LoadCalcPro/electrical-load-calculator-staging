@@ -8255,7 +8255,7 @@ const scanEraserSamples=new WeakMap();
 function prepareScanEraserSample(image){
  const cached=scanEraserSamples.get(image);
  if(cached?.src===image.src)return cached;
- const sample={src:image.src,pixels:null,error:false};
+ const sample={src:image.src,pixels:null,source:null,error:false};
  scanEraserSamples.set(image,sample);
  const source=new Image();source.src=image.src;
  source.decode().then(()=>{
@@ -8266,6 +8266,7 @@ function prepareScanEraserSample(image){
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
   ctx.drawImage(source,0,0,canvas.width,canvas.height);
   sample.pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+  sample.source=source;
   canvas.width=canvas.height=1;
  }).catch(()=>{sample.error=true;});
  return sample;
@@ -8291,7 +8292,26 @@ function sampleScanEraserColor(image,point,size,pixels){
  samples.sort((a,b)=>a.luminance-b.luminance);
  return '#'+samples[Math.floor((samples.length-1)*.65)].rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
 }
+function pickScanEraserColor(image,point,source){
+ const width=source.naturalWidth,height=source.naturalHeight;
+ const fit=Math.min(image.w/width,image.h/height);
+ const x=Math.floor((point[0]*image.w-(image.w-width*fit)/2)/fit);
+ const y=Math.floor((point[1]*image.h-(image.h-height*fit)/2)/fit);
+ if(x<0||y<0||x>=width||y>=height)return null;
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=1;
+ const context=canvas.getContext('2d',{willReadFrequently:true});
+ context.drawImage(source,x,y,1,1,0,0,1,1);
+ const rgba=context.getImageData(0,0,1,1).data;
+ if(rgba[3]<224)return null;
+ return '#'+Array.from(rgba.slice(0,3),value=>value.toString(16).padStart(2,'0')).join('');
+}
 let scanEraserTool=null,scanEraserStroke=null,scanEraserClick=false;
+function syncScanEraserPicker(tool){
+ tool.picker.setAttribute('aria-pressed',String(tool.picking));
+ tool.swatch.hidden=!tool.color;
+ tool.swatch.style.backgroundColor=tool.color||'';
+ tool.swatch.title=tool.color||'';
+}
 let scanEraserCursor=null;
 function showScanEraserCursor(event){
  const tool=scanEraserTool;
@@ -8305,7 +8325,7 @@ function showScanEraserCursor(event){
   scanEraserCursor.setAttribute('aria-hidden','true');
   document.body.appendChild(scanEraserCursor);
  }
- const size=Number(tool.size.value);
+ const size=tool.picking?6:Number(tool.size.value);
  Object.assign(scanEraserCursor.style,{left:event.clientX+'px',top:event.clientY+'px',width:size+'px',height:size+'px'});
  scanEraserCursor.hidden=false;
 }
@@ -8313,7 +8333,7 @@ function stopScanEraser(){
  const tool=scanEraserTool;
  scanEraserTool=null;
  if(scanEraserCursor)scanEraserCursor.hidden=true;
- if(tool){tool.button.setAttribute('aria-pressed','false');tool.sizeField.hidden=true;}
+ if(tool){tool.button.setAttribute('aria-pressed','false');tool.options.hidden=true;}
  $('svg')?.classList.remove('scan-eraser-active');
 }
 window.addEventListener('pointerdown',event=>{
@@ -8344,7 +8364,16 @@ window.addEventListener('pointerdown',event=>{
   $('status').textContent=sample.error?'Could not sample this scan’s background color.':'Preparing the scan colors. Try again in a moment.';
   return;
  }
- const color=sampleScanEraserColor(image,first,size,sample.pixels);
+ if(tool.picking){
+  const color=pickScanEraserColor(image,first,sample.source);
+  if(!color){$('status').textContent='Pick a solid color inside the scan.';return;}
+  tool.color=color;
+  tool.picking=false;
+  syncScanEraserPicker(tool);
+  $('status').textContent='Color picked. Drag over a smudge to brush with it.';
+  return;
+ }
+ const color=tool.color||sampleScanEraserColor(image,first,size,sample.pixels);
  if(!color)return;
  const stroke={points:[first],size,color};
  finishPropertyHistory();beginRectangleHistory();
@@ -8398,22 +8427,32 @@ function mountScanCleanup(panel,image){
  const spotSection=document.createElement('section');
  spotSection.className='scan-spot-eraser';
  spotSection.setAttribute('aria-label','Spot Eraser');
- spotSection.innerHTML='<button type="button" data-spot-eraser aria-pressed="false">Spot Eraser</button><label class="field" data-eraser-size hidden>Brush size<input type="range" min="4" max="60" value="14" step="1"></label>';
+ spotSection.innerHTML='<button type="button" data-spot-eraser aria-pressed="false">Spot Eraser</button><div data-eraser-options hidden><label class="field">Brush size<input type="range" min="4" max="60" value="14" step="1"></label><div class="scan-eraser-color-row"><button type="button" data-eraser-picker aria-pressed="false">Pick Color</button><span class="scan-eraser-swatch" aria-label="Picked color" hidden></span></div></div>';
  const slider=cleanup.querySelector('input[type=range]'),original=cleanup.querySelector('input[type=checkbox]'),amount=cleanup.querySelector('output'),reset=cleanup.querySelector('[data-reset-cleanup]');
- const eraser=spotSection.querySelector('[data-spot-eraser]'),sizeField=spotSection.querySelector('[data-eraser-size]'),size=sizeField.querySelector('input');
- const keepEraser=scanEraserTool?.image===image;
- if(keepEraser){
+ const eraser=spotSection.querySelector('[data-spot-eraser]'),options=spotSection.querySelector('[data-eraser-options]'),size=options.querySelector('input');
+ const picker=options.querySelector('[data-eraser-picker]'),swatch=options.querySelector('.scan-eraser-swatch');
+ const controls={image,button:eraser,options,size,picker,swatch};
+ if(scanEraserTool?.image===image){
   size.value=scanEraserTool.size.value;
-  scanEraserTool={image,button:eraser,sizeField,size};
-  sizeField.hidden=false;
+  Object.assign(scanEraserTool,controls);
+  options.hidden=false;
   eraser.setAttribute('aria-pressed','true');
+  syncScanEraserPicker(scanEraserTool);
  }else if(scanEraserTool)stopScanEraser();
+ picker.addEventListener('click',()=>{
+  const tool=scanEraserTool;
+  if(tool?.picker!==picker)return;
+  tool.picking=!tool.picking;
+  syncScanEraserPicker(tool);
+  $('status').textContent=tool.picking?'Click a clean spot on the scan to pick its color.':'Color picking canceled.';
+ });
  eraser.addEventListener('click',()=>{
   if(scanEraserTool?.button===eraser){stopScanEraser();return;}
   original.checked=false;update();
   prepareScanEraserSample(image);
-  scanEraserTool={image,button:eraser,sizeField,size};
-  sizeField.hidden=false;eraser.setAttribute('aria-pressed','true');
+  scanEraserTool={...controls,picking:false,color:''};
+  syncScanEraserPicker(scanEraserTool);
+  options.hidden=false;eraser.setAttribute('aria-pressed','true');
   $('svg').classList.add('scan-eraser-active');
   $('status').textContent='Hold the left mouse button and drag over a smudge. Press Escape to finish.';
  });
@@ -10337,7 +10376,10 @@ if(document.readyState==='complete')setup();else window.addEventListener('load',
 .scan-eraser-cursor{position:fixed;z-index:100001;pointer-events:none;transform:translate(-50%,-50%);box-sizing:border-box;border:1px solid #167d8b;border-radius:50%;box-shadow:0 0 0 1px #fff}
 .scan-eraser-cursor[hidden]{display:none!important}
 #drawingInspector .scan-spot-eraser{display:grid;gap:var(--property-label-gap,6px);margin:8px 0;padding-top:8px;border-top:1px solid #d4dfed}
-#drawingInspector .scan-spot-eraser [data-eraser-size][hidden]{display:none!important}
+#drawingInspector .scan-spot-eraser :is([data-eraser-options],.scan-eraser-swatch)[hidden]{display:none!important}
+#drawingInspector .scan-eraser-color-row{display:flex;align-items:center;gap:8px}
+#drawingInspector .scan-eraser-swatch{width:24px;height:24px;border:1px solid #869db7;border-radius:4px}
+#drawingInspector [data-eraser-picker][aria-pressed="true"]{background:#d3e7ff;border-color:#1769c2}
 #drawingInspector .scan-spot-eraser [data-spot-eraser][aria-pressed="true"]{background:#d3e7ff;border-color:#1769c2}
 </style><style id="scanCleanupConfirmation">
 .scan-cleanup-confirm{width:min(400px,90vw);padding:16px;border:1px solid #a7bdd6;border-radius:10px;background:#f2f7ff;color:#111}
