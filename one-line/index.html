@@ -2288,13 +2288,24 @@ function footprintArea(points){
  }
  return Math.abs(twiceArea)/2;
 }
+function closedWallOutlineCandidate(route,points){
+ if(route.kind!=='polyline'||route.curved||points.length<3)return null;
+ const start=points[0],last=points.at(-1);
+ const candidates=[];
+ if(points.length>=5&&Math.hypot(start.x-last.x,start.y-last.y)<=6)candidates.push([...points.slice(0,-1),{...start}]);
+ candidates.push([...points,{...start}]);
+ return candidates.find(candidate=>{
+  const outline=closedAreaPoints({...route,points:candidate});
+  return outline&&footprintArea(outline)>0;
+ })||null;
+}
 function buildConnectedWalls(points,closed,units,wallUse,outlineId,allocateId,join){
  const count=closed?points.length:points.length-1;
  const walls=Array.from({length:count},(_,index)=>{
   const a=points[index],b=points[(index+1)%points.length];
   return {id:allocateId(),type:'planwall',name:'',wallUse,wallOutlineId:outlineId,
    x:(a.x+b.x)/2,y:(a.y+b.y)/2,wallLengthIn:Math.hypot(b.x-a.x,b.y-a.y)/units,
-   wallThicknessIn:6,wallAngle:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI};
+   wallThicknessIn:wallUse==='interior'?4:6,wallAngle:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI};
  });
  for(let i=0;i<(closed?count:count-1);i++)join(walls[i],walls[(i+1)%count],1,-1);
  return walls;
@@ -2310,10 +2321,18 @@ function mountWallConversion(host,route,outline){
   (invalidLoop||(route.kind==='measured-area'&&!outline))?'Use a closed outline with at least three corners and no crossing sides.':
   $('planScaleSelect').value==='nts'?'Choose a Drawing Scale under View.':
   alreadyConverted()?'Walls already exist for this outline.':'';
+ const closure=!outline&&valid&&!alreadyConverted()?closedWallOutlineCandidate(route,points):null;
  const section=document.createElement('section');
  section.className='plan-area-calibration';
- section.innerHTML='<h4>Convert to Walls</h4><button type="button" data-wall-conversion="exterior">Use as Exterior Walls</button><button type="button" data-wall-conversion="interior">Use as Interior Walls</button><div role="status"></div>';
+ section.innerHTML='<h4>Convert to Walls</h4>'+(closure?'<button type="button" data-close-wall-outline>Close Outline</button>':'')+'<button type="button" data-wall-conversion="exterior">Use as Exterior Walls</button><button type="button" data-wall-conversion="interior">Use as Interior Walls</button><div role="status"></div>';
  section.querySelector('[role=status]').textContent=blocked||(!outline?'Close the outline to use it for exterior walls.':'');
+ const close=section.querySelector('[data-close-wall-outline]');
+ if(close)close.onclick=()=>{
+  finishPropertyHistory();beginRectangleHistory();
+  route.points=closure;
+  endRectangleHistory();render();
+  $('status').textContent='Outline closed. You can now use it for exterior walls.';
+ };
  for(const button of section.querySelectorAll('[data-wall-conversion]')){
   const use=button.dataset.wallConversion;
   button.disabled=!!blocked||(use==='exterior'&&!outline);
@@ -2322,6 +2341,7 @@ function mountWallConversion(host,route,outline){
    finishPropertyHistory();beginRectangleHistory();
    const walls=buildConnectedWalls(points,!!outline,planUnitsPerInch(),use,route.id,()=>next++,registerPlanWallJoint);
    nodes.push(...walls);
+   if(route.kind==='polyline')selected=null;
    endRectangleHistory();render();
    $('status').textContent=walls.length+' '+use+' wall'+(walls.length===1?'':'s')+' created.';
   });
@@ -4549,7 +4569,7 @@ function syncShapeConnections(){
   line.x1=start.x;line.y1=start.y;line.x2=end.x;line.y2=end.y;
  }
 }
-function renderPolyRoutes(){syncShapeConnections();return polyRoutes.map(route=>{if(route.kind==='recognized-wall'){if(drawingView!=='plan'||route.layerHidden||!route.points?.[1])return '';const [a,b]=route.points;return '<line data-recognized-wall="'+route.id+'" x1="'+Number(a.x)+'" y1="'+Number(a.y)+'" x2="'+Number(b.x)+'" y2="'+Number(b.y)+'" stroke="#0d9488" stroke-width="2" stroke-opacity=".8" vector-effect="non-scaling-stroke" pointer-events="none"/>';}if(route.kind==='measured-area'){
+function renderPolyRoutes(){syncShapeConnections();const convertedOutlines=new Set(nodes.map(node=>node.wallOutlineId??node.exteriorOutlineId).filter(id=>id!=null));return polyRoutes.map(route=>{if(route.kind==='polyline'&&convertedOutlines.has(route.id))return '';if(route.kind==='recognized-wall'){if(drawingView!=='plan'||route.layerHidden||!route.points?.[1])return '';const [a,b]=route.points;return '<line data-recognized-wall="'+route.id+'" x1="'+Number(a.x)+'" y1="'+Number(a.y)+'" x2="'+Number(b.x)+'" y2="'+Number(b.y)+'" stroke="#0d9488" stroke-width="2" stroke-opacity=".8" vector-effect="non-scaling-stroke" pointer-events="none"/>';}if(route.kind==='measured-area'){
  const pts=route.points||[];if(pts.length<3)return '';
  const coordinates=pts.map(p=>p.x+','+p.y).join(' ');
  const center=pts.reduce((a,p)=>({x:a.x+p.x/pts.length,y:a.y+p.y/pts.length}),{x:0,y:0});
