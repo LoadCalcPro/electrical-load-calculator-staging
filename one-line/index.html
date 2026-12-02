@@ -8316,6 +8316,8 @@ for(const type of ['pointerup','pointercancel'])window.addEventListener(type,eve
  if(type==='pointerup'&&personalImages.includes(active.image)){
   active.image.scanEraseStrokes??=[];
   active.image.scanEraseStrokes.push(active.stroke);
+  const reset=$('properties').querySelector('[data-reset-cleanup]');
+  if(reset)reset.disabled=false;
  }
  endRectangleHistory();
  renderCanvasOnly();
@@ -8325,16 +8327,19 @@ window.addEventListener('click',event=>{
  scanEraserClick=false;event.preventDefault();event.stopImmediatePropagation();
 },true);
 window.addEventListener('keydown',event=>{if(event.key==='Escape'&&scanEraserTool)stopScanEraser();},true);
+function hasScanCleanup(image){
+ return Number(image.scanCleanup)>0||!!image.scanEraseStrokes?.length;
+}
 function mountScanCleanup(panel,image){
  const cleanup=document.createElement('details');
  cleanup.className='equipment-category scan-cleanup';
  cleanup.open=true;
- cleanup.innerHTML='<summary>Scan Cleanup</summary><label class="field">Smudge Reduction <output></output><input type="range" min="0" max="100" step="1" aria-label="Smudge Reduction"></label><label class="field"><input type="checkbox" data-image-property-checkbox> Show Original</label>';
+ cleanup.innerHTML='<summary>Scan Cleanup</summary><label class="field">Smudge Reduction <output></output><input type="range" min="0" max="100" step="1" aria-label="Smudge Reduction"></label><label class="field"><input type="checkbox" data-image-property-checkbox> Show Original</label><button type="button" data-reset-cleanup>Reset Cleanup</button>';
  const spotSection=document.createElement('section');
  spotSection.className='scan-spot-eraser';
  spotSection.setAttribute('aria-label','Spot Eraser');
  spotSection.innerHTML='<button type="button" data-spot-eraser aria-pressed="false">Spot Eraser</button><label class="field" data-eraser-size hidden>Brush size<input type="range" min="4" max="60" value="14" step="1"></label>';
- const slider=cleanup.querySelector('input[type=range]'),original=cleanup.querySelector('input[type=checkbox]'),amount=cleanup.querySelector('output');
+ const slider=cleanup.querySelector('input[type=range]'),original=cleanup.querySelector('input[type=checkbox]'),amount=cleanup.querySelector('output'),reset=cleanup.querySelector('[data-reset-cleanup]');
  const eraser=spotSection.querySelector('[data-spot-eraser]'),sizeField=spotSection.querySelector('[data-eraser-size]'),size=sizeField.querySelector('input');
  const keepEraser=scanEraserTool?.image===image;
  if(keepEraser){
@@ -8355,6 +8360,7 @@ function mountScanCleanup(panel,image){
  const update=()=>{
   const strength=Number(slider.value);
   amount.value=strength+'%';
+  reset.disabled=!hasScanCleanup(image);
   const group=[...$('personalImages').querySelectorAll('[data-personal-image]')].find(el=>el.dataset.personalImage===image.kind);
   if(group){
    setScanCleanupAppearance(group,original.checked?0:strength);
@@ -8374,6 +8380,29 @@ function mountScanCleanup(panel,image){
   window.drawingHistoryCommand(key==='y'||event.shiftKey);
  });
  original.addEventListener('change',()=>{if(original.checked)stopScanEraser();update();});
+ reset.addEventListener('click',()=>{
+  if(!hasScanCleanup(image)||!personalImages.includes(image))return;
+  const dialog=document.createElement('dialog');
+  dialog.className='scan-cleanup-confirm';
+  dialog.setAttribute('aria-labelledby','scan-cleanup-reset-heading');
+  dialog.setAttribute('aria-describedby','scan-cleanup-reset-description');
+  dialog.innerHTML='<form method="dialog"><h3 id="scan-cleanup-reset-heading">Reset cleanup for this image?</h3><p id="scan-cleanup-reset-description">This will set Smudge Reduction to 0 and remove all Spot Eraser strokes for this image.</p><div><button value="cancel" autofocus>Cancel</button><button value="reset">Reset Cleanup</button></div></form>';
+  dialog.addEventListener('close',()=>{
+   const confirmed=dialog.returnValue==='reset';
+   dialog.remove();
+   if(!confirmed||!personalImages.includes(image)||!hasScanCleanup(image))return;
+   finishPropertyHistory();beginRectangleHistory();
+   image.scanCleanup=0;
+   delete image.scanEraseStrokes;
+   endRectangleHistory();
+   stopScanEraser();
+   slider.value='0';original.checked=false;
+   renderCanvasOnly();update();
+   $('status').textContent='Scan cleanup reset. Press Ctrl+Z to restore it.';
+  },{once:true});
+  document.body.appendChild(dialog);
+  dialog.showModal();
+ });
  // Keep the dedicated scan controls together when Properties groups top-level fields.
  const tools=document.createElement('div');
  tools.className='scan-image-tools';
@@ -10249,4 +10278,9 @@ if(document.readyState==='complete')setup();else window.addEventListener('load',
 #drawingInspector .scan-spot-eraser{display:grid;gap:var(--property-label-gap,6px);margin:8px 0;padding-top:8px;border-top:1px solid #d4dfed}
 #drawingInspector .scan-spot-eraser [data-eraser-size][hidden]{display:none!important}
 #drawingInspector .scan-spot-eraser [data-spot-eraser][aria-pressed="true"]{background:#d3e7ff;border-color:#1769c2}
+</style><style id="scanCleanupConfirmation">
+.scan-cleanup-confirm{width:min(400px,90vw);padding:16px;border:1px solid #a7bdd6;border-radius:10px;background:#f2f7ff;color:#111}
+.scan-cleanup-confirm h3{margin:0 0 8px}
+.scan-cleanup-confirm p{margin:0 0 14px}
+.scan-cleanup-confirm form>div{display:flex;justify-content:flex-end;gap:8px}
 </style></body></html>
