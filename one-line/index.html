@@ -8088,9 +8088,18 @@ function renderDrawingLayersPanel(){
  const escName=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b>Backgrounds and Layers</b><button type="button" data-close-layers>Close</button></div>'+groups.map(([title,items],gi)=>{
   const allLocked=items.length>0&&items.every(item=>item.locked),allHidden=items.length>0&&items.every(item=>item.layerHidden);
-  return '<details data-group-title="'+escName(title)+'" '+(openGroups.has(title)||(!openGroups.size&&gi===0)?'open':'')+'><summary>'+title+' ('+items.length+')</summary><div style="display:flex;gap:5px;padding:5px 0"><button type="button" data-group="'+gi+'" data-action="visible">'+(allHidden?'Show all':'Hide all')+'</button><button type="button" data-group="'+gi+'" data-action="lock">'+(allLocked?'Unlock all':'Lock all')+'</button></div>'+items.map((item,i)=>{const name=item.name||item.label||item.equipmentSubtype||item.type||item.kind||title;return '<div style="display:flex;align-items:center;gap:5px;padding:5px 0;border-bottom:1px solid #eee"><span style="flex:1;overflow:hidden;text-overflow:ellipsis">'+escName(name)+'</span><button type="button" data-layer-group="'+gi+'" data-layer-index="'+i+'" data-layer-action="visible">'+(item.layerHidden?'Show':'Hide')+'</button><button type="button" data-layer-group="'+gi+'" data-layer-index="'+i+'" data-layer-action="lock">'+(item.locked?'Unlock':'Lock')+'</button></div>';}).join('')+'</details>';
+  return '<details data-group-title="'+escName(title)+'" '+(openGroups.has(title)||(!openGroups.size&&gi===0)?'open':'')+'><summary>'+title+' ('+items.length+')</summary><div style="display:flex;gap:5px;padding:5px 0"><button type="button" data-group="'+gi+'" data-action="visible">'+(allHidden?'Show all':'Hide all')+'</button><button type="button" data-group="'+gi+'" data-action="lock">'+(allLocked?'Unlock all':'Lock all')+'</button></div>'+items.map((item,i)=>{const name=item.name||item.label||item.equipmentSubtype||item.type||item.kind||title;return '<div style="display:flex;align-items:center;gap:5px;padding:5px 0;border-bottom:1px solid #eee"><span style="flex:1;overflow:hidden;text-overflow:ellipsis">'+escName(name)+'</span>'+(title==='Imported Backgrounds'&&!item.layerHidden?'<button type="button" data-edit-background="'+i+'">Select</button>':'')+'<button type="button" data-layer-group="'+gi+'" data-layer-index="'+i+'" data-layer-action="visible">'+(item.layerHidden?'Show':'Hide')+'</button><button type="button" data-layer-group="'+gi+'" data-layer-index="'+i+'" data-layer-action="lock">'+(item.locked?'Unlock':'Lock')+'</button></div>';}).join('')+'</details>';
  }).join('');
  panel.querySelector('[data-close-layers]').onclick=()=>panel.hidden=true;
+ panel.querySelectorAll('[data-edit-background]').forEach(button=>button.onclick=()=>{
+  const image=personalImages[Number(button.dataset.editBackground)];
+  if(!image||image.layerHidden)return;
+  panel.hidden=true;
+  stopScanEraser();
+  mode='select';selected={kind:'personalImage',id:image.kind};
+  selectedLineIds.clear();selectedNodeIds.clear();
+  render();revealScanCleanupProperties();
+ });
  function update(items,action,flag){items.forEach(item=>{if(action==='lock')item.locked=flag;else item.layerHidden=flag;});if(selected&&items.some(item=>item.id===selected.id||item.kind===selected.id)&&(flag))selected=null;render();renderDrawingLayersPanel();}
  panel.querySelectorAll('[data-action]').forEach(btn=>btn.onclick=()=>{const items=groups[Number(btn.dataset.group)][1];const action=btn.dataset.action;update(items,action,!items.every(item=>action==='lock'?item.locked:item.layerHidden));});
  panel.querySelectorAll('[data-layer-action]').forEach(btn=>btn.onclick=()=>{const item=groups[Number(btn.dataset.layerGroup)][1][Number(btn.dataset.layerIndex)];if(!item)return;update([item],btn.dataset.layerAction,btn.dataset.layerAction==='lock'?!item.locked:!item.layerHidden);});
@@ -8386,7 +8395,15 @@ window.addEventListener('click',event=>{
  if(!scanEraserClick||!$('svg').contains(event.target))return;
  scanEraserClick=false;event.preventDefault();event.stopImmediatePropagation();
 },true);
-window.addEventListener('keydown',event=>{if(event.key==='Escape'&&scanEraserTool)stopScanEraser();},true);
+window.addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||!scanEraserTool||event.target.closest?.('dialog[open]'))return;
+ event.preventDefault();event.stopImmediatePropagation();
+ const image=scanEraserTool.image;
+ stopScanEraser();
+ if(selected?.kind==='personalImage'&&selected.id===image.kind){
+  $('status').textContent=image.locked?'Spot Eraser off. Uncheck Lock background in Properties to move the scan.':'Spot Eraser off. Drag the selected scan to move it.';
+ }
+},true);
 function hasScanCleanup(image){
  return Number(image.scanCleanup)>0||!!image.scanEraseStrokes?.length;
 }
