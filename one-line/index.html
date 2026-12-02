@@ -1536,7 +1536,7 @@ function captureCurrentSheetPage(){
  const clone=svg.cloneNode(true);
  clone.querySelectorAll('[data-pdf-region]').forEach(n=>n.remove());
  // Snapshots must never retain revocable cache URLs.
- for(const group of clone.querySelectorAll('[data-personal-image]')){const im=personalImages.find(x=>x.kind===group.dataset.personalImage);if(im){setScanCleanupAppearance(group,im.scanCleanup);setScanEraserAppearance(group,!!im.scanEraseStrokes?.length);}if(im?.pdfSource&&!im.pdfCleanupLayers)group.querySelector('image')?.setAttribute('href',im.src);}
+ for(const group of clone.querySelectorAll('[data-personal-image]')){const im=personalImages.find(x=>x.kind===group.dataset.personalImage);if(im){setScanCleanupAppearance(group,im.scanCleanup);setScanEraserAppearance(group,!!im.scanEraseStrokes?.length);}if(im?.pdfCleanupLayers)syncSeparatedPdfAppearance(group,im,false);else if(im?.pdfSource)group.querySelector('image')?.setAttribute('href',im.src);}
  clone.removeAttribute('id');
  // Editor-only selection controls must never appear on printed-looking
  // inactive sheet previews.
@@ -8538,6 +8538,21 @@ async function renderPdfMarkupLayer(bytes,pageNumber,transparent){
   return canvas.toDataURL('image/png');
  }finally{canvas.width=canvas.height=1;await doc.destroy();}
 }
+function syncSeparatedPdfAppearance(group,image,showOriginal){
+ const layers=image.pdfCleanupLayers;
+ if(!group||!layers)return;
+ // A high-zoom region from the combined PDF must never paint over scan cleanup.
+ group.querySelectorAll('[data-pdf-region]').forEach(region=>region.remove());
+ const scan=group.querySelector('[data-scan-eraser-raster] > image');
+ if(scan&&scan.getAttribute('href')!==layers.scan)scan.setAttribute('href',layers.scan);
+ setScanCleanupAppearance(group,showOriginal?0:image.scanCleanup);
+ setScanEraserAppearance(group,!showOriginal&&!!image.scanEraseStrokes?.length);
+ const overlay=group.querySelector('[data-pdf-markup-overlay]');
+ if(!overlay)return;
+ if(overlay.getAttribute('href')!==layers.markups)overlay.setAttribute('href',layers.markups);
+ if(image.showPdfMarkups===false)overlay.setAttribute('display','none');
+ else overlay.removeAttribute('display');
+}
 function mountPdfMarkupControl(cleanup,image){
  const control=document.createElement('div');
  control.className='pdf-markup-control';
@@ -8570,11 +8585,8 @@ function mountPdfMarkupControl(cleanup,image){
  checkbox.addEventListener('change',()=>{
   if(!image.pdfCleanupLayers)return;
   image.showPdfMarkups=checkbox.checked;
-  // Change only the markup overlay. The cleaned scan and its brush strokes stay mounted.
   const group=[...$('personalImages').querySelectorAll('[data-personal-image]')].find(item=>item.dataset.personalImage===image.kind);
-  const overlay=group?.querySelector('[data-pdf-markup-overlay]');
-  if(checkbox.checked)overlay?.removeAttribute('display');
-  else overlay?.setAttribute('display','none');
+  syncSeparatedPdfAppearance(group,image,cleanup.querySelector('[data-show-original-scan]').checked);
  });
  cleanup.querySelector('summary').after(control);
 }
@@ -8582,7 +8594,7 @@ function mountScanCleanup(panel,image){
  const cleanup=document.createElement('details');
  cleanup.className='equipment-category scan-cleanup';
  cleanup.open=true;
- cleanup.innerHTML='<summary>Scan Cleanup</summary><label class="field">Smudge Reduction <output></output><input type="range" min="0" max="100" step="1" aria-label="Smudge Reduction"></label><label class="field"><input type="checkbox" data-image-property-checkbox> Show Original</label><button type="button" data-reset-cleanup>Reset Cleanup</button>';
+ cleanup.innerHTML='<summary>Scan Cleanup</summary><label class="field">Smudge Reduction <output></output><input type="range" min="0" max="100" step="1" aria-label="Smudge Reduction"></label><label class="field"><input type="checkbox" data-image-property-checkbox data-show-original-scan> Show Original</label><button type="button" data-reset-cleanup>Reset Cleanup</button>';
  if(image.pdfSource&&image.pdfPage)mountPdfMarkupControl(cleanup,image);
  const spotSection=document.createElement('section');
  spotSection.className='scan-spot-eraser';
@@ -8930,7 +8942,8 @@ function prepareDrawingOutput(inlineStyles=false){
  const sheet=source.cloneNode(true);
  for(const group of sheet.querySelectorAll('[data-personal-image]')){
   const image=personalImages.find(im=>im.kind===group.dataset.personalImage);
-  if(image){setScanCleanupAppearance(group,image.scanCleanup);setScanEraserAppearance(group,!!image.scanEraseStrokes?.length);}
+  if(image?.pdfCleanupLayers)syncSeparatedPdfAppearance(group,image,false);
+  else if(image){setScanCleanupAppearance(group,image.scanCleanup);setScanEraserAppearance(group,!!image.scanEraseStrokes?.length);}
  }
  if(inlineStyles){
   const properties=['fill','fill-opacity','stroke','stroke-width','stroke-opacity','stroke-dasharray','stroke-dashoffset','stroke-linecap','stroke-linejoin','opacity','visibility','font-family','font-size','font-style','font-weight','text-anchor','dominant-baseline','paint-order','vector-effect','filter'];
@@ -9150,7 +9163,7 @@ function pdfRegionTarget(){
  }return null;
 }
 function applyPdfRegion(t,c){
- if(!t||!c||c.sheet!==t.sheet||c.source!==t.im.pdfSource||c.page!==t.im.pdfPage||c.kind!==t.im.kind||(c.pixels<t.pixels*.95&&c.requested!==t.pixels)||c.x>t.x||c.y>t.y||c.x+c.w<t.x+t.w-1e-8||c.y+c.h<t.y+t.h-1e-8)return false;
+ if(!t||!c||t.im.pdfCleanupLayers||!t.group.isConnected||c.sheet!==t.sheet||c.source!==t.im.pdfSource||c.page!==t.im.pdfPage||c.kind!==t.im.kind||(c.pixels<t.pixels*.95&&c.requested!==t.pixels)||c.x>t.x||c.y>t.y||c.x+c.w<t.x+t.w-1e-8||c.y+c.h<t.y+t.h-1e-8)return false;
  t.group.querySelector('[data-pdf-region]')?.remove();
  const el=document.createElementNS('http://www.w3.org/2000/svg','image');el.setAttribute('data-pdf-region','');el.setAttribute('href',c.url);el.setAttribute('x',t.im.x+c.x*t.im.w);el.setAttribute('y',t.im.y+c.y*t.im.h);el.setAttribute('width',c.w*t.im.w);el.setAttribute('height',c.h*t.im.h);el.setAttribute('preserveAspectRatio','none');el.setAttribute('pointer-events','none');t.image.after(el);return true;
 }
