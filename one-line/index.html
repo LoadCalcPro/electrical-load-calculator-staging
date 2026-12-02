@@ -6210,7 +6210,7 @@ function normalizeDrawingSelectionHandles(){
 }
 function roomWallHitMarkup(n){const px=planUnitsPerInch(),w=Math.max(1,Number(n.roomLengthIn??240))*px/2,h=Math.max(1,Number(n.roomWidthIn??144))*px/2,t=Math.max(0,Number(n.wallInches??6))*px;const x=w+t/2,y=h+t/2;return '<rect x="'+(-x)+'" y="'+(-y)+'" width="'+(2*x)+'" height="'+(2*y)+'" fill="none" stroke="transparent" stroke-width="'+Math.max(6,t+4)+'" pointer-events="stroke"/>';}
 function render(skipProperties=false){queuePdfDetailSchedule();const editingSolarField=document.activeElement;const editingSolarNode=selected?.kind==='node'?nodes.find(n=>n.id===selected.id):null;if(editingSolarNode&&(/solar|photovoltaic|\bpv\b|bidirectional/i.test(editingSolarNode.equipmentSubtype||'')||editingSolarNode.type==='solar')&&editingSolarField?.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=color]),textarea')&&editingSolarField.closest('#properties,#textInspector'))skipProperties=true;queueMicrotask(drawManualConnectPreview);syncOCRButtons();syncWallRecognitionControls();queueMicrotask(refreshPlanSymbolSelectionBounds);if(independentDrawingToolActive&&mode!==independentDrawingToolActive){enterIndependentDrawingTool(null);}for(const n of nodes){if(n.type==='plansymbol'&&Number(n.symbolAngle)){const k=n.equipmentSubtype||n.name;if(['Single-Pole Switch','Three-Way Switch','Four-Way Switch','Duplex Receptacle','GFCI Receptacle','Weatherproof Receptacle'].includes(k))n.drawingRotation=((Number(n.drawingRotation)||0)+Number(n.symbolAngle))%360;n.symbolAngle=0;}}syncPlanConduits();const scaleSelect=$('planScaleSelect');if(scaleSelect){scaleSelect.disabled=drawingView!=='plan';for(const option of scaleSelect.options)option.hidden=drawingView!=='plan'&&option.value!=='nts';if($('drawingScale'))$('drawingScale').value=drawingView==='plan'?scaleSelect.selectedOptions[0].textContent:'NTS';}removeInvalidPlanWallJoints();syncAssociativePlanDimensions();sizeDrawingSheetForScroll();syncShapeConnections();renderDrawingGuides();syncDrawingScrollbars();$('zoomPercent').textContent=Math.round(zoom*100)+'%';syncLadderLines();nodes.forEach(n=>{const sx=Number(n.scaleX)||1,sy=Number(n.scaleY)||1;if(!['gutter','planroom','planwall','plansymbol','plandoor','planwindow','planpanel','plantransformer','plangenerator','planclearance','disconnect','panel','switchboard','meter','metercombo','ats'].includes(n.type)&&Math.abs(sx-sy)>.0001){const uniform=Math.sqrt(sx*sy);n.scaleX=uniform;n.scaleY=uniform;}});const g='';// Zoom the complete SVG sheet uniformly through its layout dimensions, including grid and title block.
-$('sheetLayer').removeAttribute('transform');$('titleblock').removeAttribute('transform');$('personalImages').setAttribute('transform',g);$('personalImages').innerHTML=personalImages.map((im,index)=>`<g data-personal-image="${im.kind}" transform="rotate(${Number(im.rotation)||0} ${im.x+im.w/2} ${im.y+im.h/2})" opacity="${Math.max(.15,Math.min(1,Number(im.opacity??1)))}" style="pointer-events:auto">${scanCleanupMarkup(im.scanCleanup,index)}${scanEraserMask(im,index)}<g data-scan-cleanup-surface ${Number(im.scanCleanup)>0?'filter="url(#scan-cleanup-'+index+')"':''}><g data-scan-eraser-raster ${im.scanEraseStrokes?.some(stroke=>!stroke.color)?'mask="url(#scan-eraser-'+index+')"':''}><image href="${im.pdfCleanupLayers?.scan||im.src}" x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" preserveAspectRatio="xMidYMid meet" style="pointer-events:all"/></g>${scanEraserPaint(im,index)}</g>${im.pdfCleanupLayers&&im.showPdfMarkups!==false?`<image data-pdf-markup-overlay href="${im.pdfCleanupLayers.markups}" x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>`:''}<rect x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" fill="transparent" data-editor-overlay="" stroke="${selected?.kind==='personalImage'&&selected.id===im.kind?'#168c9a':'none'}" stroke-width="${2.5/zoom}" stroke-dasharray="${5/zoom} ${3/zoom}" style="cursor:${im.locked?'pointer':'move'};pointer-events:all"/>${!im.locked&&selected?.kind==='personalImage'&&selected.id===im.kind?`<rect data-image-resize="corner" x="${im.x+im.w-4/zoom}" y="${im.y+im.h-4/zoom}" width="${8/zoom}" height="${8/zoom}" fill="white" data-editor-overlay="" stroke="#168c9a" stroke-width="${2/zoom}" style="cursor:nwse-resize;pointer-events:all"/>`:``}</g>`).join('');$('wires').setAttribute('transform',g);$('drawnLines').setAttribute('transform',g);$('nodes').setAttribute('transform',g);$('wires').innerHTML=wires.map(w=>{const a=nodes.find(n=>n.id===w.from),b=wireDestination(w);if(!a||!b)return '';const route=feederPath(a,b,w);
+$('sheetLayer').removeAttribute('transform');$('titleblock').removeAttribute('transform');$('personalImages').setAttribute('transform',g);$('personalImages').innerHTML=personalImages.map((im,index)=>`<g data-personal-image="${im.kind}" transform="rotate(${Number(im.rotation)||0} ${im.x+im.w/2} ${im.y+im.h/2})" opacity="${Math.max(.15,Math.min(1,Number(im.opacity??1)))}" style="pointer-events:auto">${scanCleanupMarkup(im.scanCleanup,index)}${scanEraserMask(im,index)}<g data-scan-cleanup-surface ${Number(im.scanCleanup)>0?'filter="url(#scan-cleanup-'+index+')"':''}><g data-scan-eraser-raster ${im.scanEraseStrokes?.some(stroke=>!stroke.color)?'mask="url(#scan-eraser-'+index+')"':''}><image href="${im.pdfCleanupLayers?.scan||im.src}" x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" preserveAspectRatio="xMidYMid meet" style="pointer-events:all"/></g>${scanEraserPaint(im,index)}</g>${im.pdfCleanupLayers?`<image data-pdf-markup-overlay ${im.showPdfMarkups===false?'display="none"':''} href="${im.pdfCleanupLayers.markups}" x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>`:''}<rect x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" fill="transparent" data-editor-overlay="" stroke="${selected?.kind==='personalImage'&&selected.id===im.kind?'#168c9a':'none'}" stroke-width="${2.5/zoom}" stroke-dasharray="${5/zoom} ${3/zoom}" style="cursor:${im.locked?'pointer':'move'};pointer-events:all"/>${!im.locked&&selected?.kind==='personalImage'&&selected.id===im.kind?`<rect data-image-resize="corner" x="${im.x+im.w-4/zoom}" y="${im.y+im.h-4/zoom}" width="${8/zoom}" height="${8/zoom}" fill="white" data-editor-overlay="" stroke="#168c9a" stroke-width="${2/zoom}" style="cursor:nwse-resize;pointer-events:all"/>`:``}</g>`).join('');$('wires').setAttribute('transform',g);$('drawnLines').setAttribute('transform',g);$('nodes').setAttribute('transform',g);$('wires').innerHTML=wires.map(w=>{const a=nodes.find(n=>n.id===w.from),b=wireDestination(w);if(!a||!b)return '';const route=feederPath(a,b,w);
 const segments=[...route.d.matchAll(/([MLHV])\s*(-?[\d.]+)(?:[ ,]+(-?[\d.]+))?/g)];
 let px=0,py=0,anchor={x:route.lx,y:route.ly,length:0,vertical:false};
 for(const m of segments){const cmd=m[1],v=Number(m[2]),v2=Number(m[3]);let x=px,y=py;if(cmd==='M'||cmd==='L'){x=v;y=v2;}else if(cmd==='H')x=v;else if(cmd==='V')y=v;const len=Math.hypot(x-px,y-py);if(cmd!=='M'&&len>anchor.length){anchor={x:(px+x)/2,y:(py+y)/2,length:len,vertical:Math.abs(y-py)>Math.abs(x-px)};}px=x;py=y;}
@@ -8527,7 +8527,14 @@ async function renderPdfMarkupLayer(bytes,pageNumber,transparent){
   const viewport=page.getViewport({scale:Math.min(4000/Math.max(size.width,size.height),Math.sqrt(14000000/(size.width*size.height)))});
   canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
   const background=transparent?'rgba(0,0,0,0)':'#ffffff';
-  await page.render({canvasContext:canvas.getContext('2d'),viewport,background}).promise;
+  const context=canvas.getContext('2d',{alpha:true,willReadFrequently:transparent});
+  await page.render({canvasContext:context,viewport,background}).promise;
+  if(transparent){
+   const {data}=context.getImageData(0,0,canvas.width,canvas.height);
+   let clear=false;
+   for(let offset=3;offset<data.length;offset+=4){if(data[offset]===0){clear=true;break;}}
+   if(!clear)throw Error('This PDF’s markup layer has an opaque background and cannot be shown separately.');
+  }
   return canvas.toDataURL('image/png');
  }finally{canvas.width=canvas.height=1;await doc.destroy();}
 }
@@ -8539,6 +8546,7 @@ function mountPdfMarkupControl(cleanup,image){
  const sync=()=>{
   button.hidden=!!image.pdfCleanupLayers;
   label.hidden=!image.pdfCleanupLayers;
+  checkbox.disabled=!image.pdfCleanupLayers;
   checkbox.checked=image.showPdfMarkups!==false;
  };
  sync();
@@ -8553,14 +8561,20 @@ function mountPdfMarkupControl(cleanup,image){
    if(!control.isConnected||!personalImages.includes(image))return;
    finishPropertyHistory();beginRectangleHistory();
    image.pdfCleanupLayers={scan,markups};
+   image.showPdfMarkups=false;
    endRectangleHistory();
    sync();renderCanvasOnly();
-   status.textContent='Uncheck Show PDF Markups to clean the scan by itself.';
+   status.textContent='Scan only is visible. Check Show PDF Markups to bring back the linework and labels.';
   }catch(error){status.textContent=error.message;button.disabled=false;}
  });
  checkbox.addEventListener('change',()=>{
+  if(!image.pdfCleanupLayers)return;
   image.showPdfMarkups=checkbox.checked;
-  renderCanvasOnly();
+  // Change only the markup overlay. The cleaned scan and its brush strokes stay mounted.
+  const group=[...$('personalImages').querySelectorAll('[data-personal-image]')].find(item=>item.dataset.personalImage===image.kind);
+  const overlay=group?.querySelector('[data-pdf-markup-overlay]');
+  if(checkbox.checked)overlay?.removeAttribute('display');
+  else overlay?.setAttribute('display','none');
  });
  cleanup.querySelector('summary').after(control);
 }
@@ -10547,5 +10561,6 @@ if(document.readyState==='complete')setup();else window.addEventListener('load',
 .scan-cleanup-confirm form>div{display:flex;justify-content:flex-end;gap:8px}
 </style><style id="pdfMarkupCleanupControl">
 #drawingInspector .pdf-markup-control{display:grid;gap:6px;margin:8px 0}
-#drawingInspector .pdf-markup-control [hidden],#drawingInspector .pdf-markup-control [role=status]:empty{display:none!important}
+#drawingMain #drawingInspector #properties .pdf-markup-control :is(button,label)[hidden],
+#drawingInspector .pdf-markup-control [role=status]:empty{display:none!important}
 </style></body></html>
