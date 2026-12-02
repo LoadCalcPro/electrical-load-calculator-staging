@@ -6693,7 +6693,15 @@ return `<g data-wire="${w.id}" style="cursor:pointer">${Array.from({length:Math.
  // Title text follows the selected divider position.
  const titleXY=key=>titleTextLayout(key);
  $('titleblock').innerHTML=`<g><rect x="18" y="16" width="964" height="${sheetHeightUnits()-35}" fill="none" stroke="#111" stroke-width="1.4" pointer-events="none"/>${rightLine}${bottomLine}${rightSections}<text ${projectTextAttrs('drawingTitle',Math.max(7,Math.min(17,Math.floor(720/Math.max(1,(($("drawingTitle")?.value??'')||"").length)*1.65))),...titleXY('drawingTitle'))} letter-spacing="1">${projectTextLines($("drawingTitle")?.value,titleXY("drawingTitle")[0])}</text><text ${projectTextAttrs('drawingScale',9,...titleXY('drawingScale'))}>SCALE: ${esc(($("drawingScale")?.value??'')||"NTS")}</text><text ${projectTextAttrs('sheetNumber',9,...titleXY('sheetNumber'))} text-anchor="end">${esc(($("sheetNumber")?.value??''))}</text><text ${projectTextAttrs('project',18,...titleXY('project'))} text-anchor="middle">${projectTextLines($('project')?.value,projectTextStyles.project?.x??titleXY('project')[0])}</text><text ${projectTextAttrs('address',18,...titleXY('address'))} text-anchor="middle">${projectTextLines($('address')?.value,projectTextStyles.address?.x??titleXY('address')[0])}</text></g>`;
- for(const key of ['project','address','drawingTitle','sheetNumber','drawingScale']){const box=document.querySelector('[data-project-show="'+key+'"]');if(box&&!box.checked)$('titleblock').querySelectorAll('[data-project-text="'+key+'"]').forEach(el=>el.style.display='none');}
+ // Full-page PDF imports use None. Omit app title text from the drawing and its export.
+ if(dividerPosition==='none'){
+  $('titleblock').querySelectorAll('[data-project-text]').forEach(el=>el.remove());
+ }else{
+  for(const key of ['project','address','drawingTitle','sheetNumber','drawingScale']){
+   const box=document.querySelector('[data-project-show="'+key+'"]');
+   if(box&&!box.checked)$('titleblock').querySelectorAll('[data-project-text="'+key+'"]').forEach(el=>el.style.display='none');
+  }
+ }
  for(const t of $('titleblock').querySelectorAll('text[data-project-text]')){const s=projectTextStyles[t.dataset.projectText]||{};if(s.align||dividerPosition==='right')t.setAttribute('text-anchor',s.align||'middle');if(s.bold!==undefined)t.setAttribute('font-weight',s.bold?'bold':'normal');if(s.italic!==undefined)t.setAttribute('font-style',s.italic?'italic':'normal');if(s.underline)t.setAttribute('text-decoration','underline');}
  const titleBlockShow=document.querySelector('[data-project-show="titleBlockPosition"]');
  // The footer is only a visible overlay; equipment is allowed beneath it
