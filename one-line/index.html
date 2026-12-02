@@ -1536,7 +1536,7 @@ function captureCurrentSheetPage(){
  const clone=svg.cloneNode(true);
  clone.querySelectorAll('[data-pdf-region]').forEach(n=>n.remove());
  // Snapshots must never retain revocable cache URLs.
- for(const group of clone.querySelectorAll('[data-personal-image]')){const im=personalImages.find(x=>x.kind===group.dataset.personalImage);if(im)setScanCleanupAppearance(group,im.scanCleanup);if(im?.pdfSource)group.querySelector('image')?.setAttribute('href',im.src);}
+ for(const group of clone.querySelectorAll('[data-personal-image]')){const im=personalImages.find(x=>x.kind===group.dataset.personalImage);if(im){setScanCleanupAppearance(group,im.scanCleanup);setScanEraserAppearance(group,!!im.scanEraseStrokes?.length);}if(im?.pdfSource)group.querySelector('image')?.setAttribute('href',im.src);}
  clone.removeAttribute('id');
  // Editor-only selection controls must never appear on printed-looking
  // inactive sheet previews.
@@ -6175,7 +6175,7 @@ function normalizeDrawingSelectionHandles(){
 }
 function roomWallHitMarkup(n){const px=planUnitsPerInch(),w=Math.max(1,Number(n.roomLengthIn??240))*px/2,h=Math.max(1,Number(n.roomWidthIn??144))*px/2,t=Math.max(0,Number(n.wallInches??6))*px;const x=w+t/2,y=h+t/2;return '<rect x="'+(-x)+'" y="'+(-y)+'" width="'+(2*x)+'" height="'+(2*y)+'" fill="none" stroke="transparent" stroke-width="'+Math.max(6,t+4)+'" pointer-events="stroke"/>';}
 function render(skipProperties=false){queuePdfDetailSchedule();const editingSolarField=document.activeElement;const editingSolarNode=selected?.kind==='node'?nodes.find(n=>n.id===selected.id):null;if(editingSolarNode&&(/solar|photovoltaic|\bpv\b|bidirectional/i.test(editingSolarNode.equipmentSubtype||'')||editingSolarNode.type==='solar')&&editingSolarField?.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=color]),textarea')&&editingSolarField.closest('#properties,#textInspector'))skipProperties=true;queueMicrotask(drawManualConnectPreview);syncOCRButtons();syncWallRecognitionControls();queueMicrotask(refreshPlanSymbolSelectionBounds);if(independentDrawingToolActive&&mode!==independentDrawingToolActive){enterIndependentDrawingTool(null);}for(const n of nodes){if(n.type==='plansymbol'&&Number(n.symbolAngle)){const k=n.equipmentSubtype||n.name;if(['Single-Pole Switch','Three-Way Switch','Four-Way Switch','Duplex Receptacle','GFCI Receptacle','Weatherproof Receptacle'].includes(k))n.drawingRotation=((Number(n.drawingRotation)||0)+Number(n.symbolAngle))%360;n.symbolAngle=0;}}syncPlanConduits();const scaleSelect=$('planScaleSelect');if(scaleSelect){scaleSelect.disabled=drawingView!=='plan';for(const option of scaleSelect.options)option.hidden=drawingView!=='plan'&&option.value!=='nts';if($('drawingScale'))$('drawingScale').value=drawingView==='plan'?scaleSelect.selectedOptions[0].textContent:'NTS';}removeInvalidPlanWallJoints();syncAssociativePlanDimensions();sizeDrawingSheetForScroll();syncShapeConnections();renderDrawingGuides();syncDrawingScrollbars();$('zoomPercent').textContent=Math.round(zoom*100)+'%';syncLadderLines();nodes.forEach(n=>{const sx=Number(n.scaleX)||1,sy=Number(n.scaleY)||1;if(!['gutter','planroom','planwall','plansymbol','plandoor','planwindow','planpanel','plantransformer','plangenerator','planclearance','disconnect','panel','switchboard','meter','metercombo','ats'].includes(n.type)&&Math.abs(sx-sy)>.0001){const uniform=Math.sqrt(sx*sy);n.scaleX=uniform;n.scaleY=uniform;}});const g='';// Zoom the complete SVG sheet uniformly through its layout dimensions, including grid and title block.
-$('sheetLayer').removeAttribute('transform');$('titleblock').removeAttribute('transform');$('personalImages').setAttribute('transform',g);$('personalImages').innerHTML=personalImages.map((im,index)=>`<g data-personal-image="${im.kind}" transform="rotate(${Number(im.rotation)||0} ${im.x+im.w/2} ${im.y+im.h/2})" opacity="${Math.max(.15,Math.min(1,Number(im.opacity??1)))}" style="pointer-events:auto">${scanCleanupMarkup(im.scanCleanup,index)}<g data-scan-cleanup-surface ${Number(im.scanCleanup)>0?'filter="url(#scan-cleanup-'+index+')"':''}><image href="${im.src}" x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" preserveAspectRatio="xMidYMid meet" style="pointer-events:all"/></g><rect x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" fill="transparent" data-editor-overlay="" stroke="${selected?.kind==='personalImage'&&selected.id===im.kind?'#168c9a':'none'}" stroke-width="${2.5/zoom}" stroke-dasharray="${5/zoom} ${3/zoom}" style="cursor:${im.locked?'pointer':'move'};pointer-events:all"/>${!im.locked&&selected?.kind==='personalImage'&&selected.id===im.kind?`<rect data-image-resize="corner" x="${im.x+im.w-4/zoom}" y="${im.y+im.h-4/zoom}" width="${8/zoom}" height="${8/zoom}" fill="white" data-editor-overlay="" stroke="#168c9a" stroke-width="${2/zoom}" style="cursor:nwse-resize;pointer-events:all"/>`:``}</g>`).join('');$('wires').setAttribute('transform',g);$('drawnLines').setAttribute('transform',g);$('nodes').setAttribute('transform',g);$('wires').innerHTML=wires.map(w=>{const a=nodes.find(n=>n.id===w.from),b=wireDestination(w);if(!a||!b)return '';const route=feederPath(a,b,w);
+$('sheetLayer').removeAttribute('transform');$('titleblock').removeAttribute('transform');$('personalImages').setAttribute('transform',g);$('personalImages').innerHTML=personalImages.map((im,index)=>`<g data-personal-image="${im.kind}" transform="rotate(${Number(im.rotation)||0} ${im.x+im.w/2} ${im.y+im.h/2})" opacity="${Math.max(.15,Math.min(1,Number(im.opacity??1)))}" style="pointer-events:auto">${scanCleanupMarkup(im.scanCleanup,index)}${scanEraserMask(im,index)}<g data-scan-cleanup-surface ${im.scanEraseStrokes?.length?'mask="url(#scan-eraser-'+index+')"':''} ${Number(im.scanCleanup)>0?'filter="url(#scan-cleanup-'+index+')"':''}><image href="${im.src}" x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" preserveAspectRatio="xMidYMid meet" style="pointer-events:all"/></g><rect x="${im.x}" y="${im.y}" width="${im.w}" height="${im.h}" fill="transparent" data-editor-overlay="" stroke="${selected?.kind==='personalImage'&&selected.id===im.kind?'#168c9a':'none'}" stroke-width="${2.5/zoom}" stroke-dasharray="${5/zoom} ${3/zoom}" style="cursor:${im.locked?'pointer':'move'};pointer-events:all"/>${!im.locked&&selected?.kind==='personalImage'&&selected.id===im.kind?`<rect data-image-resize="corner" x="${im.x+im.w-4/zoom}" y="${im.y+im.h-4/zoom}" width="${8/zoom}" height="${8/zoom}" fill="white" data-editor-overlay="" stroke="#168c9a" stroke-width="${2/zoom}" style="cursor:nwse-resize;pointer-events:all"/>`:``}</g>`).join('');$('wires').setAttribute('transform',g);$('drawnLines').setAttribute('transform',g);$('nodes').setAttribute('transform',g);$('wires').innerHTML=wires.map(w=>{const a=nodes.find(n=>n.id===w.from),b=wireDestination(w);if(!a||!b)return '';const route=feederPath(a,b,w);
 const segments=[...route.d.matchAll(/([MLHV])\s*(-?[\d.]+)(?:[ ,]+(-?[\d.]+))?/g)];
 let px=0,py=0,anchor={x:route.lx,y:route.ly,length:0,vertical:false};
 for(const m of segments){const cmd=m[1],v=Number(m[2]),v2=Number(m[3]);let x=px,y=py;if(cmd==='M'||cmd==='L'){x=v;y=v2;}else if(cmd==='H')x=v;else if(cmd==='V')y=v;const len=Math.hypot(x-px,y-py);if(cmd!=='M'&&len>anchor.length){anchor={x:(px+x)/2,y:(py+y)/2,length:len,vertical:Math.abs(y-py)>Math.abs(x-px)};}px=x;py=y;}
@@ -8222,12 +8222,105 @@ function mountBackgroundOpacity(panel,image){
  });
  panel.querySelector('#imgLocked').closest('label').before(field);
 }
+function scanEraserPath(image,stroke){
+ const points=stroke.points.map(([x,y])=>[image.x+x*image.w,image.y+y*image.h]);
+ if(!points.length)return '';
+ const [x,y]=points[0],rest=points.length>1?points.slice(1):[[x+.001,y]];
+ return 'M'+x+' '+y+rest.map(([px,py])=>'L'+px+' '+py).join('');
+}
+function scanEraserMask(image,index){
+ const {x,y,w,h}=image;
+ const paths=(image.scanEraseStrokes||[]).map(stroke=>'<path d="'+scanEraserPath(image,stroke)+'" stroke-width="'+(stroke.size*Math.min(w,h))+'"/>').join('');
+ return '<defs><mask id="scan-eraser-'+index+'" data-scan-eraser-mask maskUnits="userSpaceOnUse" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" style="mask-type:luminance"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="white"/><g fill="none" stroke="black" stroke-linecap="round" stroke-linejoin="round">'+paths+'</g></mask></defs>';
+}
+function setScanEraserAppearance(group,enabled){
+ const mask=group.querySelector('[data-scan-eraser-mask]'),surface=group.querySelector('[data-scan-cleanup-surface]');
+ if(!mask||!surface)return;
+ if(enabled)surface.setAttribute('mask','url(#'+mask.id+')');
+ else surface.removeAttribute('mask');
+}
+let scanEraserTool=null,scanEraserStroke=null,scanEraserClick=false;
+function stopScanEraser(){
+ const tool=scanEraserTool;
+ scanEraserTool=null;
+ if(tool){tool.button.setAttribute('aria-pressed','false');tool.sizeField.hidden=true;}
+ $('svg')?.classList.remove('scan-eraser-active');
+}
+window.addEventListener('pointerdown',event=>{
+ scanEraserClick=false;
+ const tool=scanEraserTool,svg=$('svg');
+ if(!tool)return;
+ const image=tool.image;
+ if(!tool.button.isConnected||selected?.kind!=='personalImage'||selected.id!==image.kind||!personalImages.includes(image)){stopScanEraser();return;}
+ if(event.button!==0||!svg.contains(event.target))return;
+ const group=[...$('personalImages').querySelectorAll('[data-personal-image]')].find(el=>el.dataset.personalImage===image.kind);
+ const mask=group?.querySelector('[data-scan-eraser-mask]');
+ const matrix=group?.getScreenCTM();
+ if(!mask||!matrix)return;
+ const inverse=matrix.inverse();
+ const position=e=>{
+  const point=svg.createSVGPoint();point.x=e.clientX;point.y=e.clientY;
+  const local=point.matrixTransform(inverse);
+  return [(local.x-image.x)/image.w,(local.y-image.y)/image.h];
+ };
+ const first=position(event);
+ event.preventDefault();event.stopImmediatePropagation();scanEraserClick=true;
+ if(first.some(value=>value<0||value>1))return;
+ const screenScale=Math.hypot(matrix.a,matrix.b);
+ if(!screenScale)return;
+ const stroke={points:[first],size:Number(tool.size.value)/(screenScale*Math.min(image.w,image.h))};
+ finishPropertyHistory();beginRectangleHistory();
+ const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+ path.setAttribute('stroke-width',stroke.size*Math.min(image.w,image.h));
+ path.setAttribute('d',scanEraserPath(image,stroke));
+ mask.querySelector('g').appendChild(path);
+ setScanEraserAppearance(group,true);
+ scanEraserStroke={image,stroke,path,position,pointerId:event.pointerId};
+ svg.setPointerCapture(event.pointerId);
+},true);
+window.addEventListener('pointermove',event=>{
+ const active=scanEraserStroke;
+ if(!active||active.pointerId!==event.pointerId)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ const point=active.position(event).map(value=>Math.max(0,Math.min(1,value)));
+ const previous=active.stroke.points.at(-1);
+ if(Math.hypot(point[0]-previous[0],point[1]-previous[1])<.001)return;
+ active.stroke.points.push(point);
+ active.path.setAttribute('d',scanEraserPath(active.image,active.stroke));
+},true);
+for(const type of ['pointerup','pointercancel'])window.addEventListener(type,event=>{
+ const active=scanEraserStroke;
+ if(!active||active.pointerId!==event.pointerId)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ scanEraserStroke=null;
+ if(type==='pointerup'&&personalImages.includes(active.image)){
+  active.image.scanEraseStrokes??=[];
+  active.image.scanEraseStrokes.push(active.stroke);
+ }
+ endRectangleHistory();
+ renderCanvasOnly();
+},true);
+window.addEventListener('click',event=>{
+ if(!scanEraserClick||!$('svg').contains(event.target))return;
+ scanEraserClick=false;event.preventDefault();event.stopImmediatePropagation();
+},true);
+window.addEventListener('keydown',event=>{if(event.key==='Escape'&&scanEraserTool)stopScanEraser();},true);
 function mountScanCleanup(panel,image){
  const cleanup=document.createElement('details');
  cleanup.className='equipment-category scan-cleanup';
  cleanup.open=true;
- cleanup.innerHTML='<summary>Scan Cleanup</summary><label class="field">Smudge Reduction <output></output><input type="range" min="0" max="100" step="1" aria-label="Smudge Reduction"></label><label class="field"><input type="checkbox"> Show Original</label><button type="button">Apply</button>';
- const slider=cleanup.querySelector('input[type=range]'),original=cleanup.querySelector('input[type=checkbox]'),amount=cleanup.querySelector('output'),apply=cleanup.querySelector('button');
+ cleanup.innerHTML='<summary>Scan Cleanup</summary><label class="field">Smudge Reduction <output></output><input type="range" min="0" max="100" step="1" aria-label="Smudge Reduction"></label><label class="field"><input type="checkbox"> Show Original</label><button type="button" data-apply-cleanup>Apply</button><button type="button" data-spot-eraser aria-pressed="false">Spot Eraser</button><label class="field" data-eraser-size hidden>Brush size<input type="range" min="4" max="60" value="14" step="1"></label>';
+ const slider=cleanup.querySelector('input[type=range]'),original=cleanup.querySelector('input[type=checkbox]'),amount=cleanup.querySelector('output'),apply=cleanup.querySelector('[data-apply-cleanup]');
+ const eraser=cleanup.querySelector('[data-spot-eraser]'),sizeField=cleanup.querySelector('[data-eraser-size]'),size=sizeField.querySelector('input');
+ if(scanEraserTool)stopScanEraser();
+ eraser.addEventListener('click',()=>{
+  if(scanEraserTool?.button===eraser){stopScanEraser();return;}
+  original.checked=false;update();
+  scanEraserTool={image,button:eraser,sizeField,size};
+  sizeField.hidden=false;eraser.setAttribute('aria-pressed','true');
+  $('svg').classList.add('scan-eraser-active');
+  $('status').textContent='Drag across a smudge to erase it. Press Escape to finish.';
+ });
  const applied=()=>Math.max(0,Math.min(100,Number(image.scanCleanup)||0));
  slider.value=applied();
  const update=()=>{
@@ -8235,10 +8328,13 @@ function mountScanCleanup(panel,image){
   amount.value=strength+'%';
   apply.disabled=strength===applied();
   const group=[...$('personalImages').querySelectorAll('[data-personal-image]')].find(el=>el.dataset.personalImage===image.kind);
-  if(group)setScanCleanupAppearance(group,original.checked?0:strength);
+  if(group){
+   setScanCleanupAppearance(group,original.checked?0:strength);
+   setScanEraserAppearance(group,!original.checked&&!!image.scanEraseStrokes?.length);
+  }
  };
  slider.addEventListener('input',()=>{original.checked=false;update();});
- original.addEventListener('change',update);
+ original.addEventListener('change',()=>{if(original.checked)stopScanEraser();update();});
  apply.addEventListener('click',()=>{
   const strength=Number(slider.value);
   if(!personalImages.includes(image)||strength===applied())return;
@@ -8502,7 +8598,7 @@ function prepareDrawingOutput(inlineStyles=false){
  const sheet=source.cloneNode(true);
  for(const group of sheet.querySelectorAll('[data-personal-image]')){
   const image=personalImages.find(im=>im.kind===group.dataset.personalImage);
-  if(image)setScanCleanupAppearance(group,image.scanCleanup);
+  if(image){setScanCleanupAppearance(group,image.scanCleanup);setScanEraserAppearance(group,!!image.scanEraseStrokes?.length);}
  }
  if(inlineStyles){
   const properties=['fill','fill-opacity','stroke','stroke-width','stroke-opacity','stroke-dasharray','stroke-dashoffset','stroke-linecap','stroke-linejoin','opacity','visibility','font-family','font-size','font-style','font-weight','text-anchor','dominant-baseline','paint-order','vector-effect','filter'];
@@ -10113,4 +10209,8 @@ if(document.readyState==='complete')setup();else window.addEventListener('load',
 #drawingMain #drawingInspector #properties textarea:is([data-ocr-full-text],[data-ocr-extracted-text]){
  box-sizing:border-box;width:100%;min-height:clamp(260px,44vh,560px)!important;max-height:none!important;resize:vertical;
 }
+</style><style id="scanSpotEraserStyles">
+#svg.scan-eraser-active,#svg.scan-eraser-active *{cursor:crosshair!important}
+#drawingInspector .scan-cleanup [data-eraser-size][hidden]{display:none!important}
+#drawingInspector .scan-cleanup [data-spot-eraser][aria-pressed="true"]{background:#d3e7ff;border-color:#1769c2}
 </style></body></html>
