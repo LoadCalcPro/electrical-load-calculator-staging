@@ -2691,7 +2691,9 @@ function applyOCRHistory(redo=false){
  $('status').textContent=redo?'OCR correction redone.':'OCR correction undone.';
 }
 window.addEventListener('keydown',e=>{
- const focus=document.activeElement;if(focus?.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(focus?.tagName||''))return;
+ const focus=document.activeElement;
+ const scanControl=focus?.matches?.('.scan-image-tools input[type=range],.scan-image-tools input[type=checkbox]');
+ if(!scanControl&&(focus?.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(focus?.tagName||'')))return;
  if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
  const key=e.key.toLowerCase(),redo=key==='y'||(key==='z'&&e.shiftKey);
  if(key!=='z'&&key!=='y')return;
@@ -8417,14 +8419,13 @@ window.addEventListener('pointerdown',event=>{
  }
  const color=tool.color||'#ffffff';
  const stroke={points:[first],size,color};
- finishPropertyHistory();beginRectangleHistory();
  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
  path.setAttribute('stroke-width',stroke.size*Math.min(image.w,image.h));
  path.setAttribute('d',scanEraserPath(image,stroke));
  path.setAttribute('stroke',stroke.color);
  paint.appendChild(path);
  setScanEraserAppearance(group,true);
- scanEraserStroke={image,stroke,path,position,pointerId:event.pointerId};
+ scanEraserStroke={image,stroke,path,position,pointerId:event.pointerId,sheet:currentSheetId,view:drawingView};
  svg.setPointerCapture(event.pointerId);
 },true);
 window.addEventListener('pointermove',event=>{
@@ -8443,13 +8444,15 @@ for(const type of ['pointerup','pointercancel'])window.addEventListener(type,eve
  if(!active||active.pointerId!==event.pointerId)return;
  event.preventDefault();event.stopImmediatePropagation();
  scanEraserStroke=null;
- if(type==='pointerup'&&personalImages.includes(active.image)){
+ if(type==='pointerup'&&active.sheet===currentSheetId&&active.view===drawingView&&personalImages.includes(active.image)){
+  // The preview is SVG-only. Start and finish the history entry around the actual mutation.
+  finishPropertyHistory();beginRectangleHistory();
   active.image.scanEraseStrokes??=[];
   active.image.scanEraseStrokes.push(active.stroke);
+  endRectangleHistory();
   const reset=$('properties').querySelector('[data-reset-cleanup]');
   if(reset)reset.disabled=false;
  }
- endRectangleHistory();
  renderCanvasOnly();
 },true);
 window.addEventListener('click',event=>{
@@ -8603,8 +8606,8 @@ function mountScanCleanup(panel,image){
  const slider=cleanup.querySelector('input[type=range]'),original=cleanup.querySelector('[data-show-original-scan]'),amount=cleanup.querySelector('output'),reset=cleanup.querySelector('[data-reset-cleanup]');
  const eraser=spotSection.querySelector('[data-spot-eraser]'),options=spotSection.querySelector('[data-eraser-options]'),size=options.querySelector('input');
  const picker=options.querySelector('[data-eraser-picker]'),swatch=options.querySelector('.scan-eraser-swatch');
- const controls={image,button:eraser,options,size,picker,swatch};
- if(scanEraserTool?.image===image){
+ const controls={image,button:eraser,options,size,picker,swatch,sheet:currentSheetId,view:drawingView};
+ if(scanEraserTool?.image.kind===image.kind&&scanEraserTool.sheet===currentSheetId&&scanEraserTool.view===drawingView){
   size.value=scanEraserTool.size.value;
   Object.assign(scanEraserTool,controls);
   options.hidden=false;
@@ -8644,12 +8647,6 @@ function mountScanCleanup(panel,image){
   image.scanCleanup=Number(slider.value);
   original.checked=false;
   update();
- });
- slider.addEventListener('keydown',event=>{
-  const key=event.key.toLowerCase();
-  if(!(event.ctrlKey||event.metaKey)||event.altKey||(key!=='z'&&key!=='y'))return;
-  event.preventDefault();event.stopPropagation();
-  window.drawingHistoryCommand(key==='y'||event.shiftKey);
  });
  original.addEventListener('change',()=>{if(original.checked)stopScanEraser();update();});
  reset.addEventListener('click',()=>{
