@@ -8375,7 +8375,11 @@ function mountScanCleanup(panel,image){
   renderCanvasOnly();update();
   $('status').textContent=strength?'Scan cleanup applied.':'Original scan restored.';
  });
- panel.querySelector('b').after(cleanup,spotSection);
+ // Keep the dedicated scan controls together when Properties groups top-level fields.
+ const tools=document.createElement('div');
+ tools.className='scan-image-tools';
+ tools.append(cleanup,spotSection);
+ panel.querySelector('b').after(tools);
  update();
 }
 function revealScanCleanupProperties(){
