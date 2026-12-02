@@ -8255,42 +8255,11 @@ const scanEraserSamples=new WeakMap();
 function prepareScanEraserSample(image){
  const cached=scanEraserSamples.get(image);
  if(cached?.src===image.src)return cached;
- const sample={src:image.src,pixels:null,source:null,error:false};
+ const sample={src:image.src,source:null,error:false};
  scanEraserSamples.set(image,sample);
  const source=new Image();source.src=image.src;
- source.decode().then(()=>{
-  const canvas=document.createElement('canvas');
-  const scale=Math.min(1,1600/Math.max(source.naturalWidth,source.naturalHeight));
-  canvas.width=Math.max(1,Math.round(source.naturalWidth*scale));
-  canvas.height=Math.max(1,Math.round(source.naturalHeight*scale));
-  const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  ctx.drawImage(source,0,0,canvas.width,canvas.height);
-  sample.pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
-  sample.source=source;
-  canvas.width=canvas.height=1;
- }).catch(()=>{sample.error=true;});
+ source.decode().then(()=>{sample.source=source;}).catch(()=>{sample.error=true;});
  return sample;
-}
-function sampleScanEraserColor(image,point,size,pixels){
- const {width,height,data}=pixels;
- const fit=Math.min(image.w/width,image.h/height);
- const left=(image.w-width*fit)/2,top=(image.h-height*fit)/2;
- const x=(point[0]*image.w-left)/fit,y=(point[1]*image.h-top)/fit;
- if(x<0||y<0||x>=width||y>=height)return null;
- const radius=Math.max(2,size*Math.min(image.w,image.h)/fit/2);
- const samples=[];
- for(const distance of [1.2,1.7,2.3])for(let step=0;step<16;step++){
-  const angle=step*Math.PI/8;
-  const px=Math.round(x+radius*distance*Math.cos(angle)),py=Math.round(y+radius*distance*Math.sin(angle));
-  if(px<0||py<0||px>=width||py>=height)continue;
-  const offset=(py*width+px)*4;
-  if(data[offset+3]<224)continue;
-  const rgb=[data[offset],data[offset+1],data[offset+2]];
-  samples.push({rgb,luminance:rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722});
- }
- if(!samples.length)return null;
- samples.sort((a,b)=>a.luminance-b.luminance);
- return '#'+samples[Math.floor((samples.length-1)*.65)].rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
 }
 function pickScanEraserColor(image,point,source){
  const width=source.naturalWidth,height=source.naturalHeight;
@@ -8359,12 +8328,12 @@ window.addEventListener('pointerdown',event=>{
  const screenScale=Math.hypot(matrix.a,matrix.b);
  if(!screenScale)return;
  const size=Number(tool.size.value)/(screenScale*Math.min(image.w,image.h));
- const sample=prepareScanEraserSample(image);
- if(!sample.pixels){
-  $('status').textContent=sample.error?'Could not sample this scan’s background color.':'Preparing the scan colors. Try again in a moment.';
-  return;
- }
  if(tool.picking){
+  const sample=prepareScanEraserSample(image);
+  if(!sample.source){
+   $('status').textContent=sample.error?'Could not sample this scan’s background color.':'Preparing the scan colors. Try again in a moment.';
+   return;
+  }
   const color=pickScanEraserColor(image,first,sample.source);
   if(!color){$('status').textContent='Pick a solid color inside the scan.';return;}
   tool.color=color;
@@ -8373,8 +8342,7 @@ window.addEventListener('pointerdown',event=>{
   $('status').textContent='Color picked. Drag over a smudge to brush with it.';
   return;
  }
- const color=tool.color||sampleScanEraserColor(image,first,size,sample.pixels);
- if(!color)return;
+ const color=tool.color||'#ffffff';
  const stroke={points:[first],size,color};
  finishPropertyHistory();beginRectangleHistory();
  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
