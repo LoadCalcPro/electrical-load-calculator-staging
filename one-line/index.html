@@ -6136,6 +6136,24 @@ function createUniversalFormattingRow(){
  const values=['start','middle','end','bold','italic','underline'],names=['Left','Center','Right','Bold','Italic','Underline'];
   return {row,bar,icons,values,names};
 }
+function alignNoteInPlace(note,alignment){
+ const factors={start:0,middle:.5,end:1};
+ const previous=note.align||'start';
+ if(previous===alignment)return;
+ // Circular callouts keep their own centered text anchor.
+ if(!note.originalOCR&&!['circle','hexagon'].includes(note.calloutShape)){
+  const text=$('annotations').querySelector('[data-annotation="'+note.id+'"] > text');
+  if(text){
+   const lines=Array.from(text.children).filter(child=>child.localName==='tspan');
+   const advance=Math.max(0,...lines.map(line=>line.getComputedTextLength()));
+   const shift=(factors[alignment]-(factors[previous]??0))*advance;
+   const angle=(Number(note.noteTextRotation)||0)*Math.PI/180;
+   note.x+=shift*Math.cos(angle);
+   note.y+=shift*Math.sin(angle);
+  }
+ }
+ note.align=alignment;
+}
 function mountUniversalTextAlignment(){
  const item=universalTextAlignmentItem();if(!item)return;
  const p=$('properties'),inspector=$('textInspector');
@@ -6153,7 +6171,7 @@ const currentStyle=()=>{const key=universalTextAlignmentKey();const legacyStyle=
   return end>start?textRangeHasStyle(start,end,item.richRanges,key,fallback):fallback;
  };
  const sync=()=>{const setting=item.textAlignment?.[universalTextAlignmentKey()]||{};const h=(legacy?(legacy.matches('[data-note-justify]')?({left:'start',center:'middle',right:'end'}[legacy.value]):legacy.value):(setting.h||'middle'));for(const [i,b] of Array.from(bar.children).entries()){const on=i<3?h===values[i]:formatActive(setting,values[i]);b.setAttribute('aria-pressed',String(on));b.style.background=on?'#c9def6':'white';}};
- for(let i=0;i<6;i++){const b=document.createElement('button');b.type='button';b.title=names[i];b.setAttribute('aria-label',names[i]);b.style.cssText='flex:1;min-width:0;height:28px;padding:2px;border:1px solid #a7bdd6;border-radius:4px;color:#111111;'+(i===3?'margin-left:4px':'');b.innerHTML=i<3?'<svg width="18" height="18" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="'+icons[i]+'"/></svg>':['<b>B</b>','<i>I</i>','<u>U</u>'][i-3];b.addEventListener('click',()=>{const key=universalTextAlignmentKey();item.textAlignment??={};const setting=item.textAlignment[key]??={};if(i<3)setting.h=values[i];else {const format=values[i],value=!formatActive(setting,format);if(!rangeFormatting()||!setNoteRangeFormat(item,format,value)){setting[format]=value;if(rangeFormatting()&&item.richRanges)item.richRanges=item.richRanges.filter(range=>range.key!==format);}}if(legacy&&i<3){legacy.value=legacy.matches('[data-note-justify]')?['left','center','right'][i]:values[i];if(legacy.matches('[data-prop="align"]'))item.align=values[i];else legacy.dispatchEvent(new Event('change',{bubbles:true}));}renderCanvasOnly();sync();});bar.appendChild(b);}
+ for(let i=0;i<6;i++){const b=document.createElement('button');b.type='button';b.title=names[i];b.setAttribute('aria-label',names[i]);b.style.cssText='flex:1;min-width:0;height:28px;padding:2px;border:1px solid #a7bdd6;border-radius:4px;color:#111111;'+(i===3?'margin-left:4px':'');b.innerHTML=i<3?'<svg width="18" height="18" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="'+icons[i]+'"/></svg>':['<b>B</b>','<i>I</i>','<u>U</u>'][i-3];b.addEventListener('click',()=>{const key=universalTextAlignmentKey();item.textAlignment??={};const setting=item.textAlignment[key]??={};if(i<3)setting.h=values[i];else {const format=values[i],value=!formatActive(setting,format);if(!rangeFormatting()||!setNoteRangeFormat(item,format,value)){setting[format]=value;if(rangeFormatting()&&item.richRanges)item.richRanges=item.richRanges.filter(range=>range.key!==format);}}if(legacy&&i<3){legacy.value=legacy.matches('[data-note-justify]')?['left','center','right'][i]:values[i];if(legacy.matches('[data-prop="align"]'))alignNoteInPlace(item,values[i]);else legacy.dispatchEvent(new Event('change',{bubbles:true}));}renderCanvasOnly();sync();});bar.appendChild(b);}
  if(anchor.closest('.font-family-size-row'))anchor.closest('.font-family-size-row').after(row);else if(legacy){anchor.style.setProperty('display','none','important');anchor.after(row);}else anchor.after(row);if(selected?.kind==='annotation'){const editor=p.querySelector('.shared-text-editor');const family=p.querySelector('[data-prop="fontFamily"]')?.closest('label');const size=p.querySelector('[data-prop="fontSize"]')?.closest('label');if(editor&&p.classList.contains('numbered-note-properties')){const pair=editor.querySelector('.font-family-size-row');if(pair)pair.after(row);}if(editor&&family&&size){const pair=document.createElement('div');pair.className='font-family-size-row';pair.append(family,size);editor.append(pair,row);}}sync();
 }
 var independentDrawingToolSettings;
