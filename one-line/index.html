@@ -11179,20 +11179,14 @@ select.shared-pattern-original{display:none!important}
 #drawingStickyToolbar .compact-tool-menu>div{position:absolute;top:100%;left:0;z-index:85;background:white;border:1px solid #b9cce2;border-radius:8px;padding:6px;min-width:190px;box-shadow:0 5px 18px #0002}
 #drawingStickyToolbar .compact-tool-menu>div>button{display:block;width:100%;text-align:left;margin:2px 0;white-space:normal}
 #drawingStickyToolbar .compact-tool-menu>div>label{display:flex;margin:5px 0}
-#drawingStickyToolbar #drawingConnectSplit{display:inline-flex;align-items:stretch;flex:none;box-sizing:border-box;border:1px solid #67a2aa;border-radius:6px;background:#e0f1f3;color:#115660}
-#drawingStickyToolbar #drawingConnectSplit :is(#connectMode,summary){box-sizing:border-box;display:grid;place-items:center;height:30px;min-height:0;padding:0;margin:0;border:0;background:transparent;color:inherit}
-#drawingStickyToolbar #drawingConnectSplit #connectMode{width:36px;border-radius:5px 0 0 5px}
-#drawingStickyToolbar #drawingConnectSplit summary{width:25px;border:0!important;border-left:1px solid #67a2aa!important;border-radius:0 5px 5px 0!important;padding:0!important;background:transparent!important;color:inherit!important}
-#drawingStickyToolbar #drawingConnectSplit summary:after{content:none!important}
+#drawingStickyToolbar :is(#drawingConnectSplit,#drawingCircuitSplit){display:inline-flex;align-items:stretch;flex:none;box-sizing:border-box;border:1px solid #67a2aa;border-radius:6px;background:#e0f1f3;color:#115660}
+#drawingStickyToolbar :is(#drawingConnectSplit,#drawingCircuitSplit) :is(#connectMode,#switchLegMode,summary){box-sizing:border-box;display:grid;place-items:center;height:30px;min-height:0;padding:0;margin:0;border:0;background:transparent;color:inherit}
+#drawingStickyToolbar :is(#drawingConnectSplit,#drawingCircuitSplit) :is(#connectMode,#switchLegMode){width:36px;border-radius:5px 0 0 5px}
+#drawingStickyToolbar :is(#drawingConnectSplit,#drawingCircuitSplit) summary{width:25px;border:0!important;border-left:1px solid #67a2aa!important;border-radius:0 5px 5px 0!important;padding:0!important;background:transparent!important;color:inherit!important}
+#drawingStickyToolbar :is(#drawingConnectSplit,#drawingCircuitSplit) summary:after{content:none!important}
 #drawingStickyToolbar #drawingConnectSplit details[open]>summary svg{transform:rotate(180deg)}
-#drawingStickyToolbar #drawingConnectSplit :is(#connectMode:hover,#connectMode.active,summary:hover,details[open]>summary){background:#b9e0e5!important;color:#115660!important}
-#drawingStickyToolbar #drawingCircuitSplit{display:inline-flex;align-items:stretch;flex:none;border:1px solid #b9cce2;border-radius:6px;background:white;color:#1d3655}
+#drawingStickyToolbar :is(#drawingConnectSplit,#drawingCircuitSplit) :is(#connectMode:hover,#connectMode.active,#switchLegMode:hover,#switchLegMode.active,summary:hover,details[open]>summary,details:has(button.active)>summary){background:#b9e0e5!important;color:#115660!important}
 body:not([data-drawing-view="plan"]) #drawingStickyToolbar #drawingCircuitSplit{display:none}
-#drawingStickyToolbar #drawingCircuitSplit :is(#switchLegMode,summary){box-sizing:border-box;display:grid;place-items:center;height:30px;min-height:0;margin:0;padding:0;border:0;background:transparent;color:inherit}
-#drawingStickyToolbar #drawingCircuitSplit #switchLegMode{width:36px;border-radius:5px 0 0 5px}
-#drawingStickyToolbar #drawingCircuitSplit summary{width:25px;border-left:1px solid #b9cce2;border-radius:0 5px 5px 0}
-#drawingStickyToolbar #drawingCircuitSplit summary:after{content:none}
-#drawingStickyToolbar #drawingCircuitSplit :is(#switchLegMode:hover,#switchLegMode.active,summary:hover,details[open]>summary,details:has(button.active)>summary){background:#dce8f5;color:#1d3655}
 #drawingStickyToolbar #switchLegMode svg{width:22px;height:22px;pointer-events:none}
 #drawingStickyToolbar #drawingConnectSplit :is(#connectMode,summary)>svg{width:17px;height:17px;pointer-events:none}
 #drawingStickyToolbar .compact-tool-menu>div>#scanDrawingDimensions{margin-top:8px}
@@ -11232,7 +11226,7 @@ if(name==='Connect'){
  h.setAttribute('aria-label','Circuit options');
  h.title='Circuit options';
  h.textContent='▾';
- circuit.before(split);
+ by('drawingConnectSplit').after(split);
  split.append(circuit,d);
  circuit.addEventListener('click',()=>{d.open=false;});
 }else{
