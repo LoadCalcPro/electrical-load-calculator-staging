@@ -10044,15 +10044,69 @@ async function saveDrawingPdf(saveAs){
 }
 $('savePdf').onclick=()=>saveDrawingPdf(false);
 $('savePdfAs').onclick=()=>saveDrawingPdf(true);
-$('print').onclick=async()=>{try{
- const {sheet,dims,images}=prepareDrawingOutput();
- document.getElementById('singleSheetPrint')?.remove();
- const holder=document.createElement('div');holder.id='singleSheetPrint';
- sheet.id='printOnlySvg';sheet.setAttribute('width',dims[0]+'in');sheet.setAttribute('height',dims[1]+'in');
- sheet.style.cssText='display:block;width:100%;height:100%;max-width:none;max-height:none;transform:none;';
- $('status').textContent='Preparing original PDF quality for printing…';
- await preparePdfPrintBackgrounds(sheet,{images});
-holder.appendChild(sheet);document.body.appendChild(holder);let style=document.getElementById('drawingPrintPageSize');if(!style){style=document.createElement('style');style.id='drawingPrintPageSize';document.head.appendChild(style);}style.textContent='@media screen{#singleSheetPrint{display:none!important}}@media print{@page{size:'+dims[0]+'in '+dims[1]+'in;margin:0!important}html,body{margin:0!important;padding:0!important;width:'+dims[0]+'in!important;height:'+dims[1]+'in!important;overflow:hidden!important}body>*:not(#singleSheetPrint){display:none!important}#singleSheetPrint{display:block!important;position:fixed!important;inset:0!important;width:'+dims[0]+'in!important;height:'+dims[1]+'in!important;margin:0!important;padding:0!important;overflow:hidden!important;break-inside:avoid!important}#printOnlySvg{display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;transform:none!important}}';const cleanup=()=>{window.removeEventListener('afterprint',cleanup);holder.remove();};window.addEventListener('afterprint',cleanup,{once:true});$('status').textContent='Printing current drawing sheet only.';requestAnimationFrame(()=>requestAnimationFrame(()=>{try{window.print()}catch(err){cleanup();alert('Print failed: '+err.message)}}));}catch(err){alert('Unable to prepare drawing for print: '+err.message)}};$('fitImportedDrawing').onclick=()=>{const im=calibrationTarget();if(!im){alert('Import a PDF/image or select the imported drawing first.');return;}const old={x:im.x,y:im.y,w:im.w,h:im.h};const aspect=Number(im.w)/Number(im.h);if(!Number.isFinite(aspect)||aspect<=0){alert('The imported drawing has invalid dimensions.');return;}const maxW=944,maxH=Math.max(100,sheetDrawingBottom()-32);const w=Math.min(maxW,maxH*aspect),h=w/aspect;im.w=w;im.h=h;im.x=500-w/2;im.y=16+(maxH-h)/2;selected={kind:'personalImage',id:im.kind};render();$('status').textContent='Imported drawing fitted proportionally to this sheet. If previously calibrated, recalibrate before measuring.';};$('insertReport').onclick=()=>$('reportImageFile').click();async function classifyImportedPdfPage(page){
+let printingDrawingProject=false;
+$('print').onclick=async()=>{
+ if(printingDrawingProject)return;
+ printingDrawingProject=true;
+ const holder=document.createElement('div');holder.id='drawingProjectPrint';
+ const style=document.createElement('style');
+ const cleanup=()=>{
+  window.removeEventListener('afterprint',cleanup);
+  holder.remove();style.remove();printingDrawingProject=false;
+ };
+ try{
+  const activeSheet=currentSheetId,viewport=$('viewport');
+  const originalViewport={zoom,panX,panY,left:viewport.scrollLeft,top:viewport.scrollTop};
+  const originalSelection={selected,lineIds:[...selectedLineIds],nodeIds:[...selectedNodeIds],activeInnerKey};
+  const sheets=[];
+  try{
+   for(const projectSheet of projectSheets){
+    loadSheet(projectSheet.id);
+    sheets.push(prepareDrawingOutput(true));
+   }
+  }finally{
+   loadSheet(activeSheet);
+   ({zoom,panX,panY}=originalViewport);
+   selected=originalSelection.selected;activeInnerKey=originalSelection.activeInnerKey;
+   selectedLineIds=new Set(originalSelection.lineIds);selectedNodeIds=new Set(originalSelection.nodeIds);
+   render();
+   viewport.scrollLeft=originalViewport.left;viewport.scrollTop=originalViewport.top;
+  }
+  $('status').textContent='Preparing '+sheets.length+' drawing sheet'+(sheets.length===1?'':'s')+' for printing…';
+  const pageSizes=new Map();
+  for(const {sheet,dims,images} of sheets){
+   await preparePdfPrintBackgrounds(sheet,{images});
+   const key=dims.join('x');
+   if(!pageSizes.has(key))pageSizes.set(key,{name:'drawing-size-'+pageSizes.size,dims});
+   const page=document.createElement('div');page.className='drawing-print-sheet';
+   page.style.page=pageSizes.get(key).name;
+   page.style.width=dims[0]+'in';page.style.height=dims[1]+'in';
+   drawingLayers.forEach(id=>sheet.querySelector('#'+id)?.removeAttribute('transform'));
+   sheet.removeAttribute('id');
+   namespaceDrawingClone(sheet,'drawing-print-'+holder.childElementCount+'-');
+   sheet.setAttribute('width',dims[0]+'in');sheet.setAttribute('height',dims[1]+'in');
+   page.append(sheet);holder.append(page);
+  }
+  const pageRules=[...pageSizes.values()].map(({name,dims})=>'@page '+name+'{size:'+dims[0]+'in '+dims[1]+'in;margin:0;}').join('');
+  style.textContent=`
+   @media screen{#drawingProjectPrint{display:none!important}}
+   @media print{
+    ${pageRules}
+    html:has(#drawingProjectPrint),body:has(>#drawingProjectPrint){width:auto!important;height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important}
+    body:has(>#drawingProjectPrint)>:not(#drawingProjectPrint){display:none!important}
+    #drawingProjectPrint{display:block!important;margin:0!important;padding:0!important}
+    #drawingProjectPrint>.drawing-print-sheet{box-sizing:border-box;margin:0;padding:0;overflow:hidden;break-inside:avoid}
+    #drawingProjectPrint>.drawing-print-sheet+.drawing-print-sheet{break-before:page}
+    #drawingProjectPrint>.drawing-print-sheet>svg{display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;transform:none!important}
+   }`;
+  document.head.append(style);document.body.append(holder);
+  window.addEventListener('afterprint',cleanup,{once:true});
+  $('status').textContent='Print preview ready for '+sheets.length+' drawing sheet'+(sheets.length===1?'':'s')+'.';
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  window.print();
+ }catch(error){cleanup();alert('Unable to print drawing sheets: '+error.message);}
+};
+$('fitImportedDrawing').onclick=()=>{const im=calibrationTarget();if(!im){alert('Import a PDF/image or select the imported drawing first.');return;}const old={x:im.x,y:im.y,w:im.w,h:im.h};const aspect=Number(im.w)/Number(im.h);if(!Number.isFinite(aspect)||aspect<=0){alert('The imported drawing has invalid dimensions.');return;}const maxW=944,maxH=Math.max(100,sheetDrawingBottom()-32);const w=Math.min(maxW,maxH*aspect),h=w/aspect;im.w=w;im.h=h;im.x=500-w/2;im.y=16+(maxH-h)/2;selected={kind:'personalImage',id:im.kind};render();$('status').textContent='Imported drawing fitted proportionally to this sheet. If previously calibrated, recalibrate before measuring.';};$('insertReport').onclick=()=>$('reportImageFile').click();async function classifyImportedPdfPage(page){
  let vectorOps=0,imageOps=0,textItems=0;
  try{const ops=await page.getOperatorList();const O=window.pdfjsLib.OPS;const vectorSet=new Set([O.moveTo,O.lineTo,O.curveTo,O.curveTo2,O.curveTo3,O.rectangle,O.constructPath,O.stroke,O.fill,O.eoFill,O.fillStroke,O.eoFillStroke,O.closeStroke]);const imageSet=new Set([O.paintImageXObject,O.paintInlineImageXObject,O.paintImageMaskXObject,O.paintJpegXObject,O.paintImageXObjectRepeat,O.paintInlineImageXObjectGroup]);for(const op of ops.fnArray){if(vectorSet.has(op))vectorOps++;if(imageSet.has(op))imageOps++;}}
  catch(err){return {type:'Unknown',detail:'Could not inspect PDF drawing operations.'};}
