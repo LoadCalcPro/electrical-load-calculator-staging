@@ -4464,7 +4464,7 @@ function straightSolarMeterRun(a,b,w){
  const dy=(bus.y-meter.y)/ry;
  if(Math.abs(dy)>.95||Math.abs(bus.x-meter.x)<=rx)return null;
  const meterX=meter.x+Math.sign(bus.x-meter.x)*rx*Math.sqrt(1-dy*dy);
- const d='M'+(fromMeter?meterX:bus.x)+' '+bus.y+' H'+(fromMeter?bus.x:meterX);
+ const d='M'+(fromMeter?meterX:bus.x)+' '+bus.y+' L'+(fromMeter?bus.x:meterX)+' '+bus.y;
  return {d,lx:(bus.x+meterX)/2+8,ly:bus.y-9,handle:null};
 }
 function feederPath(a,b,w={}){
