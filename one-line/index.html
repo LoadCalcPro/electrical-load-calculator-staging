@@ -4448,7 +4448,25 @@ function manualAttachedBends(w,p,q,alignSolarDisconnect=false){const bends=(w.ma
 function fitCircularMeterPorts(d,a,b){if(![a,b].some(n=>n?.equipmentSubtype==='Bidirectional Utility Meter'))return d;const pts=[];let x=0,y=0;for(const m of d.matchAll(/([MLHV])\s*(-?[\d.]+)(?:[ ,]+(-?[\d.]+))?/g)){const cmd=m[1];if(cmd==='M'||cmd==='L'){x=Number(m[2]);y=Number(m[3]);}else if(cmd==='H')x=Number(m[2]);else y=Number(m[2]);if(!pts.length||pts.at(-1).x!==x||pts.at(-1).y!==y)pts.push({x,y});}if(pts.length<2)return d;function fit(n,p,q){if(n?.equipmentSubtype!=='Bidirectional Utility Meter')return;const rx=20*(Number(n.scaleX)||1),ry=20*(Number(n.scaleY)||1),cx=n.x,cy=n.y;if(Math.abs(q.y-p.y)>Math.abs(q.x-p.x)){const u=Math.max(-1,Math.min(1,(p.x-cx)/rx));p.y=cy+(q.y<p.y?-1:1)*ry*Math.sqrt(1-u*u);}else{const u=Math.max(-1,Math.min(1,(p.y-cy)/ry));p.x=cx+(q.x<p.x?-1:1)*rx*Math.sqrt(1-u*u);}}fit(a,pts[0],pts[1]);fit(b,pts.at(-1),pts.at(-2));return pts.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join('');}
 function junctionPoints(w){const parent=wires.find(v=>v.id===w.junction?.wireId);if(!parent||parent.junction)return null;const a=nodes.find(n=>n.id===parent.from),b=wireDestination(parent);if(!a||!b)return null;const route=feederPath(a,b,parent),count=Number(parent.parallelCount)||1,gap=Number(parent.parallelSpacing)||8;return Array.from({length:count},(_,i)=>{const parallel={...parent};for(const [end,node] of [['from',a],['to',b]]){const g=solarTerminalGroups(node).find(g=>g.id===parent[end+'PortId']);if(g&&g.points[i])parallel[end+'PortId']=g.id+':'+i;}const d=pairedSolarRoute(route.d,a,b,parent,parallel,i,gap);const pts=Array.from(d.matchAll(/([ML])\s*(-?[\d.]+)\s+(-?[\d.]+)/g),m=>({x:+m[2],y:+m[3]}));const j=Math.min(w.junction.segment,pts.length-2);if(j<0)return null;const p=pts[j],q=pts[j+1],len=Math.hypot(q.x-p.x,q.y-p.y)||1;const source=nodes.find(n=>n.id===w.from),approach=(w.manualPoints||[]).at(-1)||source||p;const horizontal=Math.abs(q.x-p.x)>Math.abs(q.y-p.y);const sign=horizontal?(approach.y<p.y?-1:1)*Math.sign(q.x-p.x||1):(approach.x<p.x?1:-1)*Math.sign(q.y-p.y||1);const t=Math.max(.02,Math.min(.98,w.junction.t+(i-(count-1)/2)*gap*sign/len));return {x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t};}).filter(Boolean);}
 function wireDestination(w){if(w.junction){const points=junctionPoints(w);if(!points?.length)return null;return {x:points.reduce((v,p)=>v+p.x,0)/points.length,y:points.reduce((v,p)=>v+p.y,0)/points.length,type:'utility',junctionPoints:points};}return w.freeEnd?{...w.freeEnd,type:'utility',freeWireEndpoint:true}:nodes.find(n=>n.id===w.to);}
+function straightSolarMeterRun(a,b,w){
+ const fromMeter=a.equipmentSubtype==='Bidirectional Utility Meter';
+ const meter=fromMeter?a:b,panel=fromMeter?b:a,end=fromMeter?'to':'from';
+ if(meter.equipmentSubtype!=='Bidirectional Utility Meter'||panel.equipmentSubtype!=='Solar Load Center'||w.manualPoints?.length||Number(panel.drawingRotation)||Number(meter.drawingRotation))return null;
+ if(!['manual','auto','straight'].includes(w.routeStyle||'auto'))return null;
+ const port=w[end+'PortId']??w[end+'SolarBus'];
+ if(port==null||!(typeof port==='number'||/^(?:[0-2]|port-[1-3]|solar-bus-input(?:-two)?(?::[0-2])?)$/.test(port)))return null;
+ const bus=solarConnectionPort(panel,port);
+ if(!bus)return null;
+ const rx=20*Math.abs(Number(meter.scaleX)||1),ry=20*Math.abs(Number(meter.scaleY)||1);
+ const dy=(bus.y-meter.y)/ry;
+ if(Math.abs(dy)>.95||Math.abs(bus.x-meter.x)<=rx)return null;
+ const meterX=meter.x+Math.sign(bus.x-meter.x)*rx*Math.sqrt(1-dy*dy);
+ const d='M'+(fromMeter?meterX:bus.x)+' '+bus.y+' H'+(fromMeter?bus.x:meterX);
+ return {d,lx:(bus.x+meterX)/2+8,ly:bus.y-9,handle:null};
+}
 function feederPath(a,b,w={}){
+ const straightMeter=straightSolarMeterRun(a,b,w);
+ if(straightMeter)return straightMeter;
  if((solarConnectionPort(a,w.fromPortId??w.fromSolarBus)||solarConnectionPort(b,w.toPortId??w.toSolarBus))&&(w.routeStyle!=='manual'||[a,b].some(n=>n?.equipmentSubtype==='Bidirectional Utility Meter')&&!(w.manualPoints||[]).length)){const p=wirePortHandle(a,b,w,'from'),q=wirePortHandle(b,a,w,'to');const meter=a.equipmentSubtype==='Bidirectional Utility Meter'?a:b.equipmentSubtype==='Bidirectional Utility Meter'?b:null;let d;if(meter){const fromMeter=meter===a,bus=fromMeter?q:p,mp=fromMeter?p:q,rx=20*(Number(meter.scaleX)||1),ry=20*(Number(meter.scaleY)||1),side=bus.x<meter.x?-1:1;const yy=Math.max(meter.y-ry*.95,Math.min(meter.y+ry*.95,bus.y)),xx=meter.x+side*rx*Math.sqrt(1-((yy-meter.y)/ry)**2);const mid=(bus.x+xx)/2;d=fromMeter?`M${xx} ${yy}H${mid}V${bus.y}H${bus.x}`:`M${bus.x} ${bus.y}H${mid}V${yy}H${xx}`;}else d=solarConnectionPort(b,w.toSolarBus)?`M${p.x} ${p.y}V${q.y}H${q.x}`:`M${p.x} ${p.y}H${q.x}V${q.y}`;return {d,lx:(p.x+q.x)/2+8,ly:(p.y+q.y)/2-9,handle:null};}
  if(w.routeStyle==='manual'){const p=wirePortHandle(a,b,w,'from'),q=wirePortHandle(b,a,w,'to');if(w.freeEnd&&!(w.manualPoints||[]).length){if(p.side==='top'||p.side==='bottom')q.x=p.x;else q.y=p.y;}const raw=[p,...manualAttachedBends(w,p,q,shouldAlignSolarDisconnectBends(a,b)),q],lug=id=>/^(ats|fused|solar-load-center|generator)-(ground|neutral)$/.test(id||'');const pts=raw.reduce((arr,v,i)=>{const last=arr.at(-1);if(last&&Math.abs(last.x-v.x)>.001&&Math.abs(last.y-v.y)>.001){const flexible=(i===1&&lug(w.fromPortId))||(i===raw.length-1&&lug(w.toPortId));const vertical=Math.abs(v.y-last.y)>=Math.abs(v.x-last.x);const verticalApproach=i===raw.length-1&&lug(w.toPortId);arr.push(flexible?(vertical===verticalApproach?{x:v.x,y:last.y}:{x:last.x,y:v.y}):{x:v.x,y:last.y});}arr.push(v);return arr;},[]),mid=pts[Math.floor(pts.length/2)];return {d:pts.map((v,i)=>(i?'L':'M')+v.x+' '+v.y).join(''),lx:mid.x+8,ly:mid.y-9,handle:null};}
  const A=bounds(a),B=bounds(b),dx=b.x-a.x,dy=b.y-a.y,style=w.routeStyle||'auto';
@@ -4717,6 +4735,8 @@ function pairedSolarRoutePoints(path){
  return points;
 }
 function pairedSolarRoute(d,a,b,w,parallel,i,gap){
+ const straightMeter=straightSolarMeterRun(a,b,parallel);
+ if(straightMeter)return straightMeter.d;
  const pts=pairedSolarRoutePoints(d);
  if(pts.length<2)return feederPath(a,b,parallel).d;
  const p=wirePortHandle(a,b,parallel,'from'),q=wirePortHandle(b,a,parallel,'to'),first=pts[0],last=pts.at(-1);
