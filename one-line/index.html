@@ -4451,6 +4451,7 @@ function fitCircularMeterPorts(d,a,b){if(![a,b].some(n=>n?.equipmentSubtype==='B
 function junctionPoints(w){const parent=wires.find(v=>v.id===w.junction?.wireId);if(!parent||parent.junction)return null;const a=nodes.find(n=>n.id===parent.from),b=wireDestination(parent);if(!a||!b)return null;const route=feederPath(a,b,parent),count=Number(parent.parallelCount)||1,gap=Number(parent.parallelSpacing)||8;return Array.from({length:count},(_,i)=>{const parallel={...parent};for(const [end,node] of [['from',a],['to',b]]){const g=solarTerminalGroups(node).find(g=>g.id===parent[end+'PortId']);if(g&&g.points[i])parallel[end+'PortId']=g.id+':'+i;}const d=pairedSolarRoute(route.d,a,b,parent,parallel,i,gap);const pts=Array.from(d.matchAll(/([ML])\s*(-?[\d.]+)\s+(-?[\d.]+)/g),m=>({x:+m[2],y:+m[3]}));const j=Math.min(w.junction.segment,pts.length-2);if(j<0)return null;const p=pts[j],q=pts[j+1],len=Math.hypot(q.x-p.x,q.y-p.y)||1;const source=nodes.find(n=>n.id===w.from),approach=(w.manualPoints||[]).at(-1)||source||p;const horizontal=Math.abs(q.x-p.x)>Math.abs(q.y-p.y);const sign=horizontal?(approach.y<p.y?-1:1)*Math.sign(q.x-p.x||1):(approach.x<p.x?1:-1)*Math.sign(q.y-p.y||1);const t=Math.max(.02,Math.min(.98,w.junction.t+(i-(count-1)/2)*gap*sign/len));return {x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t};}).filter(Boolean);}
 function wireDestination(w){if(w.junction){const points=junctionPoints(w);if(!points?.length)return null;return {x:points.reduce((v,p)=>v+p.x,0)/points.length,y:points.reduce((v,p)=>v+p.y,0)/points.length,type:'utility',junctionPoints:points};}return w.freeEnd?{...w.freeEnd,type:'utility',freeWireEndpoint:true}:nodes.find(n=>n.id===w.to);}
 function straightSolarMeterRun(a,b,w){
+ if(!a||!b)return null;
  const fromMeter=a.equipmentSubtype==='Bidirectional Utility Meter';
  const meter=fromMeter?a:b,panel=fromMeter?b:a,end=fromMeter?'to':'from';
  if(meter.equipmentSubtype!=='Bidirectional Utility Meter'||panel.equipmentSubtype!=='Solar Load Center'||w.manualPoints?.length||Number(panel.drawingRotation)||Number(meter.drawingRotation))return null;
@@ -7810,7 +7811,7 @@ if(selected.kind==='wire'){
  const section=document.createElement('details');section.className='equipment-category properties-common';section.open=true;
  section.innerHTML='<summary>Formatting</summary><div class="shared-text-editor feeder-label-editor"><div class="shared-selected-label">Selected: Connection conductor</div><div class="shared-text-grid"><label class="field">Font size<input data-shared-size type="number" min="1" max="144" step="0.1"></label><label class="field">Style<select data-shared-style><option value="normal">Regular</option><option value="bold">Bold</option><option value="italic">Italic</option></select></label><label class="field">Horizontal<input data-shared-x type="number" step="1"></label><label class="field">Vertical<input data-shared-y type="number" step="1"></label><label class="field">Rotation (degrees)<input data-shared-angle type="number" min="-360" max="360" step="1"></label></div></div>';
  inspector.appendChild(section);
- const from=nodes.find(n=>n.id===item.from),to=nodes.find(n=>n.id===item.to);
+ const from=nodes.find(n=>n.id===item.from),to=wireDestination(item);
  const isOldGroundDefault=(from?.type==='groundterminal'||to?.type==='groundterminal')&&item.parallelColors?.length===1&&item.parallelColors[0]?.toLowerCase()==='#16a34a';
  if(isOldGroundDefault)item.parallelColors=['#111111'];
  const paletteRoot=section.querySelector('.shared-text-editor');
@@ -7868,18 +7869,18 @@ if(selected.kind==='wire'){
    section.querySelector('[data-shared-style]')?.closest('label')?.remove();
    section.querySelector('[data-shared-angle]')?.closest('label')?.remove();
    const x=section.querySelector('[data-shared-x]'),y=section.querySelector('[data-shared-y]');
-   const route=feederPath(from,to,item);
+   const route=from&&to?feederPath(from,to,item):null;
    const horizontal=['left','right'].includes(item.fromSide)&&['left','right'].includes(item.toSide);
    const vertical=['top','bottom'].includes(item.fromSide)&&['top','bottom'].includes(item.toSide);
    x.closest('label').querySelector('label')?.remove();
    x.closest('label').firstChild.textContent='Horizontal conductor position';
    y.closest('label').firstChild.textContent='Vertical conductor position';
-   x.value=horizontal?0:(route.handle?.axis==='x'?Math.round(route.handle.x):0);
-   y.value=vertical?0:(route.handle?.axis==='y'?Math.round(route.handle.y):0);
-   x.disabled=horizontal;y.disabled=vertical;
+   x.value=horizontal?0:(route?.handle?.axis==='x'?Math.round(route.handle.x):0);
+   y.value=vertical?0:(route?.handle?.axis==='y'?Math.round(route.handle.y):0);
+   x.disabled=!route||horizontal;y.disabled=!route||vertical;
    for(const [input,axis] of [[x,'x'],[y,'y']])input.addEventListener('input',()=>{
      if(input.value.trim()===''||!Number.isFinite(Number(input.value)))return;
-     if(route.handle?.axis!==axis)return;
+     if(route?.handle?.axis!==axis)return;
      item.routeOffset=Number(input.value);renderCanvasOnly();
    });
    // Unlabeled conductor position belongs after the color controls, not above them.
