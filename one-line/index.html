@@ -2074,13 +2074,15 @@ function visibleDrawingBounds(){
 }
 function notePlacementBounds(a){const size=Number(a.fontSize)||12,lines=String(a.text||'').split('\n'),w=Math.max(40,...lines.map(t=>t.length*size*.65)),h=lines.length*size*1.4;const numbered=a.kind==='numbered-note',radius=numbered?(Number(a.symbolSize)||30)/2:8;return {l:Math.max(radius+8,a.leader?a.x-Number(a.endX??a.x):0),r:Math.max(w+(numbered?radius+(Number(a.gap)||12):8),a.leader?Number(a.endX??a.x)-a.x:0)+8,t:Math.max(radius,h,a.leader?a.y-Number(a.endY??a.y):0)+8,b:Math.max(radius,h,a.leader?Number(a.endY??a.y)-a.y:0)+8};}
 function placeNewEquipmentWithoutOverlap(n,isNote=false,image=false){
- const gap=12,planSymbol=drawingView==='plan'&&n.type==='plansymbol';
- const b=image?{l:0,r:n.w,t:0,b:n.h}:isNote?notePlacementBounds(n):planSymbol?planSymbolPlacementBounds(n):bounds(n);
+ const gap=12,measuredEquipment=node=>node.type==='solar'||(drawingView==='plan'&&node.type==='plansymbol');
+ const measureNew=!isNote&&!image&&measuredEquipment(n);
+ const b=image?{l:0,r:n.w,t:0,b:n.h}:isNote?notePlacementBounds(n):measureNew?symbolPlacementBounds(n):bounds(n);
  const section=image?null:guideSectionBounds(),visible=visibleDrawingBounds();
  const full={left:18,right:982,top:16,bottom:sheetDrawingBottom()};
  const area=visible&&visible.left<visible.right&&visible.top<visible.bottom?visible:full;
  const occupied=nodes.filter(other=>other.type!=='planroom'&&!other.layerHidden).map(other=>{
-  const q=planSymbol&&other.type==='plansymbol'?planSymbolPlacementBounds(other,$('nodes').querySelector('[data-node="'+other.id+'"] > .equipment-symbol')):bounds(other);return {left:other.x-q.l-gap,right:other.x+q.r+gap,top:other.y-q.t-gap,bottom:other.y+q.b+gap};
+  const q=measuredEquipment(other)?symbolPlacementBounds(other,$('nodes').querySelector('[data-node="'+other.id+'"] > .equipment-symbol')):bounds(other);
+  return {left:other.x-q.l-gap,right:other.x+q.r+gap,top:other.y-q.t-gap,bottom:other.y+q.b+gap};
  });
  occupied.push(...annotations.filter(a=>!a.layerHidden).map(a=>{const q=notePlacementBounds(a);return {left:a.x-q.l-gap,right:a.x+q.r+gap,top:a.y-q.t-gap,bottom:a.y+q.b+gap};}));
  occupied.push(...personalImages.filter(im=>!im.layerHidden&&['logo','sign'].includes(im.kind)).map(im=>({
@@ -2110,7 +2112,7 @@ function placeNewEquipmentWithoutOverlap(n,isNote=false,image=false){
  }
  const preferred=section&&{left:Math.max(area.left,section.left),right:Math.min(area.right,section.right),
   top:Math.max(area.top,section.top),bottom:Math.min(area.bottom,section.bottom)};
- const position=(preferred&&findSpace(preferred))||findSpace(area)||(planSymbol&&area!==full?findSpace(full):null);
+ const position=(preferred&&findSpace(preferred))||findSpace(area)||(measureNew&&area!==full?findSpace(full):null);
  if(position){n.x=position.x;n.y=position.y;return;}
  // If the view is crowded or the item is larger than it, keep the item in view.
  const placeAxis=(value,lo,hi,before,after)=>{
@@ -2225,7 +2227,7 @@ function clampEquipmentScale(node,value){
  const start=equipmentPlacementScale(node);
  return Math.max(.1*start,Math.min(8*start,value));
 }
-function measurePlanSymbol(node,art){
+function measureEquipmentSymbol(node,art){
  if(art)return art.getBBox();
  const root=$('nodes');
  if(!root)return null;
@@ -2236,8 +2238,8 @@ function measurePlanSymbol(node,art){
  root.append(probe);
  try{return probe.getBBox();}finally{probe.remove();}
 }
-function planSymbolPlacementBounds(node,art){
- const box=measurePlanSymbol(node,art);
+function symbolPlacementBounds(node,art){
+ const box=measureEquipmentSymbol(node,art);
  if(!box||(!box.width&&!box.height))return bounds(node);
  const sx=Number(node.scaleX)||1,sy=Number(node.scaleY)||1;
  const angle=(Number(node.drawingRotation)||0)*Math.PI/180,cos=Math.cos(angle),sin=Math.sin(angle);
@@ -2248,14 +2250,14 @@ function planSymbolPlacementBounds(node,art){
  return {l:Math.max(0,-Math.min(...xs))+pad,r:Math.max(0,Math.max(...xs))+pad,t:Math.max(0,-Math.min(...ys))+pad,b:Math.max(0,Math.max(...ys))+pad};
 }
 function defaultPlanSymbolScale(node){
- const box=measurePlanSymbol(node);
+ const box=measureEquipmentSymbol(node);
  const bounds=baseBounds(node);
  const extent=Math.max(box?.width||0,box?.height||0)||Math.max(bounds.l+bounds.r,bounds.t+bounds.b);
  const longerSymbol=additionalPlanReceptacles[node.equipmentSubtype]?.[1]==='raceway'||['Under-Counter Light','Track Light'].includes(node.equipmentSubtype);
  const targetExtent=longerSymbol?48:node.equipmentSubtype==='Pool Light (2 Fixtures)'?44:30;
  return extent>0?targetExtent/extent:1;
 }
-function add(type,x,y,symbolName){if(x==null&&y==null)syncPlacementSheet();const t=types.find(t=>t[0]===type),n={id:next++,type,x:x??(type==='planroom'?500:180+(nodes.length%4)*190),y:y??(type==='planroom'?350:110+Math.floor(nodes.length/4)*145),name:(type==='groundterminal'||type==='neutralterminal'||type==='meter'?'':t[1]),voltage:'',amps:'',kaic:'',kva:'',notes:''};if(['planpanel','plantransformer','plangenerator','planclearance'].includes(type)){n.planWidthIn=type==='planpanel'?20:36;n.planDepthIn=type==='planpanel'?6:type==='planclearance'?42:24;}if(type==='planwall'){n.name='';n.wallLengthIn=120;n.wallThicknessIn=6;n.wallAngle=0;}if(type==='plandimension'){n.name='Dimension';n.dimensionLengthIn=120;n.dimensionAngle=0;n.dimensionOffset=25;}if(type==='plandoor'){n.name='';n.notes='';n.doorWidthIn=36;n.doorAngle=0;n.doorHand='left';n.doorStyle='swing';n.slideConfig='single';}if(type==='planwindow'){n.name='';n.notes='';n.windowStyle='Fixed Window';n.windowWidthIn=48;n.windowAngle=0;}if(type==='plansymbol'){n.symbolAngle=0;n.panelCircuit='';n.symbolDescription='';}if(type==='plansymbol'&&symbolName){n.name=symbolName;n.equipmentSubtype=symbolName;}if(type==='planroom'){n.name='';n.roomLengthIn=240;n.roomWidthIn=144;n.wallInches=6;}if(type==='planpanel'){n.name='Panel A';n.planInsideLabel='Panel A';n.planOutsideLabel='Panel A';n.showPlanOutsideLabel=false;}if(type==='plantransformer'){n.name='Transformer';n.showPlanOutsideLabel=false;}if(type==='plangenerator'){n.name='Generator';n.showPlanOutsideLabel=false;}if(type==='transformer'){n.primaryVoltage='480V, 3Ø';n.secondaryVoltage='208Y/120V, 3Ø';}if(x==null&&y==null){const sizeSetting=$('newEquipmentSize').value,requestedScale=sizeSetting==='custom'?Number($('customEquipmentSize').value):Number(sizeSetting);const placementScale=Math.max(.1,Math.min(8,(Number.isFinite(requestedScale)&&requestedScale>0?requestedScale:100)/100));const guided=activeGuideEquipmentPlacement(type,placementScale);if(guided){n.x=guided.x;n.y=guided.y;}else {const visible=visibleEquipmentPlacement(type,lastVisiblePlacementCount++);if(visible){n.x=visible.x;n.y=visible.y;}}}const chosen=$('newEquipmentSize').value;const requested=chosen==='custom'?Number($('customEquipmentSize').value):Number(chosen);const size=Math.max(10,Math.min(800,Number.isFinite(requested)&&requested>0?requested:100))/100;if(drawingView==='plan'&&type==='plansymbol'&&planSymbolPlacementNames.has(symbolName))n.placementScale=defaultPlanSymbolScale(n);n.scaleX=n.placementScale??size;n.scaleY=n.placementScale??size;n.appearanceMode=$('newEquipmentAppearance').value==='proportional'?'proportional':'consistent';clampEquipmentToSheet(n);if(x==null&&y==null&&drawingView==='plan'&&type==='plansymbol'){
+function add(type,x,y,symbolName){if(x==null&&y==null)syncPlacementSheet();const t=types.find(t=>t[0]===type),n={id:next++,type,x:x??(type==='planroom'?500:180+(nodes.length%4)*190),y:y??(type==='planroom'?350:110+Math.floor(nodes.length/4)*145),name:(type==='groundterminal'||type==='neutralterminal'||type==='meter'?'':t[1]),voltage:'',amps:'',kaic:'',kva:'',notes:''};if(['planpanel','plantransformer','plangenerator','planclearance'].includes(type)){n.planWidthIn=type==='planpanel'?20:36;n.planDepthIn=type==='planpanel'?6:type==='planclearance'?42:24;}if(type==='planwall'){n.name='';n.wallLengthIn=120;n.wallThicknessIn=6;n.wallAngle=0;}if(type==='plandimension'){n.name='Dimension';n.dimensionLengthIn=120;n.dimensionAngle=0;n.dimensionOffset=25;}if(type==='plandoor'){n.name='';n.notes='';n.doorWidthIn=36;n.doorAngle=0;n.doorHand='left';n.doorStyle='swing';n.slideConfig='single';}if(type==='planwindow'){n.name='';n.notes='';n.windowStyle='Fixed Window';n.windowWidthIn=48;n.windowAngle=0;}if(type==='plansymbol'){n.symbolAngle=0;n.panelCircuit='';n.symbolDescription='';}if((type==='plansymbol'||type==='solar')&&symbolName){n.name=symbolName;n.equipmentSubtype=symbolName;}if(type==='planroom'){n.name='';n.roomLengthIn=240;n.roomWidthIn=144;n.wallInches=6;}if(type==='planpanel'){n.name='Panel A';n.planInsideLabel='Panel A';n.planOutsideLabel='Panel A';n.showPlanOutsideLabel=false;}if(type==='plantransformer'){n.name='Transformer';n.showPlanOutsideLabel=false;}if(type==='plangenerator'){n.name='Generator';n.showPlanOutsideLabel=false;}if(type==='transformer'){n.primaryVoltage='480V, 3Ø';n.secondaryVoltage='208Y/120V, 3Ø';}if(x==null&&y==null){const sizeSetting=$('newEquipmentSize').value,requestedScale=sizeSetting==='custom'?Number($('customEquipmentSize').value):Number(sizeSetting);const placementScale=Math.max(.1,Math.min(8,(Number.isFinite(requestedScale)&&requestedScale>0?requestedScale:100)/100));const guided=activeGuideEquipmentPlacement(type,placementScale);if(guided){n.x=guided.x;n.y=guided.y;}else {const visible=visibleEquipmentPlacement(type,lastVisiblePlacementCount++);if(visible){n.x=visible.x;n.y=visible.y;}}}const chosen=$('newEquipmentSize').value;const requested=chosen==='custom'?Number($('customEquipmentSize').value):Number(chosen);const size=Math.max(10,Math.min(800,Number.isFinite(requested)&&requested>0?requested:100))/100;if(drawingView==='plan'&&type==='plansymbol'&&planSymbolPlacementNames.has(symbolName))n.placementScale=defaultPlanSymbolScale(n);n.scaleX=n.placementScale??size;n.scaleY=n.placementScale??size;n.appearanceMode=$('newEquipmentAppearance').value==='proportional'?'proportional':'consistent';clampEquipmentToSheet(n);if(x==null&&y==null&&drawingView==='plan'&&type==='plansymbol'){
  const room=nodes.find(v=>v.type==='planroom'&&!v.layerHidden);
  if(room){
   const px=planUnitsPerInch(),halfW=Math.max(1,Number(room.roomLengthIn??240))*px/2,halfH=Math.max(1,Number(room.roomWidthIn??144))*px/2;
