@@ -8994,7 +8994,16 @@ window.addEventListener('resize',positionDrawingLayersPanel,{passive:true});
 window.addEventListener('scroll',positionDrawingLayersPanel,{passive:true});
 if(window.ResizeObserver)new ResizeObserver(positionDrawingLayersPanel).observe($('viewport'));
 let drawingObjectClipboard=null;
+const drawingClipboardMarkerPrefix='LoadCalcPro drawing clipboard: ';
 let drawingSelectAllPending=false;
+function isDrawingClipboardMarker(text){return text.startsWith(drawingClipboardMarkerPrefix);}
+function useDrawingClipboard(text){
+ const copy=drawingObjectClipboard;
+ return !!copy&&(text===copy.marker||copy.systemState==='pending'||copy.systemState==='fallback');
+}
+window.addEventListener('blur',()=>{
+ if(drawingObjectClipboard?.systemState==='fallback')drawingObjectClipboard.systemState='external';
+});
 // A new mouse selection cancels the full-drawing selection snapshot.
 $('svg').addEventListener('pointerdown',e=>{if(e.button===0)drawingSelectAllPending=false;},true);
 const drawingMenu=document.createElement('div');
@@ -9002,7 +9011,7 @@ drawingMenu.id='drawingObjectMenu';
 drawingMenu.style.cssText='position:fixed;z-index:100000;display:none;background:white;color:#18242b;border:1px solid #aebbc2;border-radius:6px;box-shadow:0 4px 18px #0003;padding:5px;min-width:155px;font:13px Arial,sans-serif';
 document.body.appendChild(drawingMenu);
 function closeDrawingMenu(){drawingMenu.style.display='none';drawingMenu.replaceChildren();$('drawingEditMenuButton')?.setAttribute('aria-expanded','false');}
-function copyDrawingObject(){
+function copyDrawingObject({clipboardData=null,publish=true}={}){
  const copyAll=drawingSelectAllPending;
  const nodeIds=new Set(copyAll?nodes.map(n=>n.id):selectedNodeIds);
  const lineIds=new Set(copyAll?drawnLines.map(l=>l.id):selectedLineIds);
@@ -9027,8 +9036,24 @@ function copyDrawingObject(){
   if(item&&!item.locked)objects.push({kind:selected.kind==='measured-area'?'polyroute':selected.kind,data:structuredClone(item)});
  }
  if(!objects.length)return false;
- drawingObjectClipboard={objects,pastes:0};
+ const marker=drawingClipboardMarkerPrefix+(globalThis.crypto?.randomUUID?.()??Date.now()+'-'+Math.random());
+ const copy={objects,pastes:0,marker,systemState:'fallback'};
+ drawingObjectClipboard=copy;
+ if(publish){
+  if(clipboardData){
+   try{clipboardData.setData('text/plain',marker);copy.systemState='written';}catch(_){}
+  }else if(navigator.clipboard?.writeText){
+   copy.systemState='pending';
+   navigator.clipboard.writeText(marker).then(()=>{copy.systemState='written';},()=>{copy.systemState='fallback';});
+  }
+ }
  $('status').textContent=objects.length+' drawing item(s) copied. Use Ctrl+V or right-click Paste.';
+ return true;
+}
+function duplicateDrawingObject(){
+ const previous=drawingObjectClipboard;
+ if(!copyDrawingObject({publish:false}))return false;
+ try{pasteDrawingObject();}finally{drawingObjectClipboard=previous;}
  return true;
 }
 function pasteDrawingObject(){
@@ -9536,20 +9561,21 @@ function pasteClipboardText(text){
  $('status').textContent='Text pasted as an editable drawing note.';
 }
 async function pasteFromDrawingContextMenu(){
+ if(useDrawingClipboard('')){pasteDrawingObject();return;}
  try{
   if(!navigator.clipboard?.read)throw Error('Clipboard API unavailable');
   const entries=await navigator.clipboard.read();
+  const textEntry=entries.find(entry=>entry.types.includes('text/plain'));
+  const text=textEntry?await (await textEntry.getType('text/plain')).text():'';
+  if(useDrawingClipboard(text)){pasteDrawingObject();return;}
   for(const entry of entries){
    const type=entry.types.find(t=>drawingClipboardImageTypes.includes(t));
    if(type){await pasteClipboardImage(await entry.getType(type));return;}
   }
-  if(drawingObjectClipboard){pasteDrawingObject();return;}
-  const textEntry=entries.find(entry=>entry.types.includes('text/plain'));
-  const text=textEntry?await (await textEntry.getType('text/plain')).text():'';
-  if(text.trim()){pasteClipboardText(text);return;}
-  $('status').textContent='No supported text or image found in clipboard.';
+  if(!isDrawingClipboardMarker(text)&&text.trim()){pasteClipboardText(text);return;}
+  $('status').textContent='No supported drawing item, text, or image found in clipboard.';
  }catch(error){
-  if(drawingObjectClipboard){pasteDrawingObject();return;}
+  if(drawingObjectClipboard?.systemState!=='external'&&drawingObjectClipboard){pasteDrawingObject();return;}
   $('status').textContent='Clipboard access is unavailable. Use Ctrl + V to paste.';
  }
 }
@@ -9577,7 +9603,7 @@ $('svg').addEventListener('contextmenu',e=>{
 function openDrawingEditMenu(x,y){
  finishPropertyHistory();
  closeDrawingMenu();
- const entries=[['Undo','Ctrl+Z',()=>applyDrawingHistory(false),!hasDrawingHistory(false)],['Redo','Ctrl+Shift+Z',()=>applyDrawingHistory(true),!hasDrawingHistory(true)],['Cut','Ctrl+X',()=>{if(copyDrawingObject())deleteDrawingObject()},!selected],['Copy','Ctrl+C',()=>copyDrawingObject(),!selected&&!drawingSelectAllPending],['Paste','Ctrl+V',pasteFromDrawingContextMenu,false],['Duplicate','Ctrl+D',()=>{if(copyDrawingObject())pasteDrawingObject()},!selected],['Group','',()=>{const members=nodes.filter(n=>selectedNodeIds.has(n.id)&&!n.locked);if(members.length<2)return;const groups=new Set(members.map(n=>n.objectGroup).filter(Boolean));const g='group-'+next++;for(const n of nodes)if(!n.locked&&(selectedNodeIds.has(n.id)||groups.has(n.objectGroup))){n.objectGroup=g;selectedNodeIds.add(n.id);}render();},selectedNodeIds.size<2],['Ungroup','',()=>{const groups=new Set(nodes.filter(n=>selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)).map(n=>n.objectGroup).filter(Boolean));for(const n of nodes)if(groups.has(n.objectGroup))delete n.objectGroup;render();},!nodes.some(n=>n.objectGroup&&(selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)))],['Save as Custom Symbol','',()=>{},true],['Delete','Delete',()=>deleteDrawingObject(),!selected]];
+ const entries=[['Undo','Ctrl+Z',()=>applyDrawingHistory(false),!hasDrawingHistory(false)],['Redo','Ctrl+Shift+Z',()=>applyDrawingHistory(true),!hasDrawingHistory(true)],['Cut','Ctrl+X',()=>{if(copyDrawingObject())deleteDrawingObject()},!selected],['Copy','Ctrl+C',()=>copyDrawingObject(),!selected&&!drawingSelectAllPending],['Paste','Ctrl+V',pasteFromDrawingContextMenu,false],['Duplicate','Ctrl+D',duplicateDrawingObject,!selected],['Group','',()=>{const members=nodes.filter(n=>selectedNodeIds.has(n.id)&&!n.locked);if(members.length<2)return;const groups=new Set(members.map(n=>n.objectGroup).filter(Boolean));const g='group-'+next++;for(const n of nodes)if(!n.locked&&(selectedNodeIds.has(n.id)||groups.has(n.objectGroup))){n.objectGroup=g;selectedNodeIds.add(n.id);}render();},selectedNodeIds.size<2],['Ungroup','',()=>{const groups=new Set(nodes.filter(n=>selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)).map(n=>n.objectGroup).filter(Boolean));for(const n of nodes)if(groups.has(n.objectGroup))delete n.objectGroup;render();},!nodes.some(n=>n.objectGroup&&(selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)))],['Save as Custom Symbol','',()=>{},true],['Delete','Delete',()=>deleteDrawingObject(),!selected]];
  for(const [label,shortcut,action,disabled] of entries){const button=document.createElement('button');button.type='button';button.disabled=disabled;button.style.cssText='display:flex;justify-content:space-between;gap:18px;width:100%;text-align:left;padding:6px 8px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer';const name=document.createElement('span'),key=document.createElement('span');name.textContent=label;key.textContent=shortcut;key.style.opacity='.65';button.append(name,key);button.onclick=()=>{closeDrawingMenu();if(label==='Undo'||label==='Redo'){finishPropertyHistory();action();return;}beginRectangleHistory();try{action();}finally{setTimeout(endRectangleHistory,0);}};drawingMenu.appendChild(button);}
  drawingMenu.style.display='block';drawingMenu.style.left=Math.max(0,Math.min(x,window.innerWidth-drawingMenu.offsetWidth-5))+'px';drawingMenu.style.top=Math.max(0,Math.min(y,window.innerHeight-drawingMenu.offsetHeight-5))+'px';$('drawingEditMenuButton').setAttribute('aria-expanded','true');
 }
@@ -9607,15 +9633,28 @@ window.addEventListener('keydown',e=>{
   e.preventDefault();closeDrawingMenu();deleteDrawingObject();return;
  }
  if(!(e.metaKey||e.ctrlKey)||e.altKey)return;
- if(e.key.toLowerCase()==='d'&&copyDrawingObject()){e.preventDefault();pasteDrawingObject();}
- if(e.key.toLowerCase()==='c'&&copyDrawingObject())e.preventDefault();
- if(e.key.toLowerCase()==='x'&&copyDrawingObject()){e.preventDefault();deleteDrawingObject();}
+ if(e.key.toLowerCase()==='d'&&duplicateDrawingObject())e.preventDefault();
 });
-// Inspect the current system clipboard before using the in-app drawing clipboard.
+function drawingClipboardTextEditing(focus){
+ return focus&&(/INPUT|TEXTAREA|SELECT/.test(focus.tagName)||focus.isContentEditable||focus.closest?.('dialog[open]'));
+}
+for(const action of ['copy','cut'])window.addEventListener(action,event=>{
+ if(event.defaultPrevented||!event.clipboardData||drawingClipboardTextEditing(document.activeElement)||window.getSelection()?.isCollapsed===false)return;
+ if(!copyDrawingObject({clipboardData:event.clipboardData}))return;
+ event.preventDefault();
+ if(action==='cut')deleteDrawingObject();
+});
 window.addEventListener('paste',e=>{
  if(e.defaultPrevented||!e.clipboardData)return;
  const focus=document.activeElement,data=e.clipboardData;
  if(focus?.closest('dialog[open]'))return;
+ const text=data.getData('text/plain');
+ const editing=drawingClipboardTextEditing(focus);
+ if(isDrawingClipboardMarker(text)||(!editing&&useDrawingClipboard(text))){
+  e.preventDefault();
+  if(!editing&&useDrawingClipboard(text))pasteDrawingObject();
+  return;
+ }
  const imageItem=Array.from(data.items||[]).find(item=>item.kind==='file'&&drawingClipboardImageTypes.includes(item.type));
  const file=imageItem?.getAsFile()||Array.from(data.files||[]).find(item=>drawingClipboardImageTypes.includes(item.type));
  if(file){
@@ -9624,10 +9663,7 @@ window.addEventListener('paste',e=>{
   pasteClipboardImage(file);
   return;
  }
- if(focus&&(/INPUT|TEXTAREA|SELECT/.test(focus.tagName)||focus.isContentEditable))return;
- if(drawingObjectClipboard){e.preventDefault();pasteDrawingObject();return;}
- const text=data.getData('text/plain');
- if(text.trim()){e.preventDefault();pasteClipboardText(text);}
+ if(!editing&&text.trim()){e.preventDefault();pasteClipboardText(text);}
 });
 window.addEventListener('keydown',e=>{if(e.key!=='Delete'&&e.key!=='Backspace')return;const el=document.activeElement;if(el&&(/INPUT|TEXTAREA|SELECT/.test(el.tagName)||el.isContentEditable))return;if(selected){e.preventDefault();deleteSelectedItem();}});
 const deleteSelectedItem=()=>{if(!selected){$('status').textContent='Select an item on the drawing first.';return;}if(selected.kind==='personalImage'){personalImages=personalImages.filter(im=>im.kind!==selected.id);}else if(selected.kind==='line'){drawnLines=drawnLines.filter(l=>!selectedLineIds.has(l.id)&&l.id!==selected.id);selectedLineIds.clear();}else if(selected.kind==='annotation'){annotations=annotations.filter(a=>a.id!==selected.id)}else if(selected.kind==='node'){nodes=nodes.filter(n=>n.id!==selected.id);wires=wires.filter(w=>w.from!==selected.id&&w.to!==selected.id);annotations.forEach(a=>{if(a.targetId===selected.id){a.targetId=null;a.endX=a.endX??a.x+80;a.endY=a.endY??a.y+30}})}else if(selected.kind==='polyroute'){polyRoutes=polyRoutes.filter(r=>r.id!==selected.id)}else wires=wires.filter(w=>w.id!==selected.id);selected=null;activeInnerKey=null;selectedLineIds.clear();selectedNodeIds.clear();render();$('status').textContent='Selected drawing item deleted. Select another item to edit its Properties.';};$('new').onclick=()=>{if(!confirm('Start a new project? Unsaved work will be lost.'))return;pdfSaveProjectId=null;projectFileName='';projectFileHandle=null;projectFileSession++;pdfSaveHandles.clear();rectangleUndo.length=rectangleRedo.length=ocrUndoHistory.length=ocrRedoHistory.length=0;rectangleTransaction=null;restoreRoundedToolSettings();viewState.one=null;viewState.plan=null;viewState.ladder=null;drawingView='plan';document.body.dataset.drawingView='plan';document.querySelectorAll('[data-drawing-tab]').forEach(b=>b.classList.toggle('active',b.dataset.drawingTab==='plan'));nodes=[];wires=[];annotations=[];drawnLines=[];polyRoutes=[];personalImages=[];try{const logo=localStorage.getItem('loadcalcprox-logo');if(logo)putImage('logo',logo,null,false);}catch{}selected=null;next=1;$('project').value='';$('projectNumber').value='';$('drawingTitle').value='ELECTRICAL PLAN VIEW';$('sheetNumber').value='E-001';$('address').value='';viewState=emptySheetState();initializeSheets();render()};if($('riser'))$('riser').onclick=()=>{if(nodes.length&&!confirm('Replace current drawing with the 400A riser example?'))return;nodes=[];wires=[];annotations=[];next=1;$('project').value='400A Residential Service Riser';$('type').value='Residential';$('voltage').value='120/240V, 1Ø';const specs=[['metercombo',425,260,'400A METER COMBO','400'],['panel',710,170,'PANEL A','200'],['panel',865,170,'PANEL B','200'],['panel',195,350,'PANEL P','100'],['bond',425,465,'BONDING TERMINAL',''],['electrode',425,552,'GROUND ROD','']];specs.forEach(([t,x,y,name,amps])=>{add(t,x,y);const n=nodes[nodes.length-1];n.name=name;n.amps=amps});const connect=(a,b,label,conductors='')=>wires.push({id:next++,from:nodes[a].id,to:nodes[b].id,label,amps:String(nodes[b].amps||''),conductors,neutral:'',egc:'',length:'',notes:''});connect(0,1,'① 200A FEEDER','3 × 3/0 CU THHN · 2 in. conduit');connect(0,2,'① 200A FEEDER','3 × 3/0 CU THHN · 2 in. conduit');connect(0,3,'② 100A FEEDER','Conductor sizes: verify');connect(0,4,'GEC / BOND','Verify electrode sizing');connect(4,5,'GROUND ROD');selected=null;gridOn=false;$('gridBackground').setAttribute('fill','white');$('gridToggle').textContent='Grid: Off';render();$('status').textContent='Professional 400A riser example. Conceptual layout only: verify all conductor sizes, equipment ratings, grounding and installation details.'};if($('auto'))$('auto').onclick=()=>{if(nodes.length&&!confirm('Replace current drawing with the example?'))return;nodes=[];wires=[];annotations=[];next=1;[['utility',200,95],['meter',200,220],['disconnect',200,345],['transformer',200,490],['panel',530,490]].forEach(([t,x,y])=>add(t,x,y));for(let i=0;i<4;i++)wires.push({id:next++,from:nodes[i].id,to:nodes[i+1].id,label:i===2?'PRIMARY FEEDER':'',amps:'',conductors:'',neutral:'',egc:'',length:''});nodes[2].name='MSB-1';nodes[3].name='TX-1';nodes[4].name='LP-1';selected=null;render();$('status').textContent='Example created. Edit the equipment and feeder properties.'};$('mainSite').onclick=()=>{window.location.href='../index.html'};$('calculators').onclick=()=>{window.location.href='../staging-member-dashboard.html'};function closeDrawingFileMenu(){ $('printSavePanel').hidden=true;$('printToggle').setAttribute('aria-expanded','false');$('printChevron').textContent='▾'; } $('printToggle').onclick=()=>{const panel=$('printSavePanel');if(!panel.hidden){closeDrawingFileMenu();return;}const r=$('printToggle').getBoundingClientRect();panel.hidden=false;panel.style.left=Math.max(5,Math.min(r.left,window.innerWidth-panel.offsetWidth-5))+'px';panel.style.top=Math.max(5,Math.min(r.bottom+3,window.innerHeight-panel.offsetHeight-5))+'px';$('printToggle').setAttribute('aria-expanded','true');$('printChevron').textContent='▴';};document.addEventListener('pointerdown',e=>{if(!e.target.closest('#printSavePanel,#printToggle'))closeDrawingFileMenu();},true);document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawingFileMenu();});$('printSavePanel').addEventListener('click',e=>{if(e.target.closest('button'))closeDrawingFileMenu();});function packPdfProject(snapshot){const sources=[],ids=new Map();const packed=JSON.parse(JSON.stringify(snapshot,(key,value)=>{if(value&&typeof value==='object'&&!Array.isArray(value)&&typeof value.pdfSource==='string'&&value.pdfSource){let id=ids.get(value.pdfSource);if(id===undefined){id=sources.length;ids.set(value.pdfSource,id);sources.push(value.pdfSource);}const {pdfSource,...rest}=value;return {...rest,pdfSourceRef:id};}return value;}));packed.pdfSources=sources;packed.version=12;return packed;}
