@@ -6222,7 +6222,7 @@ const electricalKeys=['voltage','phase','mainType','amps','rating','fuseAmps','f
   const title=defs.find(def=>['equipmentTitle','subtypeTitle','symbolDesignation'].includes(def[0]));
   const extraLabels=collectedLabels.length&&title?defs.filter(def=>def===title||def.length>=6):collectedLabels;
   let syncSymbolText=()=>{};
-  if(extraLabels.length){
+  if(extraLabels.length&&!(drawingView==='plan'&&item.type==='plansymbol')){
    const section=document.createElement('div');
    section.innerHTML='<label class="field">Equipment Text<select aria-label="Equipment text to edit"></select></label><label class="field">Text<textarea rows="2"></textarea></label>';
    const picker=section.querySelector('select'),text=section.querySelector('textarea');
