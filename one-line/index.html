@@ -4385,9 +4385,10 @@ function baseBounds(n){
 const measuredPlanSymbolBounds=new Map();
 function refreshPlanSymbolSelectionBounds(){
  const root=document.getElementById('nodes');if(!root)return;
+ const groups=new Map(Array.from(root.querySelectorAll('g.node[data-node]'),el=>[el.getAttribute('data-node'),el]));
  for(const node of nodes){
   if(!['plansymbol','plandoor'].includes(node.type)||node.layerHidden)continue;
-  const group=Array.from(root.querySelectorAll('g.node[data-node]')).find(el=>el.getAttribute('data-node')===String(node.id));
+  const group=groups.get(String(node.id));
   const art=group?.querySelector(':scope > g.equipment-symbol');
   if(!art)continue;
   const door=node.type==='plandoor'?art.querySelector('[data-plan-door-symbol]'):null;
@@ -7229,7 +7230,7 @@ function refreshStrokeSelectionTargets(){
  }
  for(const [shape,hit] of pendingHits)shape.parentNode?.insertBefore(hit,shape);
 }
-function render(skipProperties=false){queuePdfDetailSchedule();const editingSolarField=document.activeElement;const editingSolarNode=selected?.kind==='node'?nodes.find(n=>n.id===selected.id):null;if(editingSolarNode&&(/solar|photovoltaic|\bpv\b|bidirectional/i.test(editingSolarNode.equipmentSubtype||'')||editingSolarNode.type==='solar')&&editingSolarField?.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=color]),textarea')&&editingSolarField.closest('#properties,#textInspector'))skipProperties=true;queueMicrotask(drawManualConnectPreview);syncOCRButtons();syncWallRecognitionControls();queueMicrotask(refreshPlanSymbolSelectionBounds);if(independentDrawingToolActive&&mode!==independentDrawingToolActive){enterIndependentDrawingTool(null);}for(const n of nodes){if(n.equipmentSubtype==='Solar Generator'){if(n.name==='Solar Generator')n.name='Generator';if(n.innerText?.subtypeTitle==='Solar Generator')n.innerText.subtypeTitle='Generator';}if(n.type==='plansymbol'&&Number(n.symbolAngle)){const k=n.equipmentSubtype||n.name;if(['Single-Pole Switch','Three-Way Switch','Four-Way Switch','Duplex Receptacle','GFCI Receptacle','Weatherproof Receptacle'].includes(k))n.drawingRotation=((Number(n.drawingRotation)||0)+Number(n.symbolAngle))%360;n.symbolAngle=0;}}syncPlanConduits();const scaleSelect=$('planScaleSelect');if(scaleSelect){scaleSelect.disabled=drawingView!=='plan';for(const option of scaleSelect.options)option.hidden=drawingView!=='plan'&&option.value!=='nts';if($('drawingScale'))$('drawingScale').value=drawingView==='plan'?scaleSelect.selectedOptions[0].textContent:'NTS';}removeInvalidPlanWallJoints();syncAssociativePlanDimensions();sizeDrawingSheetForScroll();syncShapeConnections();renderDrawingGuides();syncDrawingScrollbars();$('zoomPercent').textContent=Math.round(zoom*100)+'%';syncLadderLines();nodes.forEach(n=>{const sx=Number(n.scaleX)||1,sy=Number(n.scaleY)||1;if(!['gutter','planroom','planwall','plansymbol','plandoor','planwindow','planpanel','plantransformer','plangenerator','planclearance','disconnect','panel','switchboard','meter','metercombo','ats'].includes(n.type)&&Math.abs(sx-sy)>.0001){const uniform=Math.sqrt(sx*sy);n.scaleX=uniform;n.scaleY=uniform;}});const g='';// Zoom the complete SVG sheet uniformly through its layout dimensions, including grid and title block.
+function render(skipProperties=false){queuePdfDetailSchedule();const editingSolarField=document.activeElement;const editingSolarNode=selected?.kind==='node'?nodes.find(n=>n.id===selected.id):null;if(editingSolarNode&&(/solar|photovoltaic|\bpv\b|bidirectional/i.test(editingSolarNode.equipmentSubtype||'')||editingSolarNode.type==='solar')&&editingSolarField?.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=color]),textarea')&&editingSolarField.closest('#properties,#textInspector'))skipProperties=true;queueMicrotask(drawManualConnectPreview);syncOCRButtons();syncWallRecognitionControls();if(!render.boundsQueued){render.boundsQueued=true;queueMicrotask(()=>{render.boundsQueued=false;refreshPlanSymbolSelectionBounds();});}if(independentDrawingToolActive&&mode!==independentDrawingToolActive){enterIndependentDrawingTool(null);}for(const n of nodes){if(n.equipmentSubtype==='Solar Generator'){if(n.name==='Solar Generator')n.name='Generator';if(n.innerText?.subtypeTitle==='Solar Generator')n.innerText.subtypeTitle='Generator';}if(n.type==='plansymbol'&&Number(n.symbolAngle)){const k=n.equipmentSubtype||n.name;if(['Single-Pole Switch','Three-Way Switch','Four-Way Switch','Duplex Receptacle','GFCI Receptacle','Weatherproof Receptacle'].includes(k))n.drawingRotation=((Number(n.drawingRotation)||0)+Number(n.symbolAngle))%360;n.symbolAngle=0;}}syncPlanConduits();const scaleSelect=$('planScaleSelect');if(scaleSelect){scaleSelect.disabled=drawingView!=='plan';for(const option of scaleSelect.options)option.hidden=drawingView!=='plan'&&option.value!=='nts';if($('drawingScale'))$('drawingScale').value=drawingView==='plan'?scaleSelect.selectedOptions[0].textContent:'NTS';}removeInvalidPlanWallJoints();syncAssociativePlanDimensions();sizeDrawingSheetForScroll();syncShapeConnections();renderDrawingGuides();syncDrawingScrollbars();$('zoomPercent').textContent=Math.round(zoom*100)+'%';syncLadderLines();nodes.forEach(n=>{const sx=Number(n.scaleX)||1,sy=Number(n.scaleY)||1;if(!['gutter','planroom','planwall','plansymbol','plandoor','planwindow','planpanel','plantransformer','plangenerator','planclearance','disconnect','panel','switchboard','meter','metercombo','ats'].includes(n.type)&&Math.abs(sx-sy)>.0001){const uniform=Math.sqrt(sx*sy);n.scaleX=uniform;n.scaleY=uniform;}});const g='';// Zoom the complete SVG sheet uniformly through its layout dimensions, including grid and title block.
 $('sheetLayer').removeAttribute('transform');$('titleblock').removeAttribute('transform');$('personalImages').setAttribute('transform',g);{const layer=$('personalImages'),previous=render.imageRenderState,selection=selected?.kind==='personalImage'?selected.id:null;
  const entries=personalImages.map(im=>({src:im.src,scan:im.pdfCleanupLayers?.scan,markups:im.pdfCleanupLayers?.markups,meta:JSON.stringify([im.kind,im.x,im.y,im.w,im.h,im.rotation,im.opacity,im.locked,im.scanCleanup,im.scanEraseStrokes,im.showPdfMarkups])}));
  const unchanged=previous&&previous.selection===selection&&previous.zoom===(selection===null?null:zoom)&&previous.entries.length===entries.length&&entries.every((v,i)=>Object.keys(v).every(k=>v[k]===previous.entries[i][k]))&&layer.children.length===entries.length;
@@ -8517,7 +8518,7 @@ function syncMeasuredFields(node){
   }
  }
 }
-function renderCanvasOnly(){render(true);refreshPlanSymbolSelectionBounds();
+function renderCanvasOnly(){render(true);
  if(selected?.kind==='line'){
   const line=drawnLines.find(l=>l.id===selected.id);
   const angleField=document.getElementById('lineExactAngle');
@@ -10588,7 +10589,7 @@ function schedulePdfDetail(){
   const key=currentSheetId+':'+im.kind,cached=pdfDetailCache.get(key);
   if(cached?.source===im.pdfSource&&cached.page===im.pdfPage){
    const el=Array.from(svg.querySelectorAll('[data-personal-image]')).find(g=>g.dataset.personalImage===im.kind)?.querySelector('image');
-   if(el){el.setAttribute('href',cached.url);pdfDetailCache.delete(key);pdfDetailCache.set(key,cached);}
+   if(el){if(el.getAttribute('href')!==cached.url)el.setAttribute('href',cached.url);pdfDetailCache.delete(key);pdfDetailCache.set(key,cached);}
   }
  }
  pdfDetailTimer=setTimeout(runPdfDetail,180);
