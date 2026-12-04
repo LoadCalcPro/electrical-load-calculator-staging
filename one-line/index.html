@@ -7172,14 +7172,15 @@ function roomWallHitMarkup(n){const px=planUnitsPerInch(),w=Math.max(1,Number(n.
 function refreshStrokeSelectionTargets(){
  const svg=$('svg');if(!svg)return;
  svg.querySelectorAll('[data-stroke-selection-hit]').forEach(el=>el.remove());
- if(mode!=='select')return;
+ if(mode!=='select'&&mode!=='connect')return;
  const selector='[data-drawn-line],[data-polyroute],[data-wire],[data-node]';
- for(const group of svg.querySelectorAll(selector)){
+ for(const group of svg.querySelectorAll(mode==='connect'?'[data-node]':selector)){
   const collection=group.hasAttribute('data-node')?nodes:group.hasAttribute('data-wire')?wires:group.hasAttribute('data-polyroute')?polyRoutes:drawnLines;
   const id=Number(group.getAttribute('data-node')??group.getAttribute('data-wire')??group.getAttribute('data-polyroute')??group.getAttribute('data-drawn-line'));
   const item=collection.find(v=>v.id===id);
   if(!item||item.locked||item.layerHidden||group.closest('[data-selection-locked]'))continue;
   for(const shape of group.querySelectorAll('path,line,polyline,polygon,circle,ellipse,rect')){
+   if(mode==='connect'&&!shape.closest('.equipment-symbol'))continue;
    if(shape.closest(selector)!==group||shape.closest('[data-editor-overlay],[data-inner-key],[data-additional-label],[data-line-end],[data-port-handle],[data-route-handle],[data-wire-side-handle],[data-room-symbol]'))continue;
    const style=getComputedStyle(shape);
    if(style.display==='none'||style.visibility!=='visible'||style.stroke==='none'||style.stroke==='transparent'||style.stroke==='rgba(0, 0, 0, 0)'||Number(style.strokeOpacity)===0||Number(style.opacity)===0||style.pointerEvents==='none')continue;
