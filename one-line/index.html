@@ -1431,7 +1431,7 @@ body[data-drawing-view="plan"] #equipmentLibrary .plan-library-symbol.elongated-
 #nodes .node:not([data-selection-locked]) > .equipment-symbol :is(rect,circle,ellipse,polygon,path[d$="z" i],path[d*="z M" i]):not([pointer-events="none"],[data-editor-overlay],[opacity="0"],[fill="transparent"][stroke="none"]){pointer-events:all}
 #nodes .node[data-selection-locked] > .equipment-symbol *{pointer-events:none!important}
 #drawnLines path[stroke="transparent"][pointer-events="stroke"]:not([data-circuit-hit]),#wires path[stroke="transparent"][pointer-events="stroke"]:not([data-wire-hit]){pointer-events:none}
-</style><style id="solarBondCheckboxLayout">#drawingMain #properties .solar-bond-toggle{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;margin:0!important;padding:8px 0!important;color:#111!important;font-weight:600!important}#drawingMain #properties .solar-bond-toggle>input[type="checkbox"]{appearance:auto!important;position:static!important;display:block!important;flex:0 0 21px!important;width:21px!important;height:21px!important;min-width:21px!important;min-height:21px!important;margin:0!important;accent-color:#087fff}#drawingMain #properties .solar-bond-toggle>span{color:#111!important}</style><style id="sharedPropertiesStandard">
+</style><style id="solarBondCheckboxLayout">#drawingMain #properties .solar-bond-toggle{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;margin:0!important;padding:8px 0!important;color:#111!important;font-weight:600!important}#drawingMain #properties :is(.solar-bond-toggle,.leader-line-thickness-row > .leader-toggle-row)>input[type="checkbox"]{appearance:auto!important;position:static!important;display:block!important;flex:0 0 21px!important;width:21px!important;height:21px!important;min-width:21px!important;min-height:21px!important;margin:0!important;accent-color:#087fff}#drawingMain #properties .solar-bond-toggle>span{color:#111!important}</style><style id="sharedPropertiesStandard">
 #drawingInspector{--property-checkbox-size:24px;--property-control-height:34px;--property-label-gap:6px;--property-field-gap:8px;--property-label-size:12px;}
 
 
@@ -11951,6 +11951,14 @@ if(document.readyState==='complete')setup();else window.addEventListener('load',
  min-height:var(--property-control-height);
  display:flex;align-items:center;
 }
+#drawingMain #drawingInspector #properties.text-leader-properties:has(input[data-prop="leader"]:not(:checked)) .leader-line-thickness-row{grid-template-columns:1fr!important}
+#drawingMain #drawingInspector #properties.text-leader-properties:has(input[data-prop="leader"]:not(:checked)) :is(
+ label.field:has(>input[data-prop="lineWidth"]),
+ .field:has([data-leader-shape-choice]),
+ .shared-endpoint-buttons:has([data-leader-endpoint]),
+ [data-oval-options],
+ .section:has(>#addNoteLeader)
+){display:none!important}
 </style><style id="ocrTranscriptSpace">
 #drawingMain #drawingInspector #properties:has([data-ocr-extracted-text]) :is(
  .field:has([data-callout-choice]),
