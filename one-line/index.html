@@ -6483,6 +6483,12 @@ const electricalKeys=['voltage','phase','mainType','amps','rating','fuseAmps','f
  // Equipment designation is the first field in the same group as ratings.
  // No separate oversized description heading or nested designation card.
  if(designation)info.prepend(designation);
+ // Plan symbols already identify their type in the upper properties heading.
+ // Keep editable circuit and special linear-light designation controls intact.
+ if(drawingView==='plan'&&itemForInfo?.type==='plansymbol'&&(itemForInfo.equipmentSubtype||itemForInfo.name)!=='Linear Light'){
+  const nameField=info.querySelector('[data-prop="name"]')?.closest('label');
+  nameField?.remove();
+ }
  if(itemForInfo?.type==='ges'&&drag?.id===itemForInfo.id&&drag.labelKey){activeInnerKey=drag.labelKey;toolbar.syncSelectedText?.();}
 
 }
