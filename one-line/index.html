@@ -5150,6 +5150,13 @@ function applySharedPropertiesTextLayout(root){
 }
 function equipmentPartOpacity(item,part,key){const value=part==='label'||part==='highlight'?item.partOpacity?.[part]?.[key]:item.partOpacity?.[part];return drawingOpacity(value,100);}
 function setEquipmentPartOpacity(item,part,key,value){item.partOpacity??={};const opacity=drawingOpacity(value);if(part==='label'||part==='highlight'){item.partOpacity[part]??={};item.partOpacity[part][key]=opacity;}else item.partOpacity[part]=opacity;}
+// Shared component opacity binding for equipment and revision shapes.
+function mountUniversalComponentOpacity(host,item,part,key,current){
+ const color=universalDrawingProperties.opacity('Color opacity',()=>equipmentPartOpacity(item,part(),key()),v=>{if(!current())return;setEquipmentPartOpacity(item,part(),key(),v);renderCanvasOnly();});
+ const highlight=universalDrawingProperties.opacity('Highlight opacity',()=>equipmentPartOpacity(item,'highlight',key()),v=>{if(!current()||part()!=='label')return;setEquipmentPartOpacity(item,'highlight',key(),v);renderCanvasOnly();});
+ universalDrawingProperties.compactOpacity(host,color,highlight);
+ return [color,highlight];
+}
 function drawingOpacity(value,fallback=100){return Math.max(0,Math.min(100,Number.isFinite(Number(value))&&value!=null?Number(value):fallback));}
 function mountCompactNoteOpacity(editor,colorOpacity,highlightOpacity){const headings=editor.querySelectorAll('.shared-property-color-heading');for(const [idx,control] of [colorOpacity,highlightOpacity].entries()){const line=document.createElement('div');line.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:4px';headings[idx].before(line);line.append(headings[idx],control.row);control.caption.textContent='Opacity';control.row.style.cssText='display:flex;flex-direction:row;align-items:center;gap:3px;margin:0;padding:0;min-height:0';control.row.querySelector('input').style.cssText='width:58px;min-height:24px!important;height:24px!important;padding:1px 3px!important';}}
 function createDrawingOpacityControl(label,get,set){
@@ -6244,10 +6251,7 @@ const electricalKeys=['voltage','phase','mainType','amps','rating','fuseAmps','f
   const part=()=>outlineSelect.value==='label'?'label':outlineSelect.value==='fill'?'fill':'outline';
   const key=()=>activeInnerKey||'drawingLabel';
   const current=()=>selected?.kind==='node'&&selected.id===item.id&&outline.isConnected;
-  const colorOpacity=universalDrawingProperties.opacity('Color opacity',()=>equipmentPartOpacity(item,part(),key()),v=>{if(!current())return;setEquipmentPartOpacity(item,part(),key(),v);renderCanvasOnly();});
-  const highlightOpacity=universalDrawingProperties.opacity('Highlight opacity',()=>equipmentPartOpacity(item,'highlight',key()),v=>{if(!current()||part()!=='label')return;setEquipmentPartOpacity(item,'highlight',key(),v);renderCanvasOnly();});
-  universalDrawingProperties.compactOpacity(outline,colorOpacity,highlightOpacity);
-  opacityControls.push(colorOpacity,highlightOpacity);
+  opacityControls.push(...mountUniversalComponentOpacity(outline,item,part,key,current));
  }
  const syncTarget=()=>{if(selected?.kind!=='node'||selected.id!==item.id||!outline.isConnected)return;const canFormatLabel=hasTextTarget()||equipmentTextKeys(item).some(key=>key!=='drawingLabel')||['planroom','planwall'].includes(item.type);if(!canFormatLabel)outlineSelect.value='outline';outlineButtons.label.disabled=!canFormatLabel;if(!canFormatLabel&&outlineSelect.value==='label')outlineSelect.value='outline';for(const [value,button] of Object.entries(outlineButtons)){const active=outlineSelect.value===value;button.setAttribute('aria-pressed',String(active));button.classList.toggle('format-target-active',active);button.style.background=active?'#d9edf5':'#ffffff';button.style.borderColor=active?'#16869b':'#b8cbe3';button.style.boxShadow=active?'inset 0 0 0 1px #16869b':'none';button.style.opacity=button.disabled?'.55':'1';}syncOutlinePalette();for(const control of opacityControls)control.sync();if(opacityControls.length)opacityControls[1].row.querySelector('input').disabled=outlineSelect.value!=='label';};
  for(const [value,button] of Object.entries(outlineButtons))button.addEventListener('click',()=>{if(selected?.kind!=='node'||selected.id!==item.id||!outline.isConnected||button.disabled)return;outlineSelect.value=value;if(value==='outline'){activeInnerKey=null;selected={kind:'node',id:item.id};}else if(item.type==='planwall'){activeInnerKey='wallLabel';}else if(item.type==='planroom'){activeInnerKey='roomLabel';}else if(!hasTextTarget()){activeInnerKey=equipmentTextKeys(item).find(key=>key!=='drawingLabel'&&(!key.startsWith('electrical:')||String(item.electricalInfo?.[key.slice(11)]??'').trim()))||'drawingLabel';}syncTarget();toolbar.syncSelectedText?.();if(item.type==='planwall'){const angleField=p.querySelector('[data-wall-angle]');if(angleField){angleField.value=String(value==='label'?(Number(item.textRotations?.wallLabel)||0):(Number(item.wallAngle)||0));angleField.disabled=false;}syncTarget();}render();});outline.addEventListener('pointerdown',event=>event.stopPropagation());
