@@ -4136,10 +4136,11 @@ function symbolLineWeightMarkup(markup,item){
  }
  // Normalize hard-coded SVG strokes for dimensionless Plan View symbols.
  // Preserve fill-only geometry and text, and do not affect measured equipment.
- if(item.type!=='plansymbol')return markup;
+ if(item.type!=='plansymbol'&&typeof item.lineWeightMm!=='number')return markup;
+ if(['room','planroom','planwall'].includes(item.type))return markup;
  const thickness=weightFor(item);
- return markup.replace(/<(path|rect|circle|ellipse|line|polyline|polygon)\b[^>]*>/g,tag=>{
-  if(!/\bstroke=/.test(tag)||/\bstroke="none"/.test(tag))return tag;
+ return markup.replace(/<defs\b[^>]*>[\s\S]*?<\/defs>|<(path|rect|circle|ellipse|line|polyline|polygon)\b[^>]*>/g,tag=>{
+  if(tag.startsWith('<defs')||tag.includes('data-pv-ground-stroke')||! /\bstroke=/.test(tag)||/\bstroke="none"/.test(tag))return tag;
   return /\bstroke-width="[^"]*"/.test(tag)?tag.replace(/\bstroke-width="[^"]*"/,'stroke-width="'+thickness+'"'):tag.replace(/\s*\/?>$/,end=>' stroke-width="'+thickness+'"'+end);
  });
 }
@@ -4617,7 +4618,7 @@ function wirePortHandle(n,other,w,end){const utility=utilityStrokePort(n,w?.[end
 let manualConnectPoints=[],manualConnectOwner=null,manualConnectPreview=null;
 function manualConnectOrigin(){const n=nodes.find(v=>v.id===start);return n?wirePortHandle(n,n,{fromSide:connectStartSide?.side,fromOffset:connectStartSide?.offset,fromSolarBus:connectStartSide?.bus,fromPortId:connectStartSide?.portId,fromATSTap:connectStartSide?.atsTap},'from'):null;}
 function manualConnectBend(pt){const a=manualConnectPoints.at(-1)||manualConnectOrigin();return a?constrainLine(a,pt,true):pt;}
-function drawManualConnectPreview(){const layer=$('wires');layer?.querySelector('[data-manual-preview]')?.remove();if(mode!=='connect'||$('newConnectionStyle').value!=='manual'||start===null)return;const origin=manualConnectOrigin();if(!origin)return;const pts=[origin,...manualConnectPoints,...(manualConnectPreview?[manualConnectPreview]:[])];const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('data-manual-preview','');g.setAttribute('pointer-events','none');const line=document.createElementNS(g.namespaceURI,'path');line.setAttribute('d',pts.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(''));line.setAttribute('fill','none');line.setAttribute('stroke',conductorChoices[0]||'#111');line.setAttribute('stroke-width',String(newDrawingLineWeight));const dash=drawingDashPattern({strokePattern:$('initialConnectPattern')?.value||'solid'});if(dash)line.setAttribute('stroke-dasharray',dash);g.append(line);for(const p of pts){const dot=document.createElementNS(g.namespaceURI,'circle');dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);dot.setAttribute('r',3/zoom);dot.setAttribute('fill','#168c9a');g.append(dot);}layer?.append(g);}
+function drawManualConnectPreview(){const layer=$('wires');layer?.querySelector('[data-manual-preview]')?.remove();if(mode!=='connect'||$('newConnectionStyle').value!=='manual'||start===null)return;const origin=manualConnectOrigin();if(!origin)return;const pts=[origin,...manualConnectPoints,...(manualConnectPreview?[manualConnectPreview]:[])];const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('data-manual-preview','');g.setAttribute('pointer-events','none');const line=document.createElementNS(g.namespaceURI,'path');line.setAttribute('d',pts.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(''));line.setAttribute('fill','none');line.setAttribute('stroke',conductorChoices[0]||'#111');line.setAttribute('stroke-width',String(initialPhysicalWeightUnits()));const dash=drawingDashPattern({strokePattern:$('initialConnectPattern')?.value||'solid'});if(dash)line.setAttribute('stroke-dasharray',dash);g.append(line);for(const p of pts){const dot=document.createElementNS(g.namespaceURI,'circle');dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);dot.setAttribute('r',3/zoom);dot.setAttribute('fill','#168c9a');g.append(dot);}layer?.append(g);}
 
 function anchorPvTrunkBend(bends,port,atStart){
  const index=atStart?0:bends.length-1,point=bends[index],direction=port.side==='right'?1:-1;
