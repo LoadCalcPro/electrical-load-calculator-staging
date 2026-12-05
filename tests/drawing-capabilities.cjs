@@ -70,3 +70,17 @@ test('uniform stroke compensation preserves sheet thickness without guessing ani
  assert.equal(c.uniformObjectStrokeUnits(2,1,2),null);
  assert.equal(c.uniformObjectStrokeUnits(2,0,0),null);
 });
+
+test('shared pattern resolver preserves existing pattern geometry',()=>{
+ assert.equal(c.linePatternFor({strokePattern:'solid',dashed:true}),'');
+ assert.equal(c.linePatternFor({dashed:true}),'6 4');
+ assert.equal(c.linePatternFor({strokePattern:'dotted'}),'1 5');
+ assert.equal(c.linePatternFor({strokePattern:'dashdot'}),'10 4 2 4');
+ assert.equal(c.linePatternFor({strokePattern:'unknown'}),'');
+});
+test('physical weight resolves against current paper width',()=>{
+ const item={lineWeightMm:.35};
+ for(const width of [11,17,24,36])assert.ok(Math.abs(c.nominalSheetWeightMm(c.physicalLineWeightFor(item,width),width)-.35)<1e-10);
+ assert.equal(c.physicalLineWeightFor({lineWeight:2},11),null);
+ assert.equal(c.physicalLineWeightFor({lineWeightMm:-1},11),null);
+});
