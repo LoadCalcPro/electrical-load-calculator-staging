@@ -34,3 +34,14 @@ test('derived equipment can exclude unsupported capabilities',()=>{
  assert.equal(c.supports('test-derived','hatch'),false);
  assert.throws(()=>c.register('test-orphan',[],{extends:'missing'}),/Unknown parent/);
 });
+
+test('creation-only equipment defaults use shared professional values without mutating saved objects',()=>{
+ const fresh=c.defaultsForNewEquipment('disconnect');
+ assert.deepEqual(fresh,{boxOutlineColor:'#000000',fillMode:'transparent',strokePattern:'solid'});
+ assert.equal(Object.isFrozen(fresh),true);
+ const other=c.defaultsForNewEquipment('transformer');
+ assert.deepEqual(other,fresh);
+ const saved={id:45,type:'disconnect',boxOutlineColor:'#345678',fillMode:'hatched',strokePattern:'dashed'};
+ assert.deepEqual(saved,{id:45,type:'disconnect',boxOutlineColor:'#345678',fillMode:'hatched',strokePattern:'dashed'});
+ assert.notStrictEqual(fresh,saved);
+});
