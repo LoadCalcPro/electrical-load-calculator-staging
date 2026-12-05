@@ -5143,6 +5143,8 @@ function applySharedPropertiesTextLayout(root){
   });
  });
 }
+function equipmentPartOpacity(item,part,key){const value=part==='label'||part==='highlight'?item.partOpacity?.[part]?.[key]:item.partOpacity?.[part];return drawingOpacity(value,100);}
+function setEquipmentPartOpacity(item,part,key,value){item.partOpacity??={};const opacity=drawingOpacity(value);if(part==='label'||part==='highlight'){item.partOpacity[part]??={};item.partOpacity[part][key]=opacity;}else item.partOpacity[part]=opacity;}
 function drawingOpacity(value,fallback=100){return Math.max(0,Math.min(100,Number.isFinite(Number(value))&&value!=null?Number(value):fallback));}
 function mountCompactNoteOpacity(editor,colorOpacity,highlightOpacity){const headings=editor.querySelectorAll('.shared-property-color-heading');for(const [idx,control] of [colorOpacity,highlightOpacity].entries()){const line=document.createElement('div');line.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:4px';headings[idx].before(line);line.append(headings[idx],control.row);control.caption.textContent='Opacity';control.row.style.cssText='display:flex;flex-direction:row;align-items:center;gap:3px;margin:0;padding:0;min-height:0';control.row.querySelector('input').style.cssText='width:58px;min-height:24px!important;height:24px!important;padding:1px 3px!important';}}
 function createDrawingOpacityControl(label,get,set){
@@ -6676,6 +6678,7 @@ function drawEquipmentTextHighlights(){
   if(!root)continue;
   for(const t of root.querySelectorAll('text[data-inner-key],text[data-additional-label]')){
    const key=t.hasAttribute('data-additional-label')?'drawingLabel':t.dataset.innerKey;
+   const labelOpacity=equipmentPartOpacity(n,'label',key);if(labelOpacity!==100)t.setAttribute('opacity',String(labelOpacity/100));
    const color=key==='drawingLabel'?n.drawingLabelHighlight:n.textHighlights?.[key];
    if(!color)continue;
    try{
@@ -6688,7 +6691,7 @@ function drawEquipmentTextHighlights(){
     // The global .node text white stroke masks a tight highlight behind glyphs.
     // Remove that halo only for labels with an active highlight.
     t.style.stroke='none';
-    r.setAttribute('pointer-events','none');t.parentNode.insertBefore(r,t);
+    r.setAttribute('fill-opacity',String(equipmentPartOpacity(n,'highlight',key)/100));r.setAttribute('pointer-events','none');t.parentNode.insertBefore(r,t);
    }catch(e){}
   }
  }
