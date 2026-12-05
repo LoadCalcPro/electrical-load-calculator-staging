@@ -52,6 +52,18 @@
     'equipment-base':Object.freeze({outlineColor:PROFESSIONAL_DEFAULTS.outlineColor})
   });
   function defaultsFor(type){return Object.freeze({...PROFESSIONAL_DEFAULTS,...(TOOL_DEFAULTS[type]||{})});}
+  // Creation-only adapter. Never use this when loading, cloning, pasting or
+  // rendering saved items: those objects own their existing appearance values.
+  function defaultsForNewEquipment(type){
+    const profile=resolve(type)||resolve('equipment-base');
+    if(!profile||!profile.capabilities.includes(CAPABILITIES.independentColor))return Object.freeze({});
+    const defaults=defaultsFor('equipment-base');
+    return Object.freeze({
+      boxOutlineColor:defaults.outlineColor,
+      ...(profile.capabilities.includes(CAPABILITIES.fill)?{fillMode:defaults.fillMode}:{}),
+      ...(profile.capabilities.includes(CAPABILITIES.linePattern)?{strokePattern:defaults.linePattern}:{}),
+    });
+  }
   const known=new Set(Object.values(CAPABILITIES));
   const definitions=new Map();
   function validateList(list){
@@ -101,5 +113,5 @@
   register('revision-shape-base',[CAPABILITIES.selectionOverlay,CAPABILITIES.textFormatting,CAPABILITIES.opacity,CAPABILITIES.independentColor,CAPABILITIES.highlight,CAPABILITIES.textRotation,CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.lineWeight,CAPABILITIES.linePattern]);
   register('revision-rectangle',[],{extends:'revision-shape-base'});
   register('revision-cloud',[],{extends:'revision-shape-base'});
-  return Object.freeze({CAPABILITIES,PROFESSIONAL_DEFAULTS,defaultsFor,register,resolve,supports,list,forItem});
+  return Object.freeze({CAPABILITIES,PROFESSIONAL_DEFAULTS,defaultsFor,defaultsForNewEquipment,register,resolve,supports,list,forItem});
 });
