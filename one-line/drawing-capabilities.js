@@ -58,7 +58,7 @@
     return !!record&&record.capabilities.includes(capability);
   }
   function list(){return Array.from(definitions.values());}
-  function forItem(item){return item&&resolve(item.kind==='numbered-note'?'numbered-note':item.kind==='note'||item.kind==='text-leader'?'text-leader':item.type||item.kind)||null;}
+  function forItem(item){return item&&resolve(item.kind==='numbered-note'?'numbered-note':item.kind==='note'||item.kind==='text-leader'?'text-leader':item.kind==='revision-shape'?(item.shape==='cloud'?'revision-cloud':'revision-rectangle'):item.type||item.kind)||null;}
   // Existing note editors are registered as adapters to their shared
   // implementation. No future equipment capability is enabled by default.
   register('numbered-note',[
@@ -71,5 +71,8 @@
   register('text-leader',[CAPABILITIES.endpoints],{extends:'numbered-note'});
   register('equipment-base',[CAPABILITIES.lineWeight,CAPABILITIES.linePattern,CAPABILITIES.installationStatus,CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.independentColor,CAPABILITIES.highlight,CAPABILITIES.textFormatting]);
   register('disconnect',[CAPABILITIES.opacity],{extends:'equipment-base'});
+  register('revision-shape-base',[CAPABILITIES.independentColor,CAPABILITIES.highlight,CAPABILITIES.textRotation,CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.lineWeight,CAPABILITIES.linePattern]);
+  register('revision-rectangle',[],{extends:'revision-shape-base'});
+  register('revision-cloud',[],{extends:'revision-shape-base'});
   return Object.freeze({CAPABILITIES,register,resolve,supports,list,forItem});
 });
