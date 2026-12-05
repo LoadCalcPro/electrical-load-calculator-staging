@@ -44,6 +44,17 @@
     outlineColor:'#000000',textColor:'#000000',revisionOutlineColor:'#FF0000',
     highlightColor:'#FFFF00',fillMode:'transparent',linePattern:'solid',textRotation:0
   });
+  // Physical drafting weights in millimetres; not legacy SVG drawing units.
+  const PROFESSIONAL_LINE_WEIGHTS_MM=Object.freeze([0.13,0.18,0.25,0.35,0.50,0.70,1.00,1.40,2.00]);
+  const LINE_WEIGHT_ROLES_MM=Object.freeze({detail:0.13,dimension:0.18,annotation:0.25,conductor:0.35,equipment:0.50,revision:0.50,emphasis:0.70});
+  const LEGACY_LINE_WEIGHT=Object.freeze({min:0.4,max:8,default:1,light:0.65,existing:1.1,new:3});
+  function normalizeLegacyLineWeight(value){
+    return Math.max(LEGACY_LINE_WEIGHT.min,Math.min(LEGACY_LINE_WEIGHT.max,Number(value)||LEGACY_LINE_WEIGHT.default));
+  }
+  function legacyLineWeightFor(item){
+    const style=item.lineStyle||'normal';
+    return style==='new'||style==='existing'||style==='light'?LEGACY_LINE_WEIGHT[style]:normalizeLegacyLineWeight(item.lineWeight);
+  }
   const TOOL_DEFAULTS=Object.freeze({
     'numbered-note':Object.freeze({outlineColor:PROFESSIONAL_DEFAULTS.outlineColor,textColor:PROFESSIONAL_DEFAULTS.textColor}),
     'text-leader':Object.freeze({outlineColor:PROFESSIONAL_DEFAULTS.outlineColor,textColor:PROFESSIONAL_DEFAULTS.textColor}),
@@ -113,5 +124,5 @@
   register('revision-shape-base',[CAPABILITIES.selectionOverlay,CAPABILITIES.textFormatting,CAPABILITIES.opacity,CAPABILITIES.independentColor,CAPABILITIES.highlight,CAPABILITIES.textRotation,CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.lineWeight,CAPABILITIES.linePattern]);
   register('revision-rectangle',[],{extends:'revision-shape-base'});
   register('revision-cloud',[],{extends:'revision-shape-base'});
-  return Object.freeze({CAPABILITIES,PROFESSIONAL_DEFAULTS,defaultsFor,defaultsForNewEquipment,register,resolve,supports,list,forItem});
+  return Object.freeze({CAPABILITIES,PROFESSIONAL_DEFAULTS,PROFESSIONAL_LINE_WEIGHTS_MM,LINE_WEIGHT_ROLES_MM,LEGACY_LINE_WEIGHT,normalizeLegacyLineWeight,legacyLineWeightFor,defaultsFor,defaultsForNewEquipment,register,resolve,supports,list,forItem});
 });
