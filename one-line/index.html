@@ -2272,6 +2272,9 @@ function add(type,x,y,symbolName){if(x==null&&y==null)syncPlacementSheet();const
   else {n.x=room.x;n.y=room.y;}
  }
 }
+// Apply professional defaults only to freshly constructed equipment.
+// Do not run this on restored projects, duplicates or pasted items.
+Object.assign(n,window.LoadCalcDrawingCapabilities?.defaultsForNewEquipment(type)||{});
 if(type==='plansymbol')snapRecognizedWallFixture(n);
 if(x==null&&y==null)placeNewEquipmentWithoutOverlap(n);
 snapPlanOpeningToWall(n);nodes.push(n);selectedNodeIds.clear();selectedLineIds.clear();activeInnerKey=null;selected={kind:'node',id:n.id};render()}
