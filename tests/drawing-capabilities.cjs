@@ -23,3 +23,14 @@ test('annotations resolve to shared note adapters',()=>{
   assert.equal(c.forItem({kind:'numbered-note'}).type,'numbered-note');
   assert.equal(c.forItem({kind:'note'}).type,'text-leader');
 });
+
+test('disconnect inherits the shared equipment appearance profile',()=>{
+ for(const capability of ['lineWeight','linePattern','installationStatus','fill','hatch','independentColor','highlight','textFormatting']) assert.equal(c.supports('disconnect',capability),true,capability);
+ assert.equal(c.supports('disconnect','endpoints'),false);
+});
+test('derived equipment can exclude unsupported capabilities',()=>{
+ c.register('test-derived',[],{extends:'equipment-base',exclude:['hatch']});
+ assert.equal(c.supports('test-derived','fill'),true);
+ assert.equal(c.supports('test-derived','hatch'),false);
+ assert.throws(()=>c.register('test-orphan',[],{extends:'missing'}),/Unknown parent/);
+});
