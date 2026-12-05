@@ -51,6 +51,12 @@
   function normalizeLegacyLineWeight(value){
     return Math.max(LEGACY_LINE_WEIGHT.min,Math.min(LEGACY_LINE_WEIGHT.max,Number(value)||LEGACY_LINE_WEIGHT.default));
   }
+  // The drawing viewBox is 1000 units wide. This is a nominal sheet conversion,
+  // not a guarantee of printer scaling or transformed symbol stroke widths.
+  function nominalSheetWeightUnits(mm,paperWidthIn){
+    if(!Number.isFinite(mm)||mm<=0||!Number.isFinite(paperWidthIn)||paperWidthIn<=0)return null;
+    return mm*1000/(paperWidthIn*25.4);
+  }
   function legacyLineWeightFor(item){
     const style=item.lineStyle||'normal';
     return style==='new'||style==='existing'||style==='light'?LEGACY_LINE_WEIGHT[style]:normalizeLegacyLineWeight(item.lineWeight);
@@ -124,5 +130,5 @@
   register('revision-shape-base',[CAPABILITIES.selectionOverlay,CAPABILITIES.textFormatting,CAPABILITIES.opacity,CAPABILITIES.independentColor,CAPABILITIES.highlight,CAPABILITIES.textRotation,CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.lineWeight,CAPABILITIES.linePattern]);
   register('revision-rectangle',[],{extends:'revision-shape-base'});
   register('revision-cloud',[],{extends:'revision-shape-base'});
-  return Object.freeze({CAPABILITIES,PROFESSIONAL_DEFAULTS,PROFESSIONAL_LINE_WEIGHTS_MM,LINE_WEIGHT_ROLES_MM,LEGACY_LINE_WEIGHT,normalizeLegacyLineWeight,legacyLineWeightFor,defaultsFor,defaultsForNewEquipment,register,resolve,supports,list,forItem});
+  return Object.freeze({CAPABILITIES,PROFESSIONAL_DEFAULTS,PROFESSIONAL_LINE_WEIGHTS_MM,LINE_WEIGHT_ROLES_MM,LEGACY_LINE_WEIGHT,normalizeLegacyLineWeight,nominalSheetWeightUnits,legacyLineWeightFor,defaultsFor,defaultsForNewEquipment,register,resolve,supports,list,forItem});
 });
