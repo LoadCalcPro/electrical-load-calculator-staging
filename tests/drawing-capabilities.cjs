@@ -45,3 +45,15 @@ test('creation-only equipment defaults use shared professional values without mu
  assert.deepEqual(saved,{id:45,type:'disconnect',boxOutlineColor:'#345678',fillMode:'hatched',strokePattern:'dashed'});
  assert.notStrictEqual(fresh,saved);
 });
+
+test('professional physical weights remain separate from legacy drawing units',()=>{
+ assert.deepEqual(c.PROFESSIONAL_LINE_WEIGHTS_MM,[.13,.18,.25,.35,.5,.7,1,1.4,2]);
+ for(const weight of Object.values(c.LINE_WEIGHT_ROLES_MM))assert.ok(c.PROFESSIONAL_LINE_WEIGHTS_MM.includes(weight));
+ assert.equal(c.legacyLineWeightFor({lineStyle:'new',lineWeight:2}),3);
+ assert.equal(c.legacyLineWeightFor({lineStyle:'existing'}),1.1);
+ assert.equal(c.legacyLineWeightFor({lineStyle:'light'}),.65);
+ assert.equal(c.legacyLineWeightFor({lineStyle:'custom',lineWeight:2.4}),2.4);
+ assert.equal(c.legacyLineWeightFor({lineWeight:99}),8);
+ assert.equal(c.legacyLineWeightFor({lineWeight:.1}),.4);
+ assert.equal(c.legacyLineWeightFor({}),1);
+});
