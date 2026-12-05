@@ -68,6 +68,15 @@
     if(!Number.isFinite(sheetUnits)||sheetUnits<=0||!Number.isFinite(x)||!Number.isFinite(y)||x<=0||y<=0||Math.abs(x-y)>1e-9)return null;
     return sheetUnits/x;
   }
+  const LINE_PATTERNS=Object.freeze({solid:'',dashed:'6 4',dotted:'1 5',dashdot:'10 4 2 4'});
+  function linePatternFor(item){
+    const pattern=item.strokePattern||(item.dashed?'dashed':'solid');
+    return Object.hasOwn(LINE_PATTERNS,pattern)?LINE_PATTERNS[pattern]:'';
+  }
+  function physicalLineWeightFor(item,paperWidthIn){
+    const mm=item.lineWeightMm;
+    return typeof mm==='number'?nominalSheetWeightUnits(mm,paperWidthIn):null;
+  }
   function legacyLineWeightFor(item){
     const style=item.lineStyle||'normal';
     return style==='new'||style==='existing'||style==='light'?LEGACY_LINE_WEIGHT[style]:normalizeLegacyLineWeight(item.lineWeight);
@@ -141,5 +150,5 @@
   register('revision-shape-base',[CAPABILITIES.selectionOverlay,CAPABILITIES.textFormatting,CAPABILITIES.opacity,CAPABILITIES.independentColor,CAPABILITIES.highlight,CAPABILITIES.textRotation,CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.lineWeight,CAPABILITIES.linePattern]);
   register('revision-rectangle',[],{extends:'revision-shape-base'});
   register('revision-cloud',[],{extends:'revision-shape-base'});
-  return Object.freeze({CAPABILITIES,PROFESSIONAL_DEFAULTS,PROFESSIONAL_LINE_WEIGHTS_MM,LINE_WEIGHT_ROLES_MM,LEGACY_LINE_WEIGHT,normalizeLegacyLineWeight,nominalSheetWeightUnits,nominalSheetWeightMm,uniformObjectStrokeUnits,legacyLineWeightFor,defaultsFor,defaultsForNewEquipment,register,resolve,supports,list,forItem});
+  return Object.freeze({CAPABILITIES,PROFESSIONAL_DEFAULTS,PROFESSIONAL_LINE_WEIGHTS_MM,LINE_WEIGHT_ROLES_MM,LEGACY_LINE_WEIGHT,normalizeLegacyLineWeight,nominalSheetWeightUnits,nominalSheetWeightMm,uniformObjectStrokeUnits,LINE_PATTERNS,linePatternFor,physicalLineWeightFor,legacyLineWeightFor,defaultsFor,defaultsForNewEquipment,register,resolve,supports,list,forItem});
 });
