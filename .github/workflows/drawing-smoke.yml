@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'one-line/index.html'
+      - 'one-line/drawing-capabilities.js'
+      - 'tests/drawing-capabilities.cjs'
       - 'tests/drawing-smoke.cjs'
       - '.github/workflows/drawing-smoke.yml'
   workflow_dispatch:
@@ -31,6 +33,8 @@ jobs:
           NODE
       - name: Check browser smoke test JavaScript syntax before installing Chromium
         run: node --check tests/drawing-smoke.cjs
+      - name: Run universal drawing capability regression tests
+        run: node --test tests/drawing-capabilities.cjs
       - run: npm install --no-save playwright
       - name: Install Chromium with bounded runtime
         timeout-minutes: 8
