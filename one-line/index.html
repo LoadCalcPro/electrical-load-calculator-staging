@@ -7985,7 +7985,9 @@ return;} if(selected.kind==='line'){addDrawingLinePalette(item,'line');p.innerHT
  fillSettings.addEventListener('pointerdown',()=>{selectPart('symbol');fillTarget=true;syncColors();});
 
  p.querySelector('[data-note-duplicate]').onclick=()=>{
-  const copy={...item,id:next++,x:item.x+25,y:item.y+25};
+  const fs=Math.max(1,Math.min(144,Number(item.fontSize)||12)),lines=String(item.text||'').split(/\r?\n/).length,textHeight=Math.max(fs,lines*fs*1.25),symbolHeight=Math.max(16,Math.min(100,Number(item.symbolSize)||30)),boxHeight=item.boxed?(item.noteBoxSizing==='custom'?Math.max(8,Number(item.noteBoxHeight)||30):textHeight+8):0;
+  const dy=Number(item.textDY)||0,top=Math.min(-symbolHeight/2,dy-Math.max(textHeight,boxHeight)/2),bottom=Math.max(symbolHeight/2,dy+Math.max(textHeight,boxHeight)/2);
+  const copy={...item,id:next++,x:item.x,y:item.y+bottom-top+8};
   if(/^\\d+$/.test(String(copy.symbolText||'')))copy.symbolText=String(Number(copy.symbolText)+1);
   annotations.push(copy);selected={kind:'annotation',id:copy.id};render();
  };
