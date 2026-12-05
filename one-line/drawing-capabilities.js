@@ -71,7 +71,7 @@
   register('text-leader',[CAPABILITIES.endpoints],{extends:'numbered-note'});
   register('equipment-base',[CAPABILITIES.lineWeight,CAPABILITIES.linePattern,CAPABILITIES.installationStatus,CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.independentColor,CAPABILITIES.highlight,CAPABILITIES.textFormatting]);
   register('disconnect',[CAPABILITIES.opacity],{extends:'equipment-base'});
-  register('revision-shape-base',[CAPABILITIES.opacity,CAPABILITIES.independentColor,CAPABILITIES.highlight,CAPABILITIES.textRotation,CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.lineWeight,CAPABILITIES.linePattern]);
+  register('revision-shape-base',[CAPABILITIES.selectionOverlay,CAPABILITIES.textFormatting,CAPABILITIES.opacity,CAPABILITIES.independentColor,CAPABILITIES.highlight,CAPABILITIES.textRotation,CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.lineWeight,CAPABILITIES.linePattern]);
   register('revision-rectangle',[],{extends:'revision-shape-base'});
   register('revision-cloud',[],{extends:'revision-shape-base'});
   return Object.freeze({CAPABILITIES,register,resolve,supports,list,forItem});
