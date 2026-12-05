@@ -2,6 +2,13 @@
  * Shared drawing capability registration (staging).
  * This module is intentionally independent of the monolithic editor. It does
  * not create UI controls or mutate saved drawings.
+ * UNIVERSAL COMPONENT-SELECTION STANDARD:
+ * Select an outline or label directly on the drawing to edit that component.
+ * Do not add redundant outline/label selector buttons to Properties.
+ * Synchronize color, opacity, highlight and rotation with the active component.
+ * Preserve independent component formatting and tight selection geometry.
+ * Apply this rule to new tools and equipment; reuse existing selection handlers.
+ * Verify canvas selection and property synchronization before production release.
  */
 (function(root,factory){
   const api=factory();
