@@ -6253,7 +6253,10 @@ const electricalKeys=['voltage','phase','mainType','amps','rating','fuseAmps','f
   common.appendChild(editor);
   const collectedLabels=defs.filter(def=>def.length>=6);
   const title=defs.find(def=>['equipmentTitle','subtypeTitle','symbolDesignation'].includes(def[0]));
-  const extraLabels=collectedLabels.length&&title?defs.filter(def=>def===title||def.length>=6):collectedLabels;
+  // The primary designation is already editable in Equipment Information.
+  // Keep only genuinely additional artwork text, never duplicate the designation.
+  const hasPrimaryDesignation=!!info.querySelector('[data-prop="name"],[data-prop="label"]');
+  const extraLabels=(collectedLabels.length&&title?defs.filter(def=>def===title||def.length>=6):collectedLabels).filter(def=>!(hasPrimaryDesignation&&['equipmentTitle','subtypeTitle','symbolDesignation'].includes(def[0])));
   let syncSymbolText=()=>{};
   if(extraLabels.length&&!(drawingView==='plan'&&item.type==='plansymbol')){
    const section=document.createElement('div');
