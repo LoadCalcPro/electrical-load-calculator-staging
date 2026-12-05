@@ -1,0 +1,25 @@
+'use strict';
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const c=require('../one-line/drawing-capabilities.js');
+test('note types register existing shared capabilities',()=>{
+  assert.equal(c.supports('numbered-note',c.CAPABILITIES.endpoints),false);
+  assert.equal(c.supports('text-leader',c.CAPABILITIES.endpoints),true);
+  assert.equal(c.supports('text-leader',c.CAPABILITIES.selectionOverlay),true);
+});
+test('unknown equipment inherits nothing until registered',()=>{
+  assert.equal(c.forItem({type:'future-switchboard'}),null);
+  assert.equal(c.supports('future-switchboard',c.CAPABILITIES.fill),false);
+});
+test('registering an equipment type enables only its applicable controls',()=>{
+  const record=c.register('sample-disconnect',[c.CAPABILITIES.fill,c.CAPABILITIES.selectionOverlay]);
+  assert.equal(Object.isFrozen(record.capabilities),true);
+  assert.equal(c.supports('sample-disconnect',c.CAPABILITIES.fill),true);
+  assert.equal(c.supports('sample-disconnect',c.CAPABILITIES.endpoints),false);
+  assert.throws(()=>c.register('sample-disconnect',[]),/Already registered/);
+  assert.throws(()=>c.register('invalid',['unknown']),/Unknown/);
+});
+test('annotations resolve to shared note adapters',()=>{
+  assert.equal(c.forItem({kind:'numbered-note'}).type,'numbered-note');
+  assert.equal(c.forItem({kind:'note'}).type,'text-leader');
+});
