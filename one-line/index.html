@@ -1432,7 +1432,7 @@ body[data-drawing-view="plan"] #equipmentLibrary .plan-library-symbol.elongated-
 #nodes .node[data-selection-locked] > .equipment-symbol *{pointer-events:none!important}
 #drawnLines path[stroke="transparent"][pointer-events="stroke"]:not([data-circuit-hit]),#wires path[stroke="transparent"][pointer-events="stroke"]:not([data-wire-hit]){pointer-events:none}
 </style><style id="solarBondCheckboxLayout">#drawingMain #properties .solar-bond-toggle{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;margin:0!important;padding:8px 0!important;color:#111!important;font-weight:600!important}#drawingMain #properties :is(.solar-bond-toggle,.leader-line-thickness-row > .leader-toggle-row)>input[type="checkbox"]{appearance:auto!important;position:static!important;display:block!important;flex:0 0 21px!important;width:21px!important;height:21px!important;min-width:21px!important;min-height:21px!important;margin:0!important;accent-color:#087fff}#drawingMain #properties .solar-bond-toggle>span{color:#111!important}</style><style id="sharedPropertiesStandard">
-#drawingInspector{--property-checkbox-size:24px;--property-control-height:34px;--property-label-gap:6px;--property-field-gap:8px;--property-label-size:12px;}
+#drawingInspector{--property-checkbox-size:21px;--property-control-height:34px;--property-label-gap:6px;--property-field-gap:8px;--property-label-size:12px;}
 
 
 #drawingInspector label:has(>[data-line-count-buttons]){color:#111!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;}
@@ -1488,7 +1488,7 @@ body[data-drawing-view="plan"] #equipmentLibrary .plan-library-symbol.elongated-
 #drawingMain #drawingInspector :is(#properties,#textInspector,#projectSettingsInspector) label.field:has(>[data-installation-status]),#drawingMain #drawingInspector .shared-endpoint-buttons label.field:has(>[data-endpoint-dimension="rotation"]){display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;}
 #drawingMain #drawingInspector :is([data-installation-status],[data-endpoint-dimension="rotation"]){width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;align-self:stretch!important;}
 </style><style>@media print{.ocr-review-outline{display:none!important}}</style><style>@media print{[data-editor-overlay],[data-equipment-selection-rotation],[data-ocr-review-outline],[data-line-end],[data-image-resize],[data-conduit-end],.annotation-select,[data-leader-start],[data-leader-end],[data-leader-bend],[data-leader-handle],#drawingGuides,#positionSpacingOverlay,#alignmentGuides,#fieldVerifyCrosshairs{display:none!important}}</style><style>.signature-color-palette{min-width:0;margin:8px 0;padding:6px 8px;border:1px solid #a7bdd6;border-radius:6px}.signature-color-palette legend{font-weight:600}.signature-color-swatches{display:flex;flex-wrap:wrap;align-items:center;gap:5px}.signature-color-swatches button,.signature-color-swatches input[type=color]{box-sizing:border-box;width:30px;height:30px;min-height:0;padding:2px;border:1px solid #76879b;border-radius:4px}.signature-color-swatches button[aria-pressed=true]{outline:2px solid #167b8b;outline-offset:1px}</style><style id="universalPropertyCheckboxLayout">
-#drawingMain #drawingInspector{--universal-checkbox-size:21px;--universal-checkbox-gap:8px}
+#drawingMain #drawingInspector{--universal-checkbox-size:var(--property-checkbox-size,21px);--universal-checkbox-gap:var(--property-row-gap,8px)}
 #drawingMain #drawingInspector :is(#properties,#textInspector) label.universal-property-checkbox{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:var(--universal-checkbox-gap)!important}
 #drawingMain #drawingInspector :is(#properties,#textInspector) label.universal-property-checkbox>input[type="checkbox"]{appearance:auto!important;position:static!important;display:block!important;flex:0 0 var(--universal-checkbox-size)!important;width:var(--universal-checkbox-size)!important;height:var(--universal-checkbox-size)!important;min-width:var(--universal-checkbox-size)!important;min-height:var(--universal-checkbox-size)!important;margin:0!important}
 </style>
@@ -11312,9 +11312,8 @@ if(location.protocol==='file:'){
 #projectSettingsInspector .project-inspector-settings{grid-template-columns:minmax(0,1fr)!important}
 #projectSettingsInspector .project-inspector-settings .project-info-field{grid-column:1/-1!important}
 </style><style id="titleMultilineEditor">#projectSettingsInspector textarea#project,#projectSettingsInspector textarea#address,#projectSettingsInspector textarea#drawingTitle{height:auto!important;min-height:calc(var(--property-control-height,34px) * 2)!important;max-height:none!important;resize:vertical!important;overflow-y:auto!important;white-space:pre-wrap!important;line-height:1.4!important}</style><style id="lineRotationPairStyle">#textInspector .line-rotation-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%}#textInspector .line-rotation-pair>label{min-width:0}#textInspector .line-rotation-pair input{width:100%;box-sizing:border-box}</style><style id="suite-properties-unified-style">
-/* SINGLE MASTER FIELD STYLE — all One-Line, Plan View and Ladder inspectors.
-   Equipment-specific selectors elsewhere control behavior and layout, not these
-   shared visual tokens. The Disconnect controls are the visual reference. */
+/* Universal field style — shared across all drawing inspectors.
+   Preserve established Room/Wall layout tokens and tool-specific behavior. */
 #drawingMain :is(#properties,#textInspector){
  --drawing-property-label-size:12px;
  --drawing-property-value-size:14px;
@@ -11323,7 +11322,7 @@ if(location.protocol==='file:'){
  --suite-field-height:40px;
  --suite-field-radius:10px;
  --suite-field-inset:14px;
- --suite-field-gap:6px;
+ --suite-field-gap:var(--property-label-gap,4px);
 }
 #drawingMain :is(#properties,#textInspector) :is(label.field,.field,.properties-advanced-inline label,.equipment-appearance-section label,.property-priority label,.property-section label){
  font-family:Arial,Helvetica,sans-serif!important;
@@ -12060,8 +12059,8 @@ if(document.readyState==='complete')setup();else window.addEventListener('load',
 #drawingMain #drawingInspector #textInspector .revision-matched-properties :is(.revision-unified-label,.revision-unified-outline){gap:var(--property-row-gap)!important;margin:0!important;padding:0!important;}
 </style><style id="textLeaderSpacing">
 #drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row){
- --note-group-gap:12px;
- --note-label-gap:8px;
+ --note-group-gap:var(--property-row-gap,8px);
+ --note-label-gap:var(--property-label-gap,4px);
  display:flex!important;flex-direction:column!important;row-gap:var(--note-group-gap)!important;
 }
 #drawingMain #drawingInspector #properties.text-leader-properties:has(.leader-line-thickness-row) > *{flex-shrink:0;margin-block:0!important;}
