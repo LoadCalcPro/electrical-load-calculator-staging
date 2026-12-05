@@ -1765,6 +1765,27 @@ const fs = require('node:fs');
 
   await page.locator('[data-drawing-tab="one"]').click();
   checkErrors('return to One-Line');
+  // Independent equipment opacity must not fade the entire symbol.
+  await page.evaluate(()=>{
+    const n={id:next++,type:'disconnect',name:'Disconnect',x:450,y:330,scaleX:1,scaleY:1,fillMode:'custom',fillColor:'#ffff00',textHighlights:{disconnectTitle:'#ffff00'}};
+    nodes.push(n);selected={kind:'node',id:n.id};mode='select';
+    try{
+      setEquipmentPartOpacity(n,'outline',null,25);
+      setEquipmentPartOpacity(n,'fill',null,40);
+      setEquipmentPartOpacity(n,'label','disconnectTitle',60);
+      setEquipmentPartOpacity(n,'highlight','disconnectTitle',35);
+      render();
+      const root=document.querySelector('#nodes [data-node="'+n.id+'"]');
+      const enclosure=root?.querySelector('[data-equipment-enclosure]');
+      const label=root?.querySelector('text[data-inner-key="disconnectTitle"]');
+      if(!enclosure||Number(enclosure.getAttribute('stroke-opacity'))!==.25||Number(enclosure.getAttribute('fill-opacity'))!==.4)throw Error('Disconnect enclosure opacity mismatch');
+      if(!label||Number(label.getAttribute('opacity'))!==.6||Number(label.previousElementSibling?.getAttribute('fill-opacity'))!==.35)throw Error('Disconnect label/highlight opacity mismatch');
+      if(root.getAttribute('opacity')!==null)throw Error('Opacity applied to entire equipment');
+      if(!document.querySelector('[data-universal-opacity="color"]'))throw Error('Shared opacity control missing');
+    }finally{nodes=nodes.filter(v=>v.id!==n.id);selected=null;render();}
+  });
+  checkErrors('Disconnect independent component opacity');
+
   console.log('PASS: all drawing tabs, equipment Properties, shared formatting controls, no JavaScript errors');
  } catch (error) {
   fs.mkdirSync('test-results', {recursive:true});
