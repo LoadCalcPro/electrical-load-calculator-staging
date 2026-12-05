@@ -57,6 +57,17 @@
     if(!Number.isFinite(mm)||mm<=0||!Number.isFinite(paperWidthIn)||paperWidthIn<=0)return null;
     return mm*1000/(paperWidthIn*25.4);
   }
+  function nominalSheetWeightMm(units,paperWidthIn){
+    if(!Number.isFinite(units)||units<=0||!Number.isFinite(paperWidthIn)||paperWidthIn<=0)return null;
+    return units*paperWidthIn*25.4/1000;
+  }
+  // Uniform object scaling can be compensated in sheet coordinates. Anisotropic
+  // transforms need geometry-aware rendering, not a single scalar correction.
+  function uniformObjectStrokeUnits(sheetUnits,scaleX=1,scaleY=1){
+    const x=Math.abs(scaleX),y=Math.abs(scaleY);
+    if(!Number.isFinite(sheetUnits)||sheetUnits<=0||!Number.isFinite(x)||!Number.isFinite(y)||x<=0||y<=0||Math.abs(x-y)>1e-9)return null;
+    return sheetUnits/x;
+  }
   function legacyLineWeightFor(item){
     const style=item.lineStyle||'normal';
     return style==='new'||style==='existing'||style==='light'?LEGACY_LINE_WEIGHT[style]:normalizeLegacyLineWeight(item.lineWeight);
@@ -130,5 +141,5 @@
   register('revision-shape-base',[CAPABILITIES.selectionOverlay,CAPABILITIES.textFormatting,CAPABILITIES.opacity,CAPABILITIES.independentColor,CAPABILITIES.highlight,CAPABILITIES.textRotation,CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.lineWeight,CAPABILITIES.linePattern]);
   register('revision-rectangle',[],{extends:'revision-shape-base'});
   register('revision-cloud',[],{extends:'revision-shape-base'});
-  return Object.freeze({CAPABILITIES,PROFESSIONAL_DEFAULTS,PROFESSIONAL_LINE_WEIGHTS_MM,LINE_WEIGHT_ROLES_MM,LEGACY_LINE_WEIGHT,normalizeLegacyLineWeight,nominalSheetWeightUnits,legacyLineWeightFor,defaultsFor,defaultsForNewEquipment,register,resolve,supports,list,forItem});
+  return Object.freeze({CAPABILITIES,PROFESSIONAL_DEFAULTS,PROFESSIONAL_LINE_WEIGHTS_MM,LINE_WEIGHT_ROLES_MM,LEGACY_LINE_WEIGHT,normalizeLegacyLineWeight,nominalSheetWeightUnits,nominalSheetWeightMm,uniformObjectStrokeUnits,legacyLineWeightFor,defaultsFor,defaultsForNewEquipment,register,resolve,supports,list,forItem});
 });
