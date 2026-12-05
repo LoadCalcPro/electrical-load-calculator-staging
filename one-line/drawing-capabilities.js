@@ -20,7 +20,10 @@
     boxSizing:'boxSizing',
     fill:'fill',
     hatch:'hatch',
-    endpoints:'endpoints'
+    endpoints:'endpoints',
+    lineWeight:'lineWeight',
+    linePattern:'linePattern',
+    installationStatus:'installationStatus'
   });
   const known=new Set(Object.values(CAPABILITIES));
   const definitions=new Map();
@@ -66,5 +69,7 @@
     CAPABILITIES.fill,CAPABILITIES.hatch
   ]);
   register('text-leader',[CAPABILITIES.endpoints],{extends:'numbered-note'});
+  register('equipment-base',[CAPABILITIES.lineWeight,CAPABILITIES.linePattern,CAPABILITIES.installationStatus]);
+  register('disconnect',[],{extends:'equipment-base'});
   return Object.freeze({CAPABILITIES,register,resolve,supports,list,forItem});
 });
