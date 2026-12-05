@@ -33,7 +33,7 @@ const fs = require('node:fs');
     target.remove();
     return result;
   });
-  assert.equal(sharedStyle.panelBackground,'rgb(243, 247, 253)','Properties section must use shared blue background');
+  assert.equal(sharedStyle.panelBackground,'rgb(242, 245, 250)','Properties section must use shared blue background');
   assert.equal(sharedStyle.panelRadius,'12px','Properties section must use Disconnect radius');
   assert.equal(sharedStyle.inputBackground,'rgb(255, 255, 255)','Designation input must remain white');
   assert.equal(sharedStyle.inputRadius,'10px','Designation input must retain rounded corners');
