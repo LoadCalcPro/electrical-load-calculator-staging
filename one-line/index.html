@@ -4151,7 +4151,35 @@ function previewEquipmentLineWeight(item){
  const markup=universalDrawingProperties.symbolLineWeight(equipmentAppearanceMarkup(preserveEquipmentCircles(applyEquipmentFill(symbol(item),item),item),item),item);
  artwork.innerHTML=item.installationStatus==='remove'?markup.replace(/<(path|rect|circle|line|polyline)\b/g,'<$1 stroke-dasharray="5 3"'):markup;
 }
+function mountUniversalWeightPresets(weight){
+ const shared=window.LoadCalcDrawingCapabilities;
+ if(!shared?.nominalSheetWeightUnits||weight.dataset.universalPresets)return;
+ const label=weight.closest('label');if(!label)return;
+ const row=document.createElement('span');row.style.cssText='display:flex;align-items:center;gap:4px;width:100%';
+ const picker=document.createElement('select');picker.setAttribute('aria-label','Nominal sheet line weight');picker.title='Nominal sheet line weight; actual print thickness depends on output scaling';picker.style.cssText='flex:1;min-width:0';
+ picker.add(new Option('mm presets',''));
+ const width=()=>drawingPaperDimensions($('paper').value)[0];
+ for(const mm of shared.PROFESSIONAL_LINE_WEIGHTS_MM){
+  const option=new Option(mm.toFixed(2)+' mm',String(mm));
+  const units=shared.nominalSheetWeightUnits(mm,width());
+  option.disabled=units<shared.LEGACY_LINE_WEIGHT.min||units>shared.LEGACY_LINE_WEIGHT.max;
+  picker.add(option);
+ }
+ weight.dataset.universalPresets='1';weight.style.flex='1';weight.style.minWidth='0';
+ weight.before(row);row.append(weight,picker);
+ picker.addEventListener('change',()=>{
+  if(!picker.value)return;
+  const units=shared.nominalSheetWeightUnits(Number(picker.value),width());
+  if(units!==null&&units>=shared.LEGACY_LINE_WEIGHT.min&&units<=shared.LEGACY_LINE_WEIGHT.max){
+   weight.value=String(Number(units.toFixed(6)));
+   weight.dispatchEvent(new Event('input',{bubbles:true}));
+   weight.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  picker.value='';
+ });
+}
 function bindWeightEditor(p,item){const weight=p.querySelector('[data-weight-value]');if(!weight)return;
+ mountUniversalWeightPresets(weight);
  // Preserve the visual thickness of legacy presets while migrating to one editable value.
  if(item.lineStyle&&item.lineStyle!=='custom'){item.lineWeight=weightFor(item);item.lineStyle='custom';}
  weight.value=weightFor(item);
