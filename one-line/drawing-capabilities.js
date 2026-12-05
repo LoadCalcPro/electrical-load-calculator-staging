@@ -91,12 +91,16 @@
   function defaultsFor(type){return Object.freeze({...PROFESSIONAL_DEFAULTS,...(TOOL_DEFAULTS[type]||{})});}
   // Creation-only adapter. Never use this when loading, cloning, pasting or
   // rendering saved items: those objects own their existing appearance values.
+  function defaultPhysicalWeight(role){
+    return LINE_WEIGHT_ROLES_MM[role]??LINE_WEIGHT_ROLES_MM.equipment;
+  }
   function defaultsForNewEquipment(type){
     const profile=resolve(type)||resolve('equipment-base');
     if(!profile||!profile.capabilities.includes(CAPABILITIES.independentColor))return Object.freeze({});
     const defaults=defaultsFor('equipment-base');
     return Object.freeze({
       boxOutlineColor:defaults.outlineColor,
+      ...(!['room','planroom','planwall'].includes(type)&&profile.capabilities.includes(CAPABILITIES.lineWeight)?{lineWeightMm:defaultPhysicalWeight(type==='plansymbol'?'annotation':'equipment')}:{}),
       ...(profile.capabilities.includes(CAPABILITIES.fill)?{fillMode:defaults.fillMode}:{}),
       ...(profile.capabilities.includes(CAPABILITIES.linePattern)?{strokePattern:defaults.linePattern}:{}),
     });
@@ -150,5 +154,5 @@
   register('revision-shape-base',[CAPABILITIES.selectionOverlay,CAPABILITIES.textFormatting,CAPABILITIES.opacity,CAPABILITIES.independentColor,CAPABILITIES.highlight,CAPABILITIES.textRotation,CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.lineWeight,CAPABILITIES.linePattern]);
   register('revision-rectangle',[],{extends:'revision-shape-base'});
   register('revision-cloud',[],{extends:'revision-shape-base'});
-  return Object.freeze({CAPABILITIES,PROFESSIONAL_DEFAULTS,PROFESSIONAL_LINE_WEIGHTS_MM,LINE_WEIGHT_ROLES_MM,LEGACY_LINE_WEIGHT,normalizeLegacyLineWeight,nominalSheetWeightUnits,nominalSheetWeightMm,uniformObjectStrokeUnits,LINE_PATTERNS,linePatternFor,physicalLineWeightFor,legacyLineWeightFor,defaultsFor,defaultsForNewEquipment,register,resolve,supports,list,forItem});
+  return Object.freeze({CAPABILITIES,PROFESSIONAL_DEFAULTS,PROFESSIONAL_LINE_WEIGHTS_MM,LINE_WEIGHT_ROLES_MM,LEGACY_LINE_WEIGHT,normalizeLegacyLineWeight,nominalSheetWeightUnits,nominalSheetWeightMm,uniformObjectStrokeUnits,LINE_PATTERNS,linePatternFor,physicalLineWeightFor,legacyLineWeightFor,defaultsFor,defaultPhysicalWeight,defaultsForNewEquipment,register,resolve,supports,list,forItem});
 });
