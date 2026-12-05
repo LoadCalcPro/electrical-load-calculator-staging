@@ -7663,11 +7663,11 @@ function addNumberedNote(){
  syncPlacementSheet();
  const used=annotations.filter(a=>a.kind==='numbered-note'&&/^\\d+$/.test(String(a.symbolText||''))).map(a=>Number(a.symbolText));
  let number=1;while(used.includes(number))number++;
- const a={id:next++,kind:'numbered-note',x:390,y:240,shape:'circle',symbolText:String(number),text:'Enter note text',fontSize:12,symbolSize:30,symbolFontSize:12,gap:12,color:'#111111',symbolFillMode:'transparent',symbolFillColor:'#ffffff',hatchAngle:45,hatchSpacing:12,hatchThickness:1.5,textDX:0,textDY:0};
+ const a={id:next++,kind:'numbered-note',x:390,y:240,shape:'circle',symbolText:String(number),text:'Enter note text',fontSize:12,symbolSize:30,symbolFontSize:12,gap:12,color:window.LoadCalcDrawingCapabilities?.defaultsFor('numbered-note').outlineColor||'#000000',symbolFillMode:window.LoadCalcDrawingCapabilities?.defaultsFor('numbered-note').fillMode||'transparent',symbolFillColor:'#ffffff',hatchAngle:45,hatchSpacing:12,hatchThickness:1.5,textDX:0,textDY:0};
  placeNewNote(a);annotations.push(a);selected={kind:'annotation',id:a.id};mode='select';render();
  $('status').textContent='Numbered note added. Edit the symbol and description in Properties; drag to position.';
 }
-function addAnnotation(){syncPlacementSheet();const a={id:next++,text:'NOTE',x:390,y:240,fontSize:12,align:'start',leader:true,arrow:'arrow',lineWidth:1,endX:515,endY:295,targetId:null,offsetX:0,offsetY:0};placeNewNote(a);annotations.push(a);selected={kind:'annotation',id:a.id};mode='select';render();$('status').textContent='Drag the note or its teal leader endpoint to create any angle.'}
+function addAnnotation(){syncPlacementSheet();const defaults=window.LoadCalcDrawingCapabilities?.defaultsFor('text-leader');const a={id:next++,color:defaults?.outlineColor||'#000000',text:'NOTE',x:390,y:240,fontSize:12,align:'start',leader:true,arrow:'arrow',lineWidth:1,endX:515,endY:295,targetId:null,offsetX:0,offsetY:0};placeNewNote(a);annotations.push(a);selected={kind:'annotation',id:a.id};mode='select';render();$('status').textContent='Drag the note or its teal leader endpoint to create any angle.'}
 function syncDrawingConductorColorSelect(selector,color){const select=document.querySelector(selector);if(!select)return;const value=String(color);const option=[...select.options].find(o=>o.value.toLowerCase()===value.toLowerCase());if(option){select.value=option.value;return;}let custom=[...select.options].find(o=>o.dataset.customColor==='true');if(!custom){custom=document.createElement('option');custom.dataset.customColor='true';select.appendChild(custom);}custom.value=value;custom.textContent='Custom ('+value.toUpperCase()+')';select.value=value;}
 let requestedLineLabelTargetId=null;
 let requestedPolylineLabelTargetId=null;
