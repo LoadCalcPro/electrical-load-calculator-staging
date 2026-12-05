@@ -36,7 +36,13 @@
   function register(type,capabilities,options={}){
     if(typeof type!=='string'||!type.trim())throw new TypeError('type is required');
     if(definitions.has(type)&&!options.replace)throw new Error('Already registered: '+type);
-    const record=Object.freeze({type,capabilities:validateList(capabilities)});
+    const own=validateList(capabilities);
+    const parent=options.extends===undefined?null:resolve(options.extends);
+    if(options.extends!==undefined&&!parent)throw new Error('Unknown parent capability profile: '+options.extends);
+    if(parent&&parent.type===type)throw new Error('Cannot inherit from self: '+type);
+    const excluded=validateList(options.exclude||[]);
+    const inherited=parent?parent.capabilities.filter(capability=>!excluded.includes(capability)):[];
+    const record=Object.freeze({type,capabilities:validateList([...inherited,...own])});
     definitions.set(type,record);
     return record;
   }
@@ -59,12 +65,6 @@
     CAPABILITIES.textRotation,CAPABILITIES.boxSizing,
     CAPABILITIES.fill,CAPABILITIES.hatch
   ]);
-  register('text-leader',[
-    CAPABILITIES.componentSelection,CAPABILITIES.independentColor,
-    CAPABILITIES.opacity,CAPABILITIES.selectionOverlay,
-    CAPABILITIES.highlight,CAPABILITIES.textFormatting,
-    CAPABILITIES.textRotation,CAPABILITIES.boxSizing,
-    CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.endpoints
-  ]);
+  register('text-leader',[CAPABILITIES.endpoints],{extends:'numbered-note'});
   return Object.freeze({CAPABILITIES,register,resolve,supports,list,forItem});
 });
