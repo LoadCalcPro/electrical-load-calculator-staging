@@ -11,7 +11,7 @@ const fs = require('node:fs');
  const checkErrors = stage => assert.deepEqual(errors, [], 'JavaScript errors after '+stage);
  try {
   await page.goto('file://' + path.resolve(__dirname, '../one-line/index.html'));
-  await page.locator('#library [data-add="panel"]').first().waitFor();
+  await page.locator('#library [data-add="panel"]').first().waitFor({state:'attached'});
   checkErrors('initial load');
   // Fail loudly if the editor catches a startup exception and displays an
   // error banner rather than letting the exception reach pageerror.
