@@ -6236,8 +6236,8 @@ const electricalKeys=['voltage','phase','mainType','amps','rating','fuseAmps','f
  v=>{if(selected?.kind!=='node'||selected.id!==item.id||!outline.isConnected)return;if(item.type==='planwall'){if(outlineSelect.value!=='label')return;const key='wallLabel';item.textHighlights??={};item.textHighlights[key]=v;renderCanvasOnly();return;}if(item.type==='planroom'){if(outlineSelect.value!=='label')return;item.textHighlights??={};item.textHighlights.roomLabel=v;renderCanvasOnly();return;}if(outlineSelect.value!=='label'||!hasTextTarget())return;if(activeInnerKey==='drawingLabel')item.drawingLabelHighlight=v;else{item.textHighlights??={};item.textHighlights[activeInnerKey]=v;}renderCanvasOnly()},
  {colorLabel:'Color',compactCard:true});
  const opacityControls=[];
- // Only expose the pilot once all its drawing parts support opacity.
- if(item.type==='disconnect'){
+ // Expose opacity only for registered equipment with verified component rendering.
+ if(window.LoadCalcDrawingCapabilities?.forItem(item)?.capabilities.includes('opacity')){
   const part=()=>outlineSelect.value==='label'?'label':outlineSelect.value==='fill'?'fill':'outline';
   const key=()=>activeInnerKey||'drawingLabel';
   const current=()=>selected?.kind==='node'&&selected.id===item.id&&outline.isConnected;
