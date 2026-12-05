@@ -9,6 +9,14 @@
  * Preserve independent component formatting and tight selection geometry.
  * Apply this rule to new tools and equipment; reuse existing selection handlers.
  * Verify canvas selection and property synchronization before production release.
+ * PROFESSIONAL DRAWING STANDARD:
+ * Use shared defaults, controls and geometry; keep electrical conductor colors separate.
+ * Keep Room property spacing and Numbered Notes formatting as UI references.
+ * Preserve vector fidelity, accurate snapping, rotation pivots and saved drawings.
+ * Selection overlays and handles must never appear in print or PDF output.
+ * Future last-used settings must be tool-specific, with an explicit reset to defaults.
+ * Physical line weights require calibrated print/export conversion and legacy compatibility.
+ * Test undo/redo, duplication, zoom, PDF output and regressions on staging before release.
  */
 (function(root,factory){
   const api=factory();
@@ -32,6 +40,18 @@
     linePattern:'linePattern',
     installationStatus:'installationStatus'
   });
+  const PROFESSIONAL_DEFAULTS=Object.freeze({
+    outlineColor:'#000000',textColor:'#000000',revisionOutlineColor:'#FF0000',
+    highlightColor:'#FFFF00',fillMode:'transparent',linePattern:'solid',textRotation:0
+  });
+  const TOOL_DEFAULTS=Object.freeze({
+    'numbered-note':Object.freeze({outlineColor:PROFESSIONAL_DEFAULTS.outlineColor,textColor:PROFESSIONAL_DEFAULTS.textColor}),
+    'text-leader':Object.freeze({outlineColor:PROFESSIONAL_DEFAULTS.outlineColor,textColor:PROFESSIONAL_DEFAULTS.textColor}),
+    'revision-cloud':Object.freeze({outlineColor:PROFESSIONAL_DEFAULTS.revisionOutlineColor}),
+    'revision-rectangle':Object.freeze({outlineColor:PROFESSIONAL_DEFAULTS.revisionOutlineColor}),
+    'equipment-base':Object.freeze({outlineColor:PROFESSIONAL_DEFAULTS.outlineColor})
+  });
+  function defaultsFor(type){return Object.freeze({...PROFESSIONAL_DEFAULTS,...(TOOL_DEFAULTS[type]||{})});}
   const known=new Set(Object.values(CAPABILITIES));
   const definitions=new Map();
   function validateList(list){
@@ -81,5 +101,5 @@
   register('revision-shape-base',[CAPABILITIES.selectionOverlay,CAPABILITIES.textFormatting,CAPABILITIES.opacity,CAPABILITIES.independentColor,CAPABILITIES.highlight,CAPABILITIES.textRotation,CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.lineWeight,CAPABILITIES.linePattern]);
   register('revision-rectangle',[],{extends:'revision-shape-base'});
   register('revision-cloud',[],{extends:'revision-shape-base'});
-  return Object.freeze({CAPABILITIES,register,resolve,supports,list,forItem});
+  return Object.freeze({CAPABILITIES,PROFESSIONAL_DEFAULTS,defaultsFor,register,resolve,supports,list,forItem});
 });
