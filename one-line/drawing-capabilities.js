@@ -70,6 +70,6 @@
   ]);
   register('text-leader',[CAPABILITIES.endpoints],{extends:'numbered-note'});
   register('equipment-base',[CAPABILITIES.lineWeight,CAPABILITIES.linePattern,CAPABILITIES.installationStatus,CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.independentColor,CAPABILITIES.highlight,CAPABILITIES.textFormatting]);
-  register('disconnect',[],{extends:'equipment-base'});
+  register('disconnect',[CAPABILITIES.opacity],{extends:'equipment-base'});
   return Object.freeze({CAPABILITIES,register,resolve,supports,list,forItem});
 });
