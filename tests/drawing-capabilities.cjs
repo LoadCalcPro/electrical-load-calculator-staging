@@ -57,3 +57,16 @@ test('professional physical weights remain separate from legacy drawing units',(
  assert.equal(c.legacyLineWeightFor({lineWeight:.1}),.4);
  assert.equal(c.legacyLineWeightFor({}),1);
 });
+
+test('nominal sheet weight conversion round trips across paper sizes',()=>{
+ for(const width of [11,17,24,36,48])for(const mm of c.PROFESSIONAL_LINE_WEIGHTS_MM){
+  assert.ok(Math.abs(c.nominalSheetWeightMm(c.nominalSheetWeightUnits(mm,width),width)-mm)<1e-10);
+ }
+ assert.equal(c.nominalSheetWeightUnits(.35,0),null);
+ assert.equal(c.nominalSheetWeightMm(1,NaN),null);
+});
+test('uniform stroke compensation preserves sheet thickness without guessing anisotropic geometry',()=>{
+ for(const scale of [.25,.5,1,2,4])assert.equal(c.uniformObjectStrokeUnits(2,scale,scale)*scale,2);
+ assert.equal(c.uniformObjectStrokeUnits(2,1,2),null);
+ assert.equal(c.uniformObjectStrokeUnits(2,0,0),null);
+});
