@@ -7918,14 +7918,7 @@ return;} if(selected.kind==='line'){addDrawingLinePalette(item,'line');p.innerHT
  formatting.className='equipment-category properties-common';formatting.open=true;
  formatting.innerHTML='<summary>Formatting</summary><div class="shared-text-editor"><div class="shared-selected-label">Selected: Numbered Note</div></div>';
  const editor=formatting.querySelector('.shared-text-editor');
- const buttons=document.createElement('div');buttons.className='equipment-format-targets shared-property-targets';
- let activeTarget=item.selectedNotePart||'text';
- for(const [value,label] of [['symbol','Note symbol'],['text','Note text']]){
-  const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.noteFormatTarget=value;
-  button.classList.add('shared-property-target-button');
-  button.addEventListener('click',()=>{activeTarget=value;item.selectedNotePart=value;syncButtons();syncColors();syncNoteFonts();renderCanvasOnly();});buttons.appendChild(button);
- }
- editor.appendChild(buttons);
+ const activeTarget=item.selectedNotePart||'text';
  const syncColors=makeColorRows(editor,()=>item.color||'#111111',v=>{
   if(selected?.kind!=='annotation'||selected.id!==item.id||!editor.isConnected)return;item.color=v;renderCanvasOnly();
  },()=>activeTarget==='text'?(item.highlight||''):'',v=>{
@@ -7933,14 +7926,7 @@ return;} if(selected.kind==='line'){addDrawingLinePalette(item,'line');p.innerHT
   item.highlight=v;renderCanvasOnly();
  },{colorLabel:'Text / Line Color'});
  const noteFontLabels=new Map();const syncNoteFonts=()=>{const pair=editor.querySelector('.font-family-size-row');if(!pair)return;const keys=activeTarget==='text'?['font-family','font']:['symbol-font-family','symbol-font'];pair.replaceChildren(...keys.map(k=>noteFontLabels.get(k)));};
- const syncButtons=()=>{for(const button of buttons.querySelectorAll('button')){
-  const active=button.dataset.noteFormatTarget===activeTarget;button.setAttribute('aria-pressed',String(active));
-  button.style.background=active?'#d9edf5':'#fff';button.style.color=active?'#164a5a':'#526b89';
-  button.style.border=active?'2px solid #16869b':'1px solid #b8cbe3';
- }};
- syncButtons();p.insertBefore(formatting,p.firstChild);
- p.querySelector('[data-note-symbol]')?.addEventListener('focus',()=>{activeTarget='symbol';syncButtons();syncColors();});
- p.querySelector('[data-note-text]')?.addEventListener('focus',()=>{activeTarget='text';syncButtons();syncColors();});
+ p.insertBefore(formatting,p.firstChild);
  const fillModeInput=p.querySelector('[data-note-fill-mode]'),fillSettings=p.querySelector('[data-note-fill-settings]');
  fillModeInput.value=['transparent','custom','hatched'].includes(item.symbolFillMode)?item.symbolFillMode:'transparent';
  makeColorRows(fillSettings.querySelector('[data-note-fill-colors]'),()=>item.symbolFillColor||'#ffffff',value=>{item.symbolFillColor=value;renderCanvasOnly();},()=>'',()=>{},{colorLabel:'Fill / Hatch Color',noHighlight:true});
@@ -7957,16 +7943,16 @@ return;} if(selected.kind==='line'){addDrawingLinePalette(item,'line');p.innerHT
  }
  const fontPair=document.createElement('div');fontPair.className='font-family-size-row';for(const [key,labelText] of [['font-family','Font Family'],['symbol-font-family','Font Family'],['font','Font size'],['symbol-font','Font size']]){const label=p.querySelector('[data-note-'+key+']').closest('label');label.firstChild.textContent=labelText;noteFontLabels.set(key,label);label.remove();}for(const key of ['font-style','symbol-font-style'])p.querySelector('[data-note-'+key+']').closest('label').remove();editor.append(fontPair);syncNoteFonts();
  const shape=p.querySelector('[data-note-shape]'),shapeLabel=shape.closest('label'),shapeBar=document.createElement('div');shapeBar.style.cssText='display:flex;gap:5px;padding:5px;background:#e7f0fc;border-radius:7px';shape.style.display='none';shapeLabel.append(shapeBar);
- const rotationLabel=document.createElement('label');rotationLabel.className='field';rotationLabel.innerHTML='Shape rotation (degrees)<input type="number" step="1" data-note-shape-rotation>';
- const rotationInput=rotationLabel.querySelector('input');rotationInput.value=String(Number.isFinite(item.symbolRotation)?item.symbolRotation:45);
- rotationInput.addEventListener('input',()=>{if(!Number.isFinite(rotationInput.valueAsNumber))return;item.symbolRotation=rotationInput.valueAsNumber;renderCanvasOnly();});
- rotationInput.addEventListener('change',()=>{if(rotationInput.value==='')rotationInput.value=String(Number.isFinite(item.symbolRotation)?item.symbolRotation:45);});
+ const rotationLabel=document.createElement('label');rotationLabel.className='field';rotationLabel.innerHTML='Rotation (degrees)<input type="number" step="1" data-note-shape-rotation>';
+ const rotationInput=rotationLabel.querySelector('input');rotationInput.value=String(activeTarget==='text'?(Number(item.noteTextRotation)||0):(Number.isFinite(item.symbolRotation)?item.symbolRotation:45));
+ rotationInput.addEventListener('input',()=>{if(!Number.isFinite(rotationInput.valueAsNumber))return;if(activeTarget==='text')item.noteTextRotation=rotationInput.valueAsNumber;else item.symbolRotation=rotationInput.valueAsNumber;renderCanvasOnly();});
+ rotationInput.addEventListener('change',()=>{if(rotationInput.value==='')rotationInput.value=String(activeTarget==='text'?(Number(item.noteTextRotation)||0):(Number.isFinite(item.symbolRotation)?item.symbolRotation:45));});
  const symbolNumberLabel=p.querySelector('[data-note-symbol]').closest('label');
  const sheetReferenceLabel=p.querySelector('[data-note-sheet-reference]').closest('label');
  for(const [value,path] of [['circle','M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4'],['split-circle','M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 M2 12 H22'],['hexagon','M8 4 H16 L21 12 L16 20 H8 L3 12 Z'],['triangle','M12 3 L22 21 H2 Z'],['square','M12 2 L22 12 L12 22 L2 12 Z'],['none','M4 12 H20']]){const b=document.createElement('button');b.type='button';b.title=value==='square'?'Square (45°)':value==='split-circle'?'Split Circle':value;b.setAttribute('aria-label',b.title);b.style.cssText='flex:1;min-width:0;height:35px;padding:3px;border:1px solid #c4d3e5;border-radius:5px;background:white';b.innerHTML='<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="'+path+'"/>'+(value==='none'||value==='split-circle'?'':'<text x="12" y="15" text-anchor="middle" font-size="9" fill="currentColor" stroke="none">1</text>')+'</svg>';b.dataset.noteShapeChoice=value;b.onclick=()=>{shape.value=value;shape.dispatchEvent(new Event('input',{bubbles:true}));syncShapes();};shapeBar.append(b);}
- const syncShapes=()=>{const split=shape.value==='split-circle';symbolNumberLabel.firstChild.textContent=split?'Detail Number':'Number / Letter';sheetReferenceLabel.hidden=!split;sheetReferenceLabel.style.display=split?'':'none';rotationLabel.hidden=shape.value!=='square';rotationLabel.style.display=rotationLabel.hidden?'none':'';for(const b of shapeBar.children){const on=b.dataset.noteShapeChoice===shape.value;b.setAttribute('aria-pressed',String(on));b.style.background=on?'#d3e7ff':'white';}};syncShapes();
+ const syncShapes=()=>{const split=shape.value==='split-circle';symbolNumberLabel.firstChild.textContent=split?'Detail Number':'Number / Letter';sheetReferenceLabel.hidden=!split;sheetReferenceLabel.style.display=split?'':'none';rotationLabel.hidden=activeTarget==='symbol'&&shape.value!=='square';rotationLabel.style.display=rotationLabel.hidden?'none':'';for(const b of shapeBar.children){const on=b.dataset.noteShapeChoice===shape.value;b.setAttribute('aria-pressed',String(on));b.style.background=on?'#d3e7ff':'white';}};syncShapes();
  const panel=p.querySelector('.numbered-note-panel');panel.style.cssText='display:contents!important';const shapeRow=shapeLabel.parentElement;shapeRow.before(shapeLabel,rotationLabel);shapeRow.style.gridTemplateColumns='1fr';panel.prepend(p.querySelector('[data-note-text]').closest('label'));p.querySelector('.numbered-note-heading')?.remove();for(const row of panel.querySelectorAll('.numbered-note-row'))if(!row.children.length)row.remove();
- mountNoteTextRotation(p.querySelector('[data-note-text]'),item);
+ editor.append(rotationLabel);
  p.querySelector('[data-note-duplicate]').onclick=()=>{
   const copy={...item,id:next++,x:item.x+25,y:item.y+25};
   if(/^\\d+$/.test(String(copy.symbolText||'')))copy.symbolText=String(Number(copy.symbolText)+1);
