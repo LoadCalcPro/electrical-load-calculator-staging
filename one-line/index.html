@@ -4052,11 +4052,13 @@ function equipmentFillPaint(n){
 function applyEquipmentFill(markup,n){
  if(n.type==='planwall')return markup;
  const {fill,defs}=equipmentFillPaint(n);
+ const fillOpacity=equipmentPartOpacity(n,'fill')/100;
+ const paint='fill="'+fill+'" fill-opacity="'+fillOpacity+'"';
  if(fill==='none')return markup;
  const subtype=n.equipmentSubtype||n.name||'';
  if(n.type==='plansymbol'&&subtype.startsWith('Basic ')){
   if(!['Rectangle','Square','Circle','Oval','Triangle','Diamond','Hexagon','Semicircle','Pentagon'].includes(subtype.slice(6)))return markup;
-  return defs+markup.replace(/<(rect|circle|ellipse|path)\b[^>]*>/g,tag=>tag.replace(/\sfill="[^"]*"/g,'').replace(/\s*\/?>$/,end=>' fill="'+fill+'" fill-opacity="1"'+end));
+  return defs+markup.replace(/<(rect|circle|ellipse|path)\b[^>]*>/g,tag=>tag.replace(/\sfill="[^"]*"/g,'').replace(/\s*\/?>$/,end=>' '+paint+end));
  }
  if(n.type==='plansymbol'&&['Single-Pole Switch','Three-Way Switch','Four-Way Switch'].includes(subtype)){
   const px=planUnitsPerInch(),radius=7.5*px/Math.max(.01,Number(n.scaleX)||1);
@@ -4065,16 +4067,16 @@ function applyEquipmentFill(markup,n){
  if(n.type==='plansymbol'&&subtype==='Security Camera'){
   // Apply fill to the camera body and lens while retaining their outlines.
   const opening='<path d="M-12 -8 H5 V3 H-12 Z M5 -5 L13 -10 V5 L5 0 Z"/>';
-  return defs+markup.replace(opening,'<path d="M-12 -8 H5 V3 H-12 Z M5 -5 L13 -10 V5 L5 0 Z" fill="'+fill+'"/>');
+  return defs+markup.replace(opening,'<path d="M-12 -8 H5 V3 H-12 Z M5 -5 L13 -10 V5 L5 0 Z" '+paint+'/>');
  }
  if(n.type==='plansymbol'&&['Ceiling Fan','Bathroom Exhaust Fan'].includes(subtype)){
   // Fill the outer fan footprint behind the original line artwork.
   const boundary=subtype==='Ceiling Fan'?'<circle r="14"':'<rect x="-12" y="-12" width="24" height="24"';
-  const background=boundary+' fill="'+fill+'" stroke="none" pointer-events="none"/>';
+  const background=boundary+' '+paint+' stroke="none" pointer-events="none"/>';
   return defs+markup.replace(/^(<g\b[^>]*>)/,(_,group)=>group+background);
  }
  let changed=false;
- const result=markup.replace(/<(rect|circle|ellipse|polygon)\b[^>]*\bfill="none"[^>]*>/,tag=>{changed=true;return tag.replace('fill="none"','fill="'+fill+'"')});
+ const result=markup.replace(/<(rect|circle|ellipse|polygon)\b[^>]*\bfill="none"[^>]*>/,tag=>{changed=true;return tag.replace('fill="none"',paint)});
  return changed?defs+result:markup;
 }
 function equipmentPatternEditor(item){return '<label class="field">Equipment outline pattern<select data-equipment-pattern><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="dashdot">Dash-dot</option></select></label>'}
