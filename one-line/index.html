@@ -5484,11 +5484,11 @@ const UNIVERSAL_PROPERTY_CONTROLS=[
  ['rotation','Rotation','[data-wall-angle], [data-rotation], [data-drawing-rotation], [data-common-rotation]'],
  ['wallLength','Wall length','[data-wall-feet]'],
  ['planFootprint','Actual footprint and location (feet / inches)','[data-plan-footprint-section]'],
- ['lineThickness','Line Weight','[data-weight-value]'],
- ['outlinePattern','Outline Pattern','[data-equipment-pattern]'],
+ ['lineThickness','Line Weight','[data-weight-value], #revisionOutlineWidth'],
+ ['outlinePattern','Outline Pattern','[data-equipment-pattern], [data-revision-pattern]'],
  ['installationStatus','Installation status','[data-installation-status]'],
  ['doorInformation','Door Information','[data-prop="notes"]:is(textarea)'],
- ['equipmentFill','Equipment Fill','[data-equipment-fill], [data-note-fill-mode]'],
+ ['equipmentFill','Equipment Fill','[data-equipment-fill], [data-note-fill-mode], [data-area-fill]'],
  ['designation','Drawing Label','[data-prop="name"], [data-prop="label"], [data-grounding-drawing-label]'],
  ['voltage','Voltage / Phase','[data-electrical-info="voltage"]'],
  ['mainType','Main designation (M.L.O. / M.C.B.)','[data-electrical-info="mainType"]'],
@@ -5533,7 +5533,7 @@ function findDeveloperPropertyField(panel,id,selector){
  };
  for(const root of roots){
   const control=root.querySelector(selector);
- const direct=id==='planFootprint'?control?.closest('[data-plan-footprint-section]'):control?.closest('[data-electrical-field], label, .field');
+ const direct=id==='equipmentFill'&&control?.closest('.revision-area-fill-controls')?control.closest('.revision-area-fill-controls'):id==='planFootprint'?control?.closest('[data-plan-footprint-section]'):control?.closest('[data-electrical-field], label, .field');
   if(direct)return direct;
   for(const field of root.querySelectorAll('label, .field')){
    if(!field.querySelector('input,select,textarea'))continue;
@@ -5669,12 +5669,12 @@ function installDeveloperPropertyVisibility(panel,item){
  // reorderable sections. Their visibility and position follow Equipment Fill.
  for(let i=present.length-1;i>=0;i--){
   const field=present[i].field;
-  if(field?.closest('[data-equipment-hatch-settings]'))present.splice(i,1);
+  if(field?.closest('[data-equipment-hatch-settings], [data-hatch-settings]'))present.splice(i,1);
  }
  // Keep the complete inventory visible, but never enable phantom controls.
  // Supplement with actual field matches where safely identifiable.
  const availableSelectors={
-  fontSize:'[data-shared-size]',
+  fontSize:'[data-shared-size], [data-revision-size]',
   fontStyle:'[data-shared-style]',
   fontColor:'[data-text-color], [data-font-color]',
   labelRotation:'[data-shared-angle], [data-label-rotation]',
@@ -7406,6 +7406,7 @@ if(selected?.kind==='node'){
  const subtype=selected.kind==='measured-area'?'area-measurement'
   :current?.planConduit?.location==='Above Ground'?'above-ground-conduit'
   :current?.planConduit?'underground-conduit'
+  :current?.kind==='revision-shape'?'revision-'+(current.shape==='cloud'?'cloud':'rectangle')
   :current?.type||current?.kind||selected.kind;
  installDeveloperPropertyVisibility($('properties'),{
   type:selected.kind,equipmentSubtype:selected.kind+':'+subtype
