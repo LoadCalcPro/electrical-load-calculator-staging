@@ -7923,24 +7923,26 @@ return;} if(selected.kind==='line'){addDrawingLinePalette(item,'line');p.innerHT
  formatting.className='equipment-category properties-common';formatting.open=true;
  formatting.innerHTML='<summary>Formatting</summary><div class="shared-text-editor"><div class="shared-selected-label">Selected: Numbered Note</div></div>';
  const editor=formatting.querySelector('.shared-text-editor');
- let activeTarget=item.selectedNotePart||'all';
- const syncColors=makeColorRows(editor,()=>activeTarget==='symbol'?(item.symbolColor||item.color||'#111111'):(item.color||'#111111'),v=>{
-  if(selected?.kind!=='annotation'||selected.id!==item.id||!editor.isConnected)return;if(activeTarget!=='text')item.symbolColor=v;if(activeTarget!=='symbol'){item.symbolColor??=item.color||'#111111';item.color=v;}renderCanvasOnly();
+ let activeTarget=item.selectedNotePart||'all',fillTarget=false;
+ const colorCaption=()=>fillTarget?(item.symbolFillMode==='hatched'?'Hatch Color':'Fill Color'):activeTarget==='text'?'Text Color':activeTarget==='symbol'?'Symbol Color':'Text / Line Color';
+ const refreshColors=makeColorRows(editor,()=>fillTarget?(item.symbolFillColor||'#ffffff'):activeTarget==='symbol'?(item.symbolColor||item.color||'#111111'):(item.color||'#111111'),v=>{
+  if(selected?.kind!=='annotation'||selected.id!==item.id||!editor.isConnected)return;if(fillTarget){item.symbolFillColor=v;renderCanvasOnly();return;}if(activeTarget!=='text')item.symbolColor=v;if(activeTarget!=='symbol'){item.symbolColor??=item.color||'#111111';item.color=v;}renderCanvasOnly();
  },()=>activeTarget==='symbol'?(item.symbolHighlight||''):(item.highlight||''),v=>{
   if(selected?.kind!=='annotation'||selected.id!==item.id||!editor.isConnected)return;
   if(activeTarget!=='text')item.symbolHighlight=v;if(activeTarget!=='symbol')item.highlight=v;renderCanvasOnly();
- },{colorLabel:'Text / Line Color'});
+ },{colorLabel:colorCaption()});
+ const paletteHeading=editor.querySelector('.shared-property-color-heading');const syncColors=()=>{paletteHeading.textContent=colorCaption();refreshColors();};
  const noteFontLabels=new Map();const syncNoteFonts=()=>{const pair=editor.querySelector('.font-family-size-row');if(!pair)return;const keys=activeTarget!=='symbol'?['font-family','font']:['symbol-font-family','symbol-font'];pair.replaceChildren(...keys.map(k=>noteFontLabels.get(k)));};
  p.insertBefore(formatting,p.firstChild);
  const fillModeInput=p.querySelector('[data-note-fill-mode]'),fillSettings=p.querySelector('[data-note-fill-settings]');
  fillModeInput.value=['transparent','custom','hatched'].includes(item.symbolFillMode)?item.symbolFillMode:'transparent';
- makeColorRows(fillSettings.querySelector('[data-note-fill-colors]'),()=>item.symbolFillColor||'#ffffff',value=>{item.symbolFillColor=value;renderCanvasOnly();},()=>'',()=>{},{colorLabel:'Fill / Hatch Color',noHighlight:true});
+ fillSettings.querySelector('[data-note-fill-colors]')?.remove();
  for(const [name,key,fallback,min,max] of [['angle','hatchAngle',45,-360,360],['spacing','hatchSpacing',12,1,60],['thickness','hatchThickness',1.5,.5,8]]){
   const input=p.querySelector('[data-note-hatch-'+name+']');input.value=item[key]??fallback;
   input.addEventListener('input',()=>{if(input.value==='')return;const value=Number(input.value);if(!Number.isFinite(value))return;item[key]=Math.max(min,Math.min(max,value));renderCanvasOnly();});
  }
- const syncNoteFill=()=>{fillSettings.style.display=fillModeInput.value==='transparent'?'none':'';fillSettings.querySelector('[data-note-hatch-numbers]').style.display=fillModeInput.value==='hatched'?'':'none';};
- fillModeInput.addEventListener('change',()=>{item.symbolFillMode=fillModeInput.value;syncNoteFill();renderCanvasOnly();});syncNoteFill();
+ const syncNoteFill=()=>{fillSettings.style.display=fillModeInput.value==='hatched'?'':'none';fillSettings.querySelector('[data-note-hatch-numbers]').style.display=fillModeInput.value==='hatched'?'':'none';};
+ fillModeInput.addEventListener('change',()=>{item.symbolFillMode=fillModeInput.value;selectPart('symbol');fillTarget=fillModeInput.value!=='transparent';syncColors();syncNoteFill();renderCanvasOnly();});syncNoteFill();
  const bindings=[['[data-note-justify]','textJustify',false],['[data-note-shape]','shape',false],['[data-note-symbol]','symbolText',false],['[data-note-sheet-reference]','sheetReference',false],['[data-note-text]','text',false],['[data-note-font-family]','fontFamily',false],['[data-note-symbol-font-family]','symbolFontFamily',false],['[data-note-font-style]','fontStyle',false],['[data-note-symbol-font-style]','symbolFontStyle',false],['[data-note-font]','fontSize',true],['[data-note-symbol-font]','symbolFontSize',true],['[data-note-size]','symbolSize',true],['[data-note-gap]','gap',true],['[data-note-x]','textDX',true],['[data-note-y]','textDY',true] ];
  for(const [selector,key,numeric] of bindings){
   const input=p.querySelector(selector);input.value=key==='fontFamily'||key==='symbolFontFamily'?equipmentFontFamily(item[key]):key==='fontStyle'||key==='symbolFontStyle'?equipmentTextStyle(item[key]):String(item[key]??'');
@@ -7958,10 +7960,12 @@ return;} if(selected.kind==='line'){addDrawingLinePalette(item,'line');p.innerHT
  const syncShapes=()=>{const split=shape.value==='split-circle';symbolNumberLabel.firstChild.textContent=split?'Detail Number':'Number / Letter';sheetReferenceLabel.hidden=!split;sheetReferenceLabel.style.display=split?'':'none';rotationLabel.hidden=false;rotationLabel.style.display=rotationLabel.hidden?'none':'';for(const b of shapeBar.children){const on=b.dataset.noteShapeChoice===shape.value;b.setAttribute('aria-pressed',String(on));b.style.background=on?'#d3e7ff':'white';}};syncShapes();
  const panel=p.querySelector('.numbered-note-panel');panel.style.cssText='display:contents!important';const shapeRow=shapeLabel.parentElement;shapeRow.before(shapeLabel,rotationLabel);shapeRow.style.gridTemplateColumns='1fr';panel.prepend(p.querySelector('[data-note-text]').closest('label'));p.querySelector('.numbered-note-heading')?.remove();for(const row of panel.querySelectorAll('.numbered-note-row'))if(!row.children.length)row.remove();
  editor.append(rotationLabel);
- const selectPart=part=>{activeTarget=part;item.selectedNotePart=part;syncColors();syncNoteFonts();rotationInput.value=String(part==='symbol'?(Number.isFinite(item.symbolRotation)?item.symbolRotation:(item.shape==='square'?45:0)):(Number(item.noteTextRotation)||0));syncShapes();renderCanvasOnly();};
+ const selectPart=part=>{fillTarget=false;activeTarget=part;item.selectedNotePart=part;syncColors();syncNoteFonts();rotationInput.value=String(part==='symbol'?(Number.isFinite(item.symbolRotation)?item.symbolRotation:(item.shape==='square'?45:0)):(Number(item.noteTextRotation)||0));syncShapes();renderCanvasOnly();};
  const heading=editor.querySelector('.shared-selected-label');heading.style.cursor='pointer';heading.title='Select entire numbered note';heading.addEventListener('click',()=>selectPart('all'));
  for(const selector of ['[data-note-symbol]','[data-note-sheet-reference]','[data-note-text]']){const field=p.querySelector(selector);const part=selector==='[data-note-text]'?'text':'symbol';field.addEventListener('focus',()=>selectPart(part));field.addEventListener('pointerdown',()=>selectPart(part));}
  shapeBar.addEventListener('pointerdown',()=>selectPart('symbol'));
+ fillModeInput.addEventListener('pointerdown',()=>{selectPart('symbol');fillTarget=fillModeInput.value!=='transparent';syncColors();});
+ fillSettings.addEventListener('pointerdown',()=>{selectPart('symbol');fillTarget=true;syncColors();});
 
  p.querySelector('[data-note-duplicate]').onclick=()=>{
   const copy={...item,id:next++,x:item.x+25,y:item.y+25};
