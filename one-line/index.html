@@ -4138,9 +4138,14 @@ function symbolLineWeightMarkup(markup,item){
  // Preserve fill-only geometry and text, and do not affect measured equipment.
  if(item.type!=='plansymbol'&&typeof item.lineWeightMm!=='number')return markup;
  if(['room','planroom','planwall'].includes(item.type))return markup;
- const thickness=weightFor(item);
+ const sheetThickness=weightFor(item);
+ const matrix=$('svg')?.getScreenCTM?.();
+ const viewportScale=matrix?Math.hypot(matrix.a,matrix.b):1;
  return markup.replace(/<defs\b[^>]*>[\s\S]*?<\/defs>|<(path|rect|circle|ellipse|line|polyline|polygon)\b[^>]*>/g,tag=>{
   if(tag.startsWith('<defs')||tag.includes('data-pv-ground-stroke')||! /\bstroke=/.test(tag)||/\bstroke="none"/.test(tag))return tag;
+  const physical=typeof item.lineWeightMm==='number';
+  const nonScaling=/\bvector-effect="non-scaling-stroke"/.test(tag);
+  const thickness=physical&&nonScaling?sheetThickness*(viewportScale||1):sheetThickness;
   return /\bstroke-width="[^"]*"/.test(tag)?tag.replace(/\bstroke-width="[^"]*"/,'stroke-width="'+thickness+'"'):tag.replace(/\s*\/?>$/,end=>' stroke-width="'+thickness+'"'+end);
  });
 }
