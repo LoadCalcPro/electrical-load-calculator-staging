@@ -94,11 +94,11 @@ const fs = require('node:fs');
     const rect=label.getBoundingClientRect();
     label.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2}));
     const result={appearance:!!appearance,chooser:!!chooser,duplicate:!!duplicate,
-      selectedKey:activeInnerKey,expectedKey:key,
+      selectedKey:document.querySelector('#svg [data-node="'+item.id+'"] .active-drawing-text')?.dataset.innerKey,expectedKey:key,
       labelTarget:inspector?.querySelector('[data-format-target="label"]')?.getAttribute('aria-pressed'),
       selectedLabel:inspector?.querySelector('[data-shared-selected]')?.textContent||'',
       rotationUnderAppearance:!!appearance?.querySelector('[data-common-rotation]'),
-      sizeEnabled:!inspector?.querySelector('[data-shared-size]')?.disabled};
+      sizeEnabled:!!inspector?.querySelector('[data-shared-size]:not(:disabled)')};
     nodes=nodes.filter(n=>n.id!==item.id);selected=null;render();
     return result;
   });
