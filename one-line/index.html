@@ -1591,7 +1591,7 @@ function captureCurrentSheetPage(){
  // Snapshotting while dragging would otherwise preserve selection artifacts.
  if(sheetPointerDown)return;
  const clone=svg.cloneNode(true);
- clone.querySelectorAll('[data-physical-screen-stroke]').forEach(el=>{el.style.removeProperty('stroke-width');el.style.removeProperty('shape-rendering');});
+ clearUniversalScreenStrokes(clone);
  clone.querySelectorAll('[data-pdf-region]').forEach(n=>n.remove());
  // Snapshots must never retain revocable cache URLs.
  for(const group of clone.querySelectorAll('[data-personal-image]')){const im=personalImages.find(x=>x.kind===group.dataset.personalImage);if(im){setScanCleanupAppearance(group,im.scanCleanup);setScanEraserAppearance(group,!!im.scanEraseStrokes?.length);}if(im?.pdfCleanupLayers)syncSeparatedPdfAppearance(group,im,false);else if(im?.pdfSource)group.querySelector('image')?.setAttribute('href',im.src);}
@@ -3986,6 +3986,16 @@ function showEquipmentMoveGuides(n){
 function showRailMoveGuides(rail){let layer=$('alignmentGuides');if(!layer){layer=document.createElementNS('http://www.w3.org/2000/svg','g');layer.id='alignmentGuides';layer.setAttribute('pointer-events','none');$('svg').appendChild(layer);}const other=drawnLines.find(l=>l.ladderRail&&l.id!==rail.id);if(!other){layer.innerHTML='';return;}const attrs=temporaryAlignmentGuideAttrs();layer.removeAttribute('transform');layer.innerHTML=[other.y1,other.y2].map(y=>`<path d="M${Math.min(rail.x1,other.x1)} ${y}H${Math.max(rail.x1,other.x1)}" ${attrs}/>`).join('');}
 function drawingDashPattern(o){const shared=window.LoadCalcDrawingCapabilities?.linePatternFor;if(shared)return shared(o);const style=o.strokePattern||(o.dashed?'dashed':'solid');return style==='dashed'?'6 4':style==='dotted'?'1 5':style==='dashdot'?'10 4 2 4':''}
 function drawingDashAttribute(o){const pattern=drawingDashPattern(o);return pattern?'stroke-dasharray="'+pattern+'"':''}
+function applyUniversalScreenStrokes(root){
+ for(const stroke of root.querySelectorAll('[data-physical-screen-stroke]')){
+  if(stroke.closest('[data-editor-overlay],defs')||stroke.getAttribute('stroke')==='none')continue;
+  stroke.style.removeProperty('stroke-width');stroke.style.removeProperty('shape-rendering');
+  const matrix=stroke.getScreenCTM();const scale=matrix?Math.min(Math.hypot(matrix.a,matrix.b),Math.hypot(matrix.c,matrix.d)):0;
+  const physical=Number(stroke.getAttribute('stroke-width'));
+  if(scale>0&&physical>0){const axisAligned=matrix&&(Math.abs(matrix.b)<1e-8&&Math.abs(matrix.c)<1e-8||Math.abs(matrix.a)<1e-8&&Math.abs(matrix.d)<1e-8);const crisp=stroke.dataset.physicalScreenStroke==='orthogonal'&&axisAligned;const dpr=window.devicePixelRatio||1;const pixels=Math.max(2,physical*scale);const visible=crisp?Math.round(pixels*dpr)/dpr:pixels;if(crisp||physical*scale<2)stroke.style.strokeWidth=String(visible/scale);if(crisp)stroke.style.shapeRendering='crispEdges';}
+ }
+}
+function clearUniversalScreenStrokes(root){root.querySelectorAll('[data-physical-screen-stroke]').forEach(el=>{el.style.removeProperty('stroke-width');el.style.removeProperty('shape-rendering');});}
 function universalScreenStrokeMarkup(straight=false){return 'data-physical-screen-stroke="'+(straight?'orthogonal':'smooth')+'"';}
 function weightFor(o){const physical=window.LoadCalcDrawingCapabilities?.physicalLineWeightFor;if(physical&&typeof o.lineWeightMm==='number'){const units=physical(o,drawingPaperDimensions($('paper').value)[0]);if(units!==null)return units;}const shared=window.LoadCalcDrawingCapabilities?.legacyLineWeightFor;if(shared)return shared(o);const v=o.lineStyle||'normal';return v==='new'?3:v==='existing'?1.1:v==='light'?.65:Math.max(.4,Math.min(8,Number(o.lineWeight)||1))}function installationStroke(o,color){return o.installationStatus==='existing'?'#929aa3':o.installationStatus==='remove'?'#777f88':color}
 function lineRemovalMarks(o,d,width=1){if(o.installationStatus!=='remove'||!d)return '';try{const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',d);const length=path.getTotalLength();if(!Number.isFinite(length)||length<=0)return '';const count=Math.max(1,Math.min(12,Math.round(length/150)));const size=Math.min(5,length/5);let marks='';for(let i=0;i<count;i++){const p=path.getPointAtLength(length*(i+.5)/count);marks+='M'+(p.x-size)+' '+(p.y-size)+' l'+(2*size)+' '+(2*size)+' m'+(-2*size)+' 0 l'+(2*size)+' '+(-2*size)+' ';}return '<path d="'+marks+'" fill="none" stroke="'+installationStroke(o,'#777f88')+'" stroke-width="'+width+'" pointer-events="none"/>';}catch(e){return '';}}
@@ -7459,11 +7469,7 @@ renderPositionSpacing();
  refreshStrokeSelectionTargets();
  // Screen-only visibility: keep the SVG presentation attribute as the true
  // physical weight. Never alter stored appearance or exported geometry.
- for(const stroke of $('svg').querySelectorAll('[data-physical-screen-stroke]')){
-  const matrix=stroke.getScreenCTM();const scale=matrix?Math.min(Math.hypot(matrix.a,matrix.b),Math.hypot(matrix.c,matrix.d)):0;
-  const physical=Number(stroke.getAttribute('stroke-width'));
-  if(scale>0&&physical>0){const axisAligned=matrix&&(Math.abs(matrix.b)<1e-8&&Math.abs(matrix.c)<1e-8||Math.abs(matrix.a)<1e-8&&Math.abs(matrix.d)<1e-8);const crisp=stroke.dataset.physicalScreenStroke==='orthogonal'&&axisAligned;const dpr=window.devicePixelRatio||1;const pixels=Math.max(2,physical*scale);const visible=crisp?Math.round(pixels*dpr)/dpr:pixels;if(crisp||physical*scale<2)stroke.style.strokeWidth=String(visible/scale);if(crisp)stroke.style.shapeRendering='crispEdges';}
- }
+ applyUniversalScreenStrokes($('svg'));
 
 if(skipProperties){
  const inspector=$('textInspector');
@@ -7724,6 +7730,7 @@ for(const handle of g.querySelectorAll('[data-leader-start],[data-leader-handle]
   rotated.appendChild(text);
  }}
  placeOCRMasksBehindAnnotations(layer);
+ applyUniversalScreenStrokes(layer);
 }
 function placeOCRMasksBehindAnnotations(layer){
  const masks=layer.querySelectorAll('[data-ocr-source-mask]');
@@ -10483,7 +10490,7 @@ function prepareDrawingOutput(inlineStyles=false){
  if(!source)throw Error('Drawing sheet not found');
  const dims=drawingPaperDimensions($('paper').value);
  const sheet=source.cloneNode(true);
- sheet.querySelectorAll('[data-physical-screen-stroke]').forEach(el=>{el.style.removeProperty('stroke-width');el.style.removeProperty('shape-rendering');});
+ clearUniversalScreenStrokes(sheet);
  for(const group of sheet.querySelectorAll('[data-personal-image]')){
   const image=personalImages.find(im=>im.kind===group.dataset.personalImage);
   if(image?.pdfCleanupLayers)syncSeparatedPdfAppearance(group,image,false);
