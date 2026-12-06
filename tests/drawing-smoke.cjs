@@ -20,7 +20,7 @@ const fs = require('node:fs');
   assert.equal(await page.locator('#svg').count(),1,'The live drawing SVG must be present after startup');
   assert.equal(await page.locator('#textInspector').count(),1,'Properties formatting inspector must be present');
 
-  // Disconnect-reference visual styling: guard shared theme against regressions.
+  // Compact universal Properties styling: guard shared theme against regressions.
   const sharedStyle=await page.evaluate(()=>{
     const style=document.createElement('style');
     const target=document.createElement('div');
@@ -34,7 +34,7 @@ const fs = require('node:fs');
     return result;
   });
   assert.equal(sharedStyle.panelBackground,'rgb(242, 245, 250)','Properties section must use shared blue background');
-  assert.equal(sharedStyle.panelRadius,'12px','Properties section must use Disconnect radius');
+  assert.equal(sharedStyle.panelRadius,'8px','Properties section must retain compact universal radius');
   assert.equal(sharedStyle.inputBackground,'rgb(255, 255, 255)','Designation input must remain white');
   assert.equal(sharedStyle.inputRadius,'10px','Designation input must retain rounded corners');
   checkErrors('shared Properties appearance');
