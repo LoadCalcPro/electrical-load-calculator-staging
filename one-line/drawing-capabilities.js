@@ -46,7 +46,7 @@
   });
   // Physical drafting weights in millimetres; not legacy SVG drawing units.
   const PROFESSIONAL_LINE_WEIGHTS_MM=Object.freeze([0.13,0.18,0.25,0.35,0.50,0.70,1.00,1.40,2.00]);
-  const LINE_WEIGHT_ROLES_MM=Object.freeze({detail:0.13,dimension:0.18,annotation:0.25,conductor:0.35,equipment:0.50,revision:0.50,emphasis:0.70});
+  const LINE_WEIGHT_ROLES_MM=Object.freeze({detail:0.13,dimension:0.18,annotation:0.25,symbol:0.25,conductor:0.35,equipment:0.35,revision:0.50,emphasis:0.70});
   const LEGACY_LINE_WEIGHT=Object.freeze({min:0.4,max:8,default:1,light:0.65,existing:1.1,new:3});
   function normalizeLegacyLineWeight(value){
     return Math.max(LEGACY_LINE_WEIGHT.min,Math.min(LEGACY_LINE_WEIGHT.max,Number(value)||LEGACY_LINE_WEIGHT.default));
@@ -100,7 +100,7 @@
     const defaults=defaultsFor('equipment-base');
     return Object.freeze({
       boxOutlineColor:defaults.outlineColor,
-      ...(!['room','planroom','planwall'].includes(type)&&profile.capabilities.includes(CAPABILITIES.lineWeight)?{lineWeightMm:defaultPhysicalWeight(type==='plansymbol'?'annotation':'equipment')}:{}),
+      ...(!['room','planroom','planwall'].includes(type)&&profile.capabilities.includes(CAPABILITIES.lineWeight)?{lineWeightMm:defaultPhysicalWeight(type==='plansymbol'?'symbol':'equipment')}:{}),
       ...(profile.capabilities.includes(CAPABILITIES.fill)?{fillMode:defaults.fillMode}:{}),
       ...(profile.capabilities.includes(CAPABILITIES.linePattern)?{strokePattern:defaults.linePattern}:{}),
     });
