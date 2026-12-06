@@ -39,15 +39,15 @@ const fs = require('node:fs');
       const originalPaper=paper.value;
       const shared=window.LoadCalcDrawingCapabilities;
       const paperChecks=[];
-      for(const key of ['letter','tabloid','archc','archd']){
+      for(const [key,width] of Object.entries({letter:11,tabloid:17,archc:24,archd:36})){
         if(![...paper.options].some(o=>o.value===key))continue;
         paper.value=key;
-        renderCanvasOnly();
+        paper.dispatchEvent(new Event('change',{bubbles:true}));
         const actual=Number(stroke()?.getAttribute('stroke-width'));
-        const expected=shared.nominalSheetWeightUnits(mm,drawingPaperDimensions(key)[0]);
+        const expected=shared.nominalSheetWeightUnits(mm,width);
         paperChecks.push({key,actual,expected});
       }
-      paper.value=originalPaper;renderCanvasOnly();
+      paper.value=originalPaper;paper.dispatchEvent(new Event('change',{bubbles:true}));
       const presets=[...picker.options].map(o=>Number(o.value));
       annotations=annotations.filter(a=>a.id!==id);selected=null;render();
       return {before,after,defaultMm,mm,presets,paperChecks};
