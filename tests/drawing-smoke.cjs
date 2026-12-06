@@ -959,14 +959,14 @@ const fs = require('node:fs');
 
 
 
-  // Save/Open must retain appearance metadata across all four drawing object families.
+  // Save/Open must retain physical millimetre weights as well as appearance metadata across all four drawing object families.
   const appearanceIds=await page.evaluate(()=>{
     const id=()=>next++;
-    const node={id:id(),type:'panel',x:180,y:140,installationStatus:'existing',strokePattern:'dotted'};
+    const node={id:id(),type:'panel',x:180,y:140,installationStatus:'existing',strokePattern:'dotted',lineWeightMm:0.50};
     const destination={id:id(),type:'disconnect',x:360,y:140};
-    const wire={id:id(),from:node.id,to:destination.id,installationStatus:'remove',strokePattern:'dashdot'};
-    const line={id:id(),x1:100,y1:100,x2:240,y2:100,installationStatus:'existing',strokePattern:'dashed'};
-    const poly={id:id(),points:[{x:100,y:180},{x:240,y:180}],installationStatus:'remove',strokePattern:'dotted'};
+    const wire={id:id(),from:node.id,to:destination.id,installationStatus:'remove',strokePattern:'dashdot',lineWeightMm:0.35};
+    const line={id:id(),x1:100,y1:100,x2:240,y2:100,installationStatus:'existing',strokePattern:'dashed',lineWeightMm:0.25};
+    const poly={id:id(),points:[{x:100,y:180},{x:240,y:180}],installationStatus:'remove',strokePattern:'dotted',lineWeightMm:0.70};
     nodes.push(node,destination);wires.push(wire);drawnLines.push(line);polyRoutes.push(poly);render();
     return {node:node.id,wire:wire.id,line:line.id,poly:poly.id};
   });
@@ -981,6 +981,7 @@ const fs = require('node:fs');
     const saved=savedState[key].find(item=>item.id===appearanceIds[kind]);
     assert.equal(saved?.installationStatus,status,kind+' status missing from saved project');
     assert.equal(saved?.strokePattern,pattern,kind+' pattern missing from saved project');
+    assert.equal(saved?.lineWeightMm,{node:0.50,wire:0.35,line:0.25,poly:0.70}[kind],kind+' physical weight missing from saved project');
   }
   await page.locator('#file').setInputFiles(appearancePath);
   await page.waitForFunction(()=>document.querySelector('#status')?.textContent?.includes('Project opened.'));
@@ -993,6 +994,7 @@ const fs = require('node:fs');
   ]){
     assert.equal(reopened[kind]?.installationStatus,status,kind+' status lost on reopening');
     assert.equal(reopened[kind]?.strokePattern,pattern,kind+' pattern lost on reopening');
+    assert.equal(reopened[kind]?.lineWeightMm,{node:0.50,wire:0.35,line:0.25,poly:0.70}[kind],kind+' physical weight lost on reopening');
   }
   checkErrors('Appearance metadata Save/Open round trip');
 
