@@ -81,6 +81,9 @@ const fs = require('node:fs');
   checkErrors('shared Properties appearance');
 
   // Equipment Properties regression: selection must drive the shared controls.
+  // Plan View equipment footprints intentionally omit proportional scaling controls.
+  await page.locator('[data-drawing-tab="one"]').click();
+  assert.equal(await page.locator('body').getAttribute('data-drawing-view'),'one');
   const equipmentFormatting=await page.evaluate(()=>{
     const button=document.querySelector('#library [data-add="panel"]');
     button.click();
