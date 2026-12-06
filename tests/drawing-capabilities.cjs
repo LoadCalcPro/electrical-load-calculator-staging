@@ -37,7 +37,9 @@ test('derived equipment can exclude unsupported capabilities',()=>{
 
 test('creation-only equipment defaults use shared professional values without mutating saved objects',()=>{
  const fresh=c.defaultsForNewEquipment('disconnect');
- assert.deepEqual(fresh,{boxOutlineColor:'#000000',fillMode:'transparent',strokePattern:'solid'});
+ assert.deepEqual(fresh,{boxOutlineColor:'#000000',lineWeightMm:0.50,fillMode:'transparent',strokePattern:'solid'});
+ assert.equal(c.defaultsForNewEquipment('plansymbol').lineWeightMm,0.25);
+ for(const type of ['room','planroom','planwall'])assert.equal(Object.hasOwn(c.defaultsForNewEquipment(type),'lineWeightMm'),false,type);
  assert.equal(Object.isFrozen(fresh),true);
  const other=c.defaultsForNewEquipment('transformer');
  assert.deepEqual(other,fresh);
