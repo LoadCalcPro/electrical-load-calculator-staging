@@ -4156,8 +4156,11 @@ function symbolLineWeightMarkup(markup,item){
  return markup.replace(/<defs\b[^>]*>[\s\S]*?<\/defs>|<(path|rect|circle|ellipse|line|polyline|polygon)\b[^>]*>/g,tag=>{
   if(tag.startsWith('<defs')||tag.includes('data-pv-ground-stroke')||! /\bstroke=/.test(tag)||/\bstroke="none"/.test(tag))return tag;
   const physical=item.type==='plansymbol'||typeof item.lineWeightMm==='number';
-  const nonScaling=/\bvector-effect="non-scaling-stroke"/.test(tag);
+  const nonScaling=item.type==='plansymbol'||/\bvector-effect="non-scaling-stroke"/.test(tag);
   const thickness=physical&&nonScaling?sheetThickness*(viewportScale||1):sheetThickness;
+  if(item.type==='plansymbol'){
+   tag=tag.replace(/\s+vector-effect="[^"]*"/g,'').replace(/\s*\/?>$/,end=>' vector-effect="non-scaling-stroke"'+end);
+  }
   return /\bstroke-width="[^"]*"/.test(tag)?tag.replace(/\bstroke-width="[^"]*"/,'stroke-width="'+thickness+'"'):tag.replace(/\s*\/?>$/,end=>' stroke-width="'+thickness+'"'+end);
  });
 }
