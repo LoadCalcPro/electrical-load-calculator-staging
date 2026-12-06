@@ -125,6 +125,30 @@ const fs = require('node:fs');
   assert.ok(equipmentFormatting.sizeEnabled,'Font size disabled for selected text');
   checkErrors('streamlined equipment Properties');
 
+  // Verify actual equipment geometry and physical strokes in consistent scaling mode.
+  const scalingId=await page.evaluate(()=>{
+    document.querySelector('#library [data-add="panel"]').click();
+    const item=nodes.find(n=>n.id===selected.id);
+    item.lineWeightMm=0.50;item.appearanceMode='consistent';render();
+    return item.id;
+  });
+  const readScaling=()=>page.evaluate(id=>{
+    const group=document.querySelector('#svg [data-node="'+id+'"]');
+    const artwork=group.querySelector('g.equipment-symbol');
+    const stroke=[...artwork.querySelectorAll('[stroke-width][vector-effect="non-scaling-stroke"]')].find(e=>!e.closest('defs')&&e.getAttribute('stroke')!=='none');
+    const bounds=artwork.getBoundingClientRect();
+    return {width:bounds.width,stroke:Number(stroke?.getAttribute('stroke-width')),scale:nodes.find(n=>n.id===id).scaleX||1};
+  },scalingId);
+  const initialScaling=await readScaling();
+  await page.locator('#drawingInspector [data-equipment-size]').fill('200');
+  await page.locator('#drawingInspector [data-equipment-size]').press('Tab');
+  const enlargedScaling=await readScaling();
+  assert.ok(enlargedScaling.scale>initialScaling.scale,'Equipment size control did not enlarge object');
+  assert.ok(enlargedScaling.width>initialScaling.width,'Equipment artwork did not enlarge');
+  assert.ok(initialScaling.stroke>0&&Math.abs(enlargedScaling.stroke-initialScaling.stroke)<0.001,'Consistent mode changed physical equipment stroke');
+  await page.evaluate(id=>{nodes=nodes.filter(n=>n.id!==id);selected=null;render();},scalingId);
+  checkErrors('consistent equipment scaling');
+
   // Multi-sheet regression: preserve the live SVG while rebuilding pages,
   // and ensure the inside scrollbar can reach the final sheet.
   await page.evaluate(()=>{window.__smokeOriginalSheetSvg=document.getElementById('svg');});
