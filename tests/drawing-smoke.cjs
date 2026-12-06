@@ -88,7 +88,7 @@ const fs = require('node:fs');
     if(!item||item.type!=='panel')throw Error('Panel library placement did not select a panel');
     mode='select';render();
     const inspector=document.getElementById('textInspector');
-    const appearance=document.querySelector('#properties .equipment-appearance-section');
+    const appearance=document.querySelector('#properties [data-equipment-size]')?.closest('.property-priority')||document.getElementById('properties');
     const chooser=inspector?.querySelector('.equipment-label-chooser');
     const duplicate=inspector?.querySelector('[data-shared-text]');
     const label=document.querySelector('#svg [data-node="'+item.id+'"] text[data-inner-key]');
@@ -96,11 +96,11 @@ const fs = require('node:fs');
     const key=label.dataset.innerKey;
     const rect=label.getBoundingClientRect();
     label.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2}));
-    const result={appearance:!!appearance,chooser:!!chooser,duplicate:!!duplicate,
+    const result={appearance:!!appearance?.querySelector('[data-equipment-size]')&&!!appearance?.querySelector('[data-equipment-appearance]'),chooser:!!chooser,duplicate:!!duplicate,
       selectedKey:document.querySelector('#svg [data-node="'+item.id+'"] .active-drawing-text')?.dataset.innerKey,expectedKey:key,
       labelTarget:inspector?.querySelector('[data-format-target="label"]')?.getAttribute('aria-pressed'),
       selectedLabel:inspector?.querySelector('[data-shared-selected]')?.textContent||'',
-      rotationUnderAppearance:!!appearance?.querySelector('[data-common-rotation]'),
+      rotationUnderAppearance:!!document.querySelector('#properties [data-common-rotation],#textInspector [data-common-rotation]'),
       sizeEnabled:!!inspector?.querySelector('[data-shared-size]:not(:disabled)')};
     nodes=nodes.filter(n=>n.id!==item.id);selected=null;render();
     return result;
