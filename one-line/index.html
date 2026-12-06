@@ -7313,17 +7313,17 @@ var independentDrawingToolActive;
 function captureIndependentDrawingTool(){
  if(!independentDrawingToolActive)return;
  independentDrawingToolSettings??={};
- independentDrawingToolSettings[independentDrawingToolActive]={count:$('conductorCount').value,spacing:$('conductorSpacing').value,colors:conductorChoices.slice(),color:newDrawingLineColor,weight:newDrawingLineWeight,pattern:newDrawingLinePattern,arrow:newDrawingLineArrow,arrows:newLineConductorArrows.slice()};
+ independentDrawingToolSettings[independentDrawingToolActive]={count:$('conductorCount').value,spacing:$('conductorSpacing').value,colors:conductorChoices.slice(),color:newDrawingLineColor,weight:newDrawingLineWeight,weightMm:newDrawingLineWeightMm,pattern:newDrawingLinePattern,arrow:newDrawingLineArrow,arrows:newLineConductorArrows.slice()};
 }
 function enterIndependentDrawingTool(tool){
- const next=['line','polyline','connect'].includes(tool)?tool:null;
+ const next=['line','polyline','connect','switch-control'].includes(tool)?tool:null;
  if(next===independentDrawingToolActive)return;
  if(independentDrawingToolActive)captureIndependentDrawingTool();
  independentDrawingToolActive=next;
  activeConductorColorIndex=-1;
  if(!next)return;
  const v=independentDrawingToolSettings?.[next]||{count:'1',spacing:next==='connect'?String(defaultConnectSpacing):'8',colors:Array(5).fill('#111111'),color:'#111111',weight:1,pattern:'solid',arrow:'none'};
- $('conductorCount').value=v.count;$('conductorSpacing').value=v.spacing;conductorChoices=v.colors.slice();newDrawingLineColor=v.color;newDrawingLineWeight=v.weight;newDrawingLinePattern=v.pattern;newDrawingLineArrow=v.arrow;newLineConductorArrows=v.arrows?.slice()||Array(5).fill(v.arrow||'none');renderConductorChoices();
+ $('conductorCount').value=v.count;$('conductorSpacing').value=v.spacing;conductorChoices=v.colors.slice();newDrawingLineColor=v.color;newDrawingLineWeight=v.weight;newDrawingLineWeightMm=v.weightMm??window.LoadCalcDrawingCapabilities.defaultPhysicalWeight(next==='switch-control'?'dimension':'conductor');newDrawingLineWeight=initialPhysicalWeightUnits();newDrawingLinePattern=v.pattern;newDrawingLineArrow=v.arrow;newLineConductorArrows=v.arrows?.slice()||Array(5).fill(v.arrow||'none');renderConductorChoices();
 }
 function normalizeDrawingSelectionHandles(){
  const svg=$('svg');if(!svg)return;
