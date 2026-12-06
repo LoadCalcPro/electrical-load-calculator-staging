@@ -88,7 +88,7 @@ const fs = require('node:fs');
     if(!item||item.type!=='panel')throw Error('Panel library placement did not select a panel');
     mode='select';render();
     const inspector=document.getElementById('textInspector');
-    const appearance=document.querySelector('#properties [data-equipment-size]')?.closest('.property-priority')||document.getElementById('properties');
+    const appearance=document.getElementById('drawingInspector');
     const chooser=inspector?.querySelector('.equipment-label-chooser');
     const duplicate=inspector?.querySelector('[data-shared-text]');
     const label=document.querySelector('#svg [data-node="'+item.id+'"] text[data-inner-key]');
@@ -96,7 +96,7 @@ const fs = require('node:fs');
     const key=label.dataset.innerKey;
     const rect=label.getBoundingClientRect();
     label.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2}));
-    const result={appearance:!!appearance?.querySelector('[data-equipment-size]')&&!!appearance?.querySelector('[data-equipment-appearance]'),chooser:!!chooser,duplicate:!!duplicate,
+    const result={appearance:!!appearance?.querySelector('[data-equipment-size]')&&!!appearance?.querySelector('[data-equipment-appearance]'),appearanceDiagnostics:[...appearance.querySelectorAll('input,select')].map(e=>({attributes:[...e.attributes].map(a=>a.name).filter(n=>n.startsWith('data-')),label:e.closest('label')?.textContent.trim().slice(0,100)})),chooser:!!chooser,duplicate:!!duplicate,
       selectedKey:document.querySelector('#svg [data-node="'+item.id+'"] .active-drawing-text')?.dataset.innerKey,expectedKey:key,
       labelTarget:inspector?.querySelector('[data-format-target="label"]')?.getAttribute('aria-pressed'),
       selectedLabel:inspector?.querySelector('[data-shared-selected]')?.textContent||'',
@@ -105,7 +105,7 @@ const fs = require('node:fs');
     nodes=nodes.filter(n=>n.id!==item.id);selected=null;render();
     return result;
   });
-  assert.ok(equipmentFormatting.appearance,'Equipment Appearance missing');
+  assert.ok(equipmentFormatting.appearance,'Equipment Appearance missing: '+JSON.stringify(equipmentFormatting.appearanceDiagnostics));
   assert.equal(equipmentFormatting.chooser,false,'Redundant label chooser remains');
   assert.equal(equipmentFormatting.duplicate,false,'Duplicate description field remains');
   assert.equal(equipmentFormatting.selectedKey,equipmentFormatting.expectedKey,'Text selection not activated');
