@@ -127,13 +127,14 @@ const fs = require('node:fs');
 
   // Multi-sheet regression: preserve the live SVG while rebuilding pages,
   // and ensure the inside scrollbar can reach the final sheet.
+  await page.evaluate(()=>{window.__smokeOriginalSheetSvg=document.getElementById('svg');});
+  await page.locator('#addSheet').evaluate(button=>button.click());
+  await page.waitForFunction(()=>document.querySelectorAll('#viewportSheetPages .viewport-sheet-page').length>=2);
   const sheetTest=await page.evaluate(()=>{
     const svg=document.getElementById('svg'),viewport=document.getElementById('viewport');
     if(!svg||!viewport)return {missing:true};
-    const first=svg;
-    const addSheet=typeof addProjectSheet==='function'?addProjectSheet:null;
-    if(!addSheet)return {missing:true};
-    addSheet(false);
+    const first=window.__smokeOriginalSheetSvg;
+    delete window.__smokeOriginalSheetSvg;
     const rail=document.getElementById('viewportSheetPages');
     const pages=rail?[...rail.querySelectorAll('.viewport-sheet-page')]:[];
     viewport.scrollTop=viewport.scrollHeight;
