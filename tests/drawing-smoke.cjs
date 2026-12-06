@@ -20,6 +20,32 @@ const fs = require('node:fs');
   assert.equal(await page.locator('#svg').count(),1,'The live drawing SVG must be present after startup');
   assert.equal(await page.locator('#textInspector').count(),1,'Properties formatting inspector must be present');
 
+  // Exercise the same physical-weight selector and actual SVG strokes for both annotation tools.
+  for(const [button,strokeSelector] of [['addNumberedNote','circle[stroke-width]'],['addNote','[data-leader-path]']]){
+    const result=await page.evaluate(({button,strokeSelector})=>{
+      document.getElementById(button).click();
+      const id=selected.id;
+      const item=annotations.find(a=>a.id===id);
+      const picker=document.querySelector('#properties [data-universal-physical-weight]');
+      const stroke=()=>document.querySelector('#svg [data-annotation="'+id+'"] '+strokeSelector);
+      const before=Number(stroke()?.getAttribute('stroke-width'));
+      const defaultMm=item.lineWeightMm;
+      if(!picker)throw Error(button+' shared physical weight selector missing');
+      picker.value='0.5';
+      picker.dispatchEvent(new Event('change',{bubbles:true}));
+      const after=Number(stroke()?.getAttribute('stroke-width'));
+      const mm=item.lineWeightMm;
+      const presets=[...picker.options].map(o=>Number(o.value));
+      annotations=annotations.filter(a=>a.id!==id);selected=null;render();
+      return {before,after,defaultMm,mm,presets};
+    },{button,strokeSelector});
+    assert.equal(result.defaultMm,0.25,button+' annotation default');
+    assert.equal(result.mm,0.5,button+' selected physical weight');
+    assert.ok(result.before>0&&Math.abs(result.after/result.before-2)<0.001,button+' actual SVG stroke must double');
+    assert.deepEqual(result.presets,[0.13,0.18,0.25,0.35,0.5,0.7,1,1.4,2],button+' shared presets');
+  }
+  checkErrors('annotation physical weights');
+
   // Compact universal Properties styling: guard shared theme against regressions.
   const sharedStyle=await page.evaluate(()=>{
     const style=document.createElement('style');
