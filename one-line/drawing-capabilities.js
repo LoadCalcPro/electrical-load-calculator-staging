@@ -138,7 +138,7 @@
     return !!record&&record.capabilities.includes(capability);
   }
   function list(){return Array.from(definitions.values());}
-  function forItem(item){return item&&resolve(item.kind==='numbered-note'?'numbered-note':item.kind==='note'||item.kind==='text-leader'?'text-leader':item.kind==='revision-shape'?(item.shape==='cloud'?'revision-cloud':'revision-rectangle'):item.type||item.kind)||null;}
+  function forItem(item){return item&&resolve(item.kind==='numbered-note'?'numbered-note':item.kind==='note'||item.kind==='text-leader'||(!item.kind&&!item.type&&item.leader===true&&!item.originalOCR&&!item.ocrExtracted)?'text-leader':item.kind==='revision-shape'?(item.shape==='cloud'?'revision-cloud':'revision-rectangle'):item.type||item.kind)||null;}
   // Existing note editors are registered as adapters to their shared
   // implementation. No future equipment capability is enabled by default.
   register('numbered-note',[
@@ -146,7 +146,7 @@
     CAPABILITIES.opacity,CAPABILITIES.selectionOverlay,
     CAPABILITIES.highlight,CAPABILITIES.textFormatting,
     CAPABILITIES.textRotation,CAPABILITIES.boxSizing,
-    CAPABILITIES.fill,CAPABILITIES.hatch
+    CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.lineWeight
   ]);
   register('text-leader',[CAPABILITIES.endpoints],{extends:'numbered-note'});
   register('equipment-base',[CAPABILITIES.lineWeight,CAPABILITIES.linePattern,CAPABILITIES.installationStatus,CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.independentColor,CAPABILITIES.highlight,CAPABILITIES.textFormatting]);
