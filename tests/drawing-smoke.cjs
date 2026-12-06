@@ -82,8 +82,11 @@ const fs = require('node:fs');
 
   // Equipment Properties regression: selection must drive the shared controls.
   const equipmentFormatting=await page.evaluate(()=>{
-    const item={id:next++,type:'panel',x:400,y:300,name:'Panel Test',scaleX:1,scaleY:1};
-    nodes.push(item);selected={kind:'node',id:item.id};mode='select';render();
+    const button=document.querySelector('#library [data-add="panel"]');
+    button.click();
+    const item=nodes.find(n=>n.id===selected?.id);
+    if(!item||item.type!=='panel')throw Error('Panel library placement did not select a panel');
+    mode='select';render();
     const inspector=document.getElementById('textInspector');
     const appearance=document.querySelector('#properties .equipment-appearance-section');
     const chooser=inspector?.querySelector('.equipment-label-chooser');
