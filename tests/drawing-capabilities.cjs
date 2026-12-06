@@ -22,6 +22,12 @@ test('registering an equipment type enables only its applicable controls',()=>{
 test('annotations resolve to shared note adapters',()=>{
   assert.equal(c.forItem({kind:'numbered-note'}).type,'numbered-note');
   assert.equal(c.forItem({kind:'note'}).type,'text-leader');
+  assert.equal(c.forItem({leader:true}).type,'text-leader');
+  assert.equal(c.forItem({leader:true,originalOCR:{}}),null);
+  assert.equal(c.forItem({leader:true,ocrExtracted:true}),null);
+  for(const type of ['numbered-note','text-leader'])assert.equal(c.supports(type,c.CAPABILITIES.lineWeight),true);
+  assert.equal(c.supports('numbered-note',c.CAPABILITIES.endpoints),false);
+  assert.equal(c.supports('text-leader',c.CAPABILITIES.endpoints),true);
 });
 
 test('disconnect inherits the shared equipment appearance profile',()=>{
