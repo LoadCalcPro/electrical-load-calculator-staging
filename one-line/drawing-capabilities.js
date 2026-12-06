@@ -73,8 +73,11 @@
     const pattern=item.strokePattern||(item.dashed?'dashed':'solid');
     return Object.hasOwn(LINE_PATTERNS,pattern)?LINE_PATTERNS[pattern]:'';
   }
+  function effectivePhysicalWeightMm(item){
+    return item.type==='plansymbol'&&item.lineWeightSource!=='custom'&&(item.lineWeightSource==='default'||item.lineWeightMm==null||item.lineWeightMm===0.25)?defaultPhysicalWeight('symbol'):item.lineWeightMm;
+  }
   function physicalLineWeightFor(item,paperWidthIn){
-    const mm=item.lineWeightMm;
+    const mm=effectivePhysicalWeightMm(item);
     return typeof mm==='number'?nominalSheetWeightUnits(mm,paperWidthIn):null;
   }
   function legacyLineWeightFor(item){
@@ -100,6 +103,7 @@
     const defaults=defaultsFor('equipment-base');
     return Object.freeze({
       boxOutlineColor:defaults.outlineColor,
+      ...(type==='plansymbol'?{lineWeightSource:'default'}:{}),
       ...(!['room','planroom','planwall'].includes(type)&&profile.capabilities.includes(CAPABILITIES.lineWeight)?{lineWeightMm:defaultPhysicalWeight(type==='plansymbol'?'symbol':'equipment')}:{}),
       ...(profile.capabilities.includes(CAPABILITIES.fill)?{fillMode:defaults.fillMode}:{}),
       ...(profile.capabilities.includes(CAPABILITIES.linePattern)?{strokePattern:defaults.linePattern}:{}),
@@ -154,5 +158,5 @@
   register('revision-shape-base',[CAPABILITIES.selectionOverlay,CAPABILITIES.textFormatting,CAPABILITIES.opacity,CAPABILITIES.independentColor,CAPABILITIES.highlight,CAPABILITIES.textRotation,CAPABILITIES.fill,CAPABILITIES.hatch,CAPABILITIES.lineWeight,CAPABILITIES.linePattern]);
   register('revision-rectangle',[],{extends:'revision-shape-base'});
   register('revision-cloud',[],{extends:'revision-shape-base'});
-  return Object.freeze({CAPABILITIES,PROFESSIONAL_DEFAULTS,PROFESSIONAL_LINE_WEIGHTS_MM,LINE_WEIGHT_ROLES_MM,LEGACY_LINE_WEIGHT,normalizeLegacyLineWeight,nominalSheetWeightUnits,nominalSheetWeightMm,uniformObjectStrokeUnits,LINE_PATTERNS,linePatternFor,physicalLineWeightFor,legacyLineWeightFor,defaultsFor,defaultPhysicalWeight,defaultsForNewEquipment,register,resolve,supports,list,forItem});
+  return Object.freeze({CAPABILITIES,PROFESSIONAL_DEFAULTS,PROFESSIONAL_LINE_WEIGHTS_MM,LINE_WEIGHT_ROLES_MM,LEGACY_LINE_WEIGHT,normalizeLegacyLineWeight,nominalSheetWeightUnits,nominalSheetWeightMm,uniformObjectStrokeUnits,LINE_PATTERNS,linePatternFor,effectivePhysicalWeightMm,physicalLineWeightFor,legacyLineWeightFor,defaultsFor,defaultPhysicalWeight,defaultsForNewEquipment,register,resolve,supports,list,forItem});
 });
