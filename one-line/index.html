@@ -4199,7 +4199,7 @@ function mountInitialPhysicalWeight(input){
 }
 function mountUniversalWeightPresets(weight,item){
  const shared=window.LoadCalcDrawingCapabilities;
- if(!shared?.nominalSheetWeightUnits||weight.dataset.universalPresets)return;
+ if(!weight||!item||!shared?.nominalSheetWeightUnits||weight.dataset.universalPresets||weight.dataset.universalPhysicalWeight)return;
  // All supported targets share one selector; grouped conductors delegate to their active selection.
  const targetKind=selected?.kind;
  if(!['node','wire','line','polyroute','annotation'].includes(targetKind)||selected.id!==item.id||item.type==='planwall'||item.type==='room'||(targetKind==='annotation'&&(item.originalOCR||item.ocrExtracted||item.kind==='group-outline')))return;
