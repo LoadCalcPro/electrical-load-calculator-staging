@@ -84,7 +84,7 @@ const fs = require('node:fs');
   // Plan View equipment footprints intentionally omit proportional scaling controls.
   await page.locator('[data-drawing-tab="one"]').click();
   assert.equal(await page.locator('body').getAttribute('data-drawing-view'),'one');
-  const equipmentFormatting=await page.evaluate(()=>{
+  const equipmentLabel=await page.evaluate(()=>{
     const button=document.querySelector('#library [data-add="panel"]');
     button.click();
     const item=nodes.find(n=>n.id===selected?.id);
@@ -97,8 +97,15 @@ const fs = require('node:fs');
     const label=document.querySelector('#svg [data-node="'+item.id+'"] text[data-inner-key]');
     if(!label)throw new Error('Rendered equipment label missing');
     const key=label.dataset.innerKey;
-    const rect=label.getBoundingClientRect();
-    label.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2}));
+    return {id:item.id,key};
+  });
+  await page.locator('#svg [data-node="'+equipmentLabel.id+'"] text[data-inner-key="'+equipmentLabel.key+'"]').first().click({force:true});
+  const equipmentFormatting=await page.evaluate(({id,key})=>{
+    const item=nodes.find(n=>n.id===id);
+    const inspector=document.getElementById('textInspector');
+    const appearance=document.getElementById('drawingInspector');
+    const chooser=inspector?.querySelector('.equipment-label-chooser');
+    const duplicate=inspector?.querySelector('[data-shared-text]');
     const result={appearance:!!appearance?.querySelector('[data-equipment-size]')&&!!appearance?.querySelector('[data-equipment-appearance]'),appearanceDiagnostics:[...appearance.querySelectorAll('input,select')].map(e=>({attributes:[...e.attributes].map(a=>a.name).filter(n=>n.startsWith('data-')),label:e.closest('label')?.textContent.trim().slice(0,100)})),chooser:!!chooser,duplicate:!!duplicate,
       selectedKey:document.querySelector('#svg [data-node="'+item.id+'"] .active-drawing-text')?.dataset.innerKey,expectedKey:key,
       labelTarget:inspector?.querySelector('[data-format-target="label"]')?.getAttribute('aria-pressed'),
@@ -107,7 +114,7 @@ const fs = require('node:fs');
       sizeEnabled:!!inspector?.querySelector('[data-shared-size]:not(:disabled)')};
     nodes=nodes.filter(n=>n.id!==item.id);selected=null;render();
     return result;
-  });
+  },equipmentLabel);
   assert.ok(equipmentFormatting.appearance,'Equipment Appearance missing: '+JSON.stringify(equipmentFormatting.appearanceDiagnostics));
   assert.equal(equipmentFormatting.chooser,false,'Redundant label chooser remains');
   assert.equal(equipmentFormatting.duplicate,false,'Duplicate description field remains');
