@@ -35,12 +35,27 @@ const fs = require('node:fs');
       picker.dispatchEvent(new Event('change',{bubbles:true}));
       const after=Number(stroke()?.getAttribute('stroke-width'));
       const mm=item.lineWeightMm;
+      const paper=document.getElementById('paper');
+      const originalPaper=paper.value;
+      const shared=window.LoadCalcDrawingCapabilities;
+      const paperChecks=[];
+      for(const key of ['letter','tabloid','archc','archd']){
+        if(![...paper.options].some(o=>o.value===key))continue;
+        paper.value=key;
+        renderCanvasOnly();
+        const actual=Number(stroke()?.getAttribute('stroke-width'));
+        const expected=shared.nominalSheetWeightUnits(mm,drawingPaperDimensions(key)[0]);
+        paperChecks.push({key,actual,expected});
+      }
+      paper.value=originalPaper;renderCanvasOnly();
       const presets=[...picker.options].map(o=>Number(o.value));
       annotations=annotations.filter(a=>a.id!==id);selected=null;render();
-      return {before,after,defaultMm,mm,presets};
+      return {before,after,defaultMm,mm,presets,paperChecks};
     },{button,strokeSelector});
     assert.equal(result.defaultMm,0.25,button+' annotation default');
     assert.equal(result.mm,0.5,button+' selected physical weight');
+    assert.ok(result.paperChecks.length>=2,button+' multiple paper sizes available');
+    for(const check of result.paperChecks)assert.ok(Math.abs(check.actual-check.expected)<0.001,button+' physical weight on '+check.key);
     assert.ok(result.before>0&&Math.abs(result.after/result.before-2)<0.001,button+' actual SVG stroke must double');
     assert.deepEqual(result.presets,[0.13,0.18,0.25,0.35,0.5,0.7,1,1.4,2],button+' shared presets');
   }
