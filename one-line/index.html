@@ -3997,7 +3997,7 @@ function applyUniversalScreenStrokes(root){
 }
 function clearUniversalScreenStrokes(root){root.querySelectorAll('[data-physical-screen-stroke]').forEach(el=>{el.style.removeProperty('stroke-width');el.style.removeProperty('shape-rendering');});}
 function universalScreenStrokeMarkup(straight=false){return 'data-physical-screen-stroke="'+(straight?'orthogonal':'smooth')+'"';}
-function weightFor(o){const physical=window.LoadCalcDrawingCapabilities?.physicalLineWeightFor;if(physical&&typeof o.lineWeightMm==='number'){const units=physical(o,drawingPaperDimensions($('paper').value)[0]);if(units!==null)return units;}const shared=window.LoadCalcDrawingCapabilities?.legacyLineWeightFor;if(shared)return shared(o);const v=o.lineStyle||'normal';return v==='new'?3:v==='existing'?1.1:v==='light'?.65:Math.max(.4,Math.min(8,Number(o.lineWeight)||1))}function installationStroke(o,color){return o.installationStatus==='existing'?'#929aa3':o.installationStatus==='remove'?'#777f88':color}
+function weightFor(o){const physical=window.LoadCalcDrawingCapabilities?.physicalLineWeightFor;if(physical&&(o.type==='plansymbol'||typeof o.lineWeightMm==='number')){const units=physical(o,drawingPaperDimensions($('paper').value)[0]);if(units!==null)return units;}const shared=window.LoadCalcDrawingCapabilities?.legacyLineWeightFor;if(shared)return shared(o);const v=o.lineStyle||'normal';return v==='new'?3:v==='existing'?1.1:v==='light'?.65:Math.max(.4,Math.min(8,Number(o.lineWeight)||1))}function installationStroke(o,color){return o.installationStatus==='existing'?'#929aa3':o.installationStatus==='remove'?'#777f88':color}
 function lineRemovalMarks(o,d,width=1){if(o.installationStatus!=='remove'||!d)return '';try{const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',d);const length=path.getTotalLength();if(!Number.isFinite(length)||length<=0)return '';const count=Math.max(1,Math.min(12,Math.round(length/150)));const size=Math.min(5,length/5);let marks='';for(let i=0;i<count;i++){const p=path.getPointAtLength(length*(i+.5)/count);marks+='M'+(p.x-size)+' '+(p.y-size)+' l'+(2*size)+' '+(2*size)+' m'+(-2*size)+' 0 l'+(2*size)+' '+(-2*size)+' ';}return '<path d="'+marks+'" fill="none" stroke="'+installationStroke(o,'#777f88')+'" stroke-width="'+width+'" pointer-events="none"/>';}catch(e){return '';}}
 function inkFor(o){return installationStroke(o,o.boxOutlineColor||(o.lineStyle==='light'?'#888':'#111'))}function normalizeDrawingPropertyNumber(raw,fallback,min,max){const text=String(raw??'').trim();const parsed=text===''?NaN:Number(text);const value=Number.isFinite(parsed)?parsed:fallback;return Math.max(min,Math.min(max,value));}
 function bindDrawingLabelOffset(input,item,key){if(!input)return;const isCurrent=()=>selected?.id===item.id&&((selected.kind==='line'&&drawnLines.includes(item))||(selected.kind==='polyroute'&&polyRoutes.includes(item))||(selected.kind==='wire'&&wires.includes(item)));input.addEventListener('input',()=>{if(!isCurrent())return;const raw=input.value.trim();if(raw==='')return;const value=Number(raw);if(!Number.isFinite(value))return;item[key]=value;renderCanvasOnly();});input.addEventListener('change',()=>{if(!isCurrent())return;const value=Number(item[key]);input.value=Number.isFinite(value)?value:0;});}
@@ -4155,7 +4155,7 @@ function symbolLineWeightMarkup(markup,item){
  const viewportScale=matrix?Math.hypot(matrix.a,matrix.b):1;
  return markup.replace(/<defs\b[^>]*>[\s\S]*?<\/defs>|<(path|rect|circle|ellipse|line|polyline|polygon)\b[^>]*>/g,tag=>{
   if(tag.startsWith('<defs')||tag.includes('data-pv-ground-stroke')||! /\bstroke=/.test(tag)||/\bstroke="none"/.test(tag))return tag;
-  const physical=typeof item.lineWeightMm==='number';
+  const physical=item.type==='plansymbol'||typeof item.lineWeightMm==='number';
   const nonScaling=/\bvector-effect="non-scaling-stroke"/.test(tag);
   const thickness=physical&&nonScaling?sheetThickness*(viewportScale||1):sheetThickness;
   return /\bstroke-width="[^"]*"/.test(tag)?tag.replace(/\bstroke-width="[^"]*"/,'stroke-width="'+thickness+'"'):tag.replace(/\s*\/?>$/,end=>' stroke-width="'+thickness+'"'+end);
@@ -4217,18 +4217,20 @@ function mountUniversalWeightPresets(weight,item){
  if(!['node','wire','line','polyroute','annotation'].includes(targetKind)||selected.id!==item.id||item.type==='planwall'||item.type==='room'||(targetKind==='annotation'&&(item.originalOCR||item.ocrExtracted||item.kind==='group-outline')))return;
  const label=weight.matches('label')?weight:weight.closest('label');if(!label)return;
  const width=()=>drawingPaperDimensions($('paper').value)[0];
- const current=item.lineWeightMm??shared.nominalSheetWeightMm(targetKind==='annotation'?(item.kind==='numbered-note'?1.1:Math.max(.5,Number(item.lineWidth)||1)):item.kind==='revision-shape'?(item.width||1):weightFor(item),width());
+ const current=shared.effectivePhysicalWeightMm(item)??shared.nominalSheetWeightMm(targetKind==='annotation'?(item.kind==='numbered-note'?1.1:Math.max(.5,Number(item.lineWidth)||1)):item.kind==='revision-shape'?(item.width||1):weightFor(item),width());
  const picker=createPhysicalWeightPicker(current);if(!picker)return;
  picker.dataset.universalPhysicalWeight='1';
+ if(item.type==='plansymbol'){picker.add(new Option('Default ('+shared.defaultPhysicalWeight('symbol').toFixed(2)+' mm)','default'),0);if(item.lineWeightSource!=='custom'&&(item.lineWeightSource==='default'||item.lineWeightMm==null||item.lineWeightMm===0.25))picker.value='default';}
  if(weight.hasAttribute('data-weight-value'))picker.setAttribute('data-weight-value','');
  if(weight.id&&!weight.matches('label'))picker.id=weight.id;
  if(weight.matches('label')){picker.id=weight.dataset.weightPickerId||'';weight.appendChild(picker);}else weight.replaceWith(picker);
  picker.addEventListener('change',()=>{
   if(selected?.kind!==targetKind||selected.id!==item.id||!picker.isConnected)return;
+  if(item.type==='plansymbol'&&picker.value==='default'){item.lineWeightSource='default';item.lineWeightMm=shared.defaultPhysicalWeight('symbol');renderCanvasOnly();return;}
   const mm=Number(picker.value);
   if(!shared.PROFESSIONAL_LINE_WEIGHTS_MM.includes(mm))return;
   if(['line','polyroute'].includes(targetKind)&&$('textInspector').applySelectedPhysicalWeight?.(mm))return;
-  item.lineWeightMm=mm;item.lineStyle='custom';
+  item.lineWeightMm=mm;item.lineStyle='custom';if(item.type==='plansymbol')item.lineWeightSource='custom';
   renderCanvasOnly();
  });
  return true;
