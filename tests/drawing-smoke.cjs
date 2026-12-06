@@ -73,11 +73,11 @@ const fs = require('node:fs');
     const appearance=document.querySelector('#properties .equipment-appearance-section');
     const chooser=inspector?.querySelector('.equipment-label-chooser');
     const duplicate=inspector?.querySelector('[data-shared-text]');
-    const designation=document.querySelector('#properties [data-prop="name"]');
-    if(!designation)throw new Error('Equipment designation control missing');
-    designation.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
-    designation.focus();
-    const key=(item._labelDefs||[]).find(d=>['symbolDesignation','panelName','equipmentTitle','mainTitle'].includes(d[0]))?.[0]||'drawingLabel';
+    const label=document.querySelector('#svg [data-node="'+item.id+'"] text[data-inner-key]');
+    if(!label)throw new Error('Rendered equipment label missing');
+    const key=label.dataset.innerKey;
+    const rect=label.getBoundingClientRect();
+    label.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2}));
     const result={appearance:!!appearance,chooser:!!chooser,duplicate:!!duplicate,
       selectedKey:activeInnerKey,expectedKey:key,
       labelTarget:inspector?.querySelector('[data-format-target="label"]')?.getAttribute('aria-pressed'),
