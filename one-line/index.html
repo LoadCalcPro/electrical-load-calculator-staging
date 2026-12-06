@@ -7906,9 +7906,11 @@ function endpointPair(value){
 }
 function endpointGraphic(value,x,y,angle,size,color,dimensions){
  if(value==='none')return '';
+ color=/^#[0-9a-f]{6}$/i.test(dimensions?.color||'')?dimensions.color:color;
+ const opacity=drawingOpacity(dimensions?.opacity,100)/100;
  const verticalDirection=value==='semicircle'&&Math.cos(angle*Math.PI/180)<-1e-8?-1:1;
  const shapes={arrow:'<path d="M-8 -5 L0 0 L-8 5"/>',circle:'<circle r="5" fill="white"/>',semicircle:'<path d="M-10 0 A5 7 0 0 1 0 0 Z" fill="white"/>',dot:'<circle r="3" fill="currentColor"/>',twisted:'<path d="M-2 -6 Q7 -5 0 0 Q-5 4 3 7" stroke-linecap="round"/>'};
- return '<g transform="translate('+x+' '+y+') rotate('+(angle+(Number(dimensions?.rotation)||0))+') scale('+(size*(Number(dimensions?.width)||({arrow:8,circle:10,semicircle:10,dot:6}[value]||10))/({arrow:8,circle:10,semicircle:10,dot:6}[value]||10))+' '+(verticalDirection*size*(Number(dimensions?.height)||({semicircle:7,dot:6}[value]||10))/({semicircle:7,dot:6}[value]||10))+')" color="'+color+'" stroke="'+color+'" stroke-width="1.5" fill="none" stroke-linejoin="round" pointer-events="none">'+(shapes[value]||'').replace(/<(path|circle)\b/g,'<$1 vector-effect="non-scaling-stroke"')+'</g>';
+ return '<g transform="translate('+x+' '+y+') rotate('+(angle+(Number(dimensions?.rotation)||0))+') scale('+(size*(Number(dimensions?.width)||({arrow:8,circle:10,semicircle:10,dot:6}[value]||10))/({arrow:8,circle:10,semicircle:10,dot:6}[value]||10))+' '+(verticalDirection*size*(Number(dimensions?.height)||({semicircle:7,dot:6}[value]||10))/({semicircle:7,dot:6}[value]||10))+')" opacity="'+opacity+'" color="'+color+'" stroke="'+color+'" stroke-width="1.5" fill="none" stroke-linejoin="round" pointer-events="none">'+(shapes[value]||'').replace(/<(path|circle)\b/g,'<$1 vector-effect="non-scaling-stroke"')+'</g>';
 }
 function mountLineEndpointButtons(select){
  if(!select||select.dataset.endpointMounted)return;
