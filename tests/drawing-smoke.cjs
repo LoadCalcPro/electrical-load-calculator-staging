@@ -111,6 +111,7 @@ const fs = require('node:fs');
     const result={appearance:!!appearance?.querySelector('[data-equipment-size]')&&!!appearance?.querySelector('[data-equipment-appearance]'),appearanceDiagnostics:[...appearance.querySelectorAll('input,select')].map(e=>({attributes:[...e.attributes].map(a=>a.name).filter(n=>n.startsWith('data-')),label:e.closest('label')?.textContent.trim().slice(0,100)})),chooser:!!chooser,duplicate:!!duplicate,
       selectedKey:document.querySelector('#svg [data-node="'+item.id+'"] .active-drawing-text')?.dataset.innerKey,expectedKey:key,
       labelTarget:inspector?.querySelector('[data-format-target="label"]')?.getAttribute('aria-pressed'),
+      visibleTargetButtons:[...document.querySelectorAll('#properties [data-format-target],#textInspector [data-format-target],#drawingInspector [data-format-target]')].filter(el=>el.getClientRects().length>0).length,
       selectedLabel:inspector?.querySelector('[data-shared-selected]')?.textContent||'',
       rotationUnderAppearance:!!document.querySelector('#properties [data-common-rotation],#textInspector [data-common-rotation]'),
       sizeEnabled:!!inspector?.querySelector('[data-shared-size]:not(:disabled)')};
@@ -122,6 +123,7 @@ const fs = require('node:fs');
   assert.equal(equipmentFormatting.duplicate,false,'Duplicate description field remains');
   assert.equal(equipmentFormatting.selectedKey,equipmentFormatting.expectedKey,'Text selection not activated');
   assert.equal(equipmentFormatting.labelTarget,'true','Label palette not activated');
+  assert.equal(equipmentFormatting.visibleTargetButtons,0,'Redundant outline/label target buttons are visible');
   assert.match(equipmentFormatting.selectedLabel,/Selected:/,'Selected label not shown');
   assert.ok(equipmentFormatting.rotationUnderAppearance,'Rotation missing from appearance');
   assert.ok(equipmentFormatting.sizeEnabled,'Font size disabled for selected text');
