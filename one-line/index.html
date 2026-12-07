@@ -4757,7 +4757,25 @@ function sharedParallelConductorPath(w,a,b,route,i,n,gap,offset){w={...w};for(co
  }
  }
  return {attachedPath,solarGroup,parallel};}
-function junctionPoints(w){const parent=wires.find(v=>v.id===w.junction?.wireId);if(!parent||parent.junction)return null;const a=nodes.find(n=>n.id===parent.from),b=wireDestination(parent);if(!a||!b)return null;const route=feederPath(a,b,parent),count=Number(parent.parallelCount)||1,gap=Number(parent.parallelSpacing)||defaultConnectSpacing;return Array.from({length:count},(_,i)=>{const {attachedPath:d}=sharedParallelConductorPath(parent,a,b,route,i,count,gap,(i-(count-1)/2)*gap);const pts=pairedSolarRoutePoints(d);const j=Math.min(w.junction.segment,pts.length-2);if(j<0)return null;const p=pts[j],q=pts[j+1],len=Math.hypot(q.x-p.x,q.y-p.y)||1;const source=nodes.find(n=>n.id===w.from),approach=(w.manualPoints||[]).at(-1)||source||p;const horizontal=Math.abs(q.x-p.x)>Math.abs(q.y-p.y);const sign=horizontal?(approach.y<p.y?-1:1)*Math.sign(q.x-p.x||1):(approach.x<p.x?1:-1)*Math.sign(q.y-p.y||1);const t=Math.max(.02,Math.min(.98,w.junction.t+(i-(w.junction.referenceLane??(count-1)/2))*gap*sign/len));return {x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t};});}
+function junctionPoints(w){
+ const parent=wires.find(v=>v.id===w.junction?.wireId);if(!parent||parent.junction)return null;
+ const a=nodes.find(n=>n.id===parent.from),b=wireDestination(parent);if(!a||!b)return null;
+ const route=feederPath(a,b,parent),count=Number(parent.parallelCount)||1,gap=Number(parent.parallelSpacing)||defaultConnectSpacing;
+ const lanes=Array.from({length:count},(_,i)=>pairedSolarRoutePoints(sharedParallelConductorPath(parent,a,b,route,i,count,gap,(i-(count-1)/2)*gap).attachedPath));
+ const ref=Math.max(0,Math.min(count-1,Math.round(w.junction.referenceLane??(count-1)/2))),rp=lanes[ref],j=Math.min(w.junction.segment,rp.length-2);
+ if(j<0||!rp[j]||!rp[j+1])return null;
+ const p=rp[j],q=rp[j+1],dx=q.x-p.x,dy=q.y-p.y,horizontal=Math.abs(dx)>Math.abs(dy),t=w.junction.t;
+ const anchor={x:p.x+dx*t,y:p.y+dy*t},source=nodes.find(n=>n.id===w.from),approach=(w.manualPoints||[]).at(-1)||source||p;
+ const sign=horizontal?(approach.y<p.y?-1:1)*Math.sign(dx||1):(approach.x<p.x?1:-1)*Math.sign(dy||1);
+ return lanes.map((pts,i)=>{
+ const shift=(i-ref)*gap*sign,target={x:anchor.x+(horizontal?shift*Math.sign(dx||1):0),y:anchor.y+(horizontal?0:shift*Math.sign(dy||1))};
+ let best=null;
+ for(let k=0;k<pts.length-1;k++){const u=pts[k],v=pts[k+1],sx=v.x-u.x,sy=v.y-u.y,len=sx*sx+sy*sy;if(!len||(Math.abs(sx)>Math.abs(sy))!==horizontal)continue;
+ const f=Math.max(.02,Math.min(.98,((target.x-u.x)*sx+(target.y-u.y)*sy)/len)),x=u.x+sx*f,y=u.y+sy*f,dist=Math.hypot(x-target.x,y-target.y);
+ if(!best||dist<best.dist)best={x,y,dist};}
+ return best?{x:best.x,y:best.y}:null;
+ });
+}
 function wireDestination(w){if(w.junction){const points=junctionPoints(w);if(!points?.length||points.length!==(Number(w.parallelCount)||1)||points.some(p=>!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)))return null;return {x:points.reduce((v,p)=>v+p.x,0)/points.length,y:points.reduce((v,p)=>v+p.y,0)/points.length,type:'utility',junctionPoints:points};}return w.freeEnd?{...w.freeEnd,type:'utility',freeWireEndpoint:true}:nodes.find(n=>n.id===w.to);}
 function straightSolarMeterRun(a,b,w){
  if(!a||!b)return null;
