@@ -5201,19 +5201,16 @@ function pairedSolarRoute(d,a,b,w,parallel,i,gap){
  const out=path.length>=3?path:Math.abs(p.x-q.x)<.01||Math.abs(p.y-q.y)<.01?[p,q]:horizontal?[p,{x:(p.x+q.x)/2,y:p.y},{x:(p.x+q.x)/2,y:q.y},q]:[p,{x:p.x,y:(p.y+q.y)/2},{x:q.x,y:(p.y+q.y)/2},q];
  return out.map((p,j)=>(j?'L':'M')+p.x.toFixed(3)+' '+p.y.toFixed(3)).join(' ');
 }
-function offsetConnectRoute(d,offset){
+function sharedConnectPathPoints(d){
  const points=[];let x=0,y=0;
  for(const m of d.matchAll(/([MLHV])\s*(-?[\d.]+)(?:[ ,]+(-?[\d.]+))?/g)){
   const c=m[1];if(c==='M'||c==='L'){x=Number(m[2]);y=Number(m[3]);}else if(c==='H')x=Number(m[2]);else y=Number(m[2]);
   if(!points.length||Math.hypot(x-points[points.length-1].x,y-points[points.length-1].y)>.01)points.push({x,y});
  }
- return offsetPolyline(points,offset);
+ return points;
 }
-function roundedConnectPath(d){
- const points=[];let x=0,y=0;
- for(const m of d.matchAll(/([MLHV])\s*(-?[\d.]+)(?:[ ,]+(-?[\d.]+))?/g)){const c=m[1];if(c==='M'||c==='L'){x=Number(m[2]);y=Number(m[3]);}else if(c==='H')x=Number(m[2]);else y=Number(m[2]);if(!points.length||Math.hypot(x-points[points.length-1].x,y-points[points.length-1].y)>.01)points.push({x,y});}
- return conduitElbowPath(points,12,0.000001);
-}
+function offsetConnectRoute(d,offset){return offsetPolyline(sharedConnectPathPoints(d),offset);}
+function roundedConnectPath(d){return conduitElbowPath(sharedConnectPathPoints(d),12,0.000001);}
 function conduitElbowPath(points,radius=12,minSegment=4){
  if(!points?.length)return '';
  // Normalize redundant click points before calculating elbow tangents.
