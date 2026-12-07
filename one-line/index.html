@@ -4209,12 +4209,10 @@ function universalEquipmentOutlineOpacity(markup,item){
  });
 }
 function previewEquipmentLineWeight(item){
- // Update only the selected symbol artwork: do not rebuild the inspector or the SVG node.
+ // Keep the inspector mounted, but run the complete shared canvas pipeline
+ // so label opacity, highlights, selection and hit regions survive previews.
  if(selected?.kind!=='node'||selected.id!==item.id)return;
- const group=Array.from($('nodes')?.querySelectorAll('g.node[data-node]')||[]).find(el=>el.getAttribute('data-node')===String(item.id));
- const artwork=group?.querySelector(':scope > g.equipment-symbol');if(!artwork)return;
- artwork.innerHTML=renderUniversalEquipmentArtwork(item);
- applyUniversalScreenStrokes(artwork);
+ renderCanvasOnly();
 }
 function parallelDrawingWeight(item,i){
  const mm=item.parallelWeightsMm?.[i];
