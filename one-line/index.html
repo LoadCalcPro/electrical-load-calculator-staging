@@ -4755,7 +4755,7 @@ function sharedConductorCount(w){return normalizeSharedConductorCount(w?.paralle
 function normalizeSharedConductorSpacing(value,fallback){const n=Number(value),f=Number(fallback);return Math.max(1,Math.min(60,Number.isFinite(n)&&n>0?n:Number.isFinite(f)&&f>0?f:1));}
 function sharedConductorSpacing(w){return normalizeSharedConductorSpacing(w.parallelSpacing,defaultConnectSpacing);}
 function resolveSharedConductorTerminals(w,a,b,i,n,offset){w={...w};for(const [end,node] of [['from',a],['to',b]]){const group=defaultEquipmentTerminalGroup(node,n);if(group&&w[end+'PortId']==null&&w[end+'SolarBus']==null){w[end+'PortId']=group.id;w[end+'Side']=sharedTerminalWorldSide(node,group.side);}}const parallel={...w,junctionPole:i};const uShape=['up','down','left','right'].includes(w.routeStyle);if(!uShape){for(const [end,node,other] of [['from',a,b],['to',b,a]]){if(solarTerminalGroups(node).some(g=>g.id===w[end+'PortId']?.split(':')[0])||node.junctionPoints)continue;const port=wirePortHandle(node,other,w,end),size=bounds(node),side=port.side,axisSize=(side==='top'||side==='bottom')?size.r:size.b,key=end+'Offset';parallel[end+'Side']=side;parallel[key]=Math.max(-.95,Math.min(.95,(Number(w[key])||0)+offset/Math.max(1,axisSize)));}}const terminalGroup=!!(solarTerminalGroups(a).some(g=>g.id===w.fromPortId?.split(':')[0])||solarTerminalGroups(b).some(g=>g.id===w.toPortId?.split(':')[0]));if(terminalGroup){for(const [end,node] of [['from',a],['to',b]]){const g=solarTerminalGroups(node).find(g=>g.id===w[end+'PortId']);if(g&&i<g.points.length){parallel[end+'PortId']=g.id+':'+i;parallel[end+'Side']=w[end+'ATSTap']>0?w[end+'Side']:sharedTerminalWorldSide(node,g.side);}}}const solarGroup=!terminalGroup&&n>1&&(a.equipmentSubtype==='Solar Load Center'||b.equipmentSubtype==='Solar Load Center');if(solarGroup){for(const [end,node] of [['from',a],['to',b]]){const ids=equipmentConnectionPortIds(node);if(!ids.length)continue;if(i>=ids.length||w[end+'PortId']!=null||w[end+'SolarBus']!=null)continue;parallel[end+'PortId']=ids[i];if(node.equipmentSubtype==='Solar Load Center')parallel[end+'SolarBus']=i;}}return {w,parallel,uShape,terminalGroup,solarGroup};}
-function alignSharedConductorStart(pts,target){if(pts.length<2)return;
+function alignSharedConductorStart(pts,target){if(pts.length<2||!Number.isFinite(target?.x)||!Number.isFinite(target?.y))return;
  const first=pts[0],next=pts[1],horizontal=Math.abs(next.x-first.x)>=Math.abs(next.y-first.y);
  pts[0]={x:target.x,y:target.y};
  if(pts.length>2){if(horizontal)next.y=target.y;else next.x=target.x;}
@@ -4763,13 +4763,15 @@ function alignSharedConductorStart(pts,target){if(pts.length<2)return;
 }
 function enforceSharedConductorEndpoints(attachedPath,alignedMeterPath,terminalGroup,w,a,b,parallel,i){
  // Final endpoint invariant: dedicated terminal coordinates override all route offsets.
- if(!alignedMeterPath&&(terminalGroup||a.junctionPoints||b.junctionPoints)){
+ if(!alignedMeterPath&&(terminalGroup||a.junctionPoints||b.junctionPoints||solarConnectionPort(a,parallel.fromPortId??parallel.fromSolarBus)||solarConnectionPort(b,parallel.toPortId??parallel.toSolarBus))){
  const pts=pairedSolarRoutePoints(attachedPath);
  if(pts.length>=2){
  for(const [end,node,other] of [['from',a,b],['to',b,a]]){
  const group=solarTerminalGroups(node).find(g=>g.id===w[end+'PortId']);
- if(!node.junctionPoints&&(!group||i>=group.points.length))continue;
+ const explicit=solarConnectionPort(node,parallel[end+'PortId']??parallel[end+'SolarBus']);
+ if(!node.junctionPoints&&!explicit&&(!group||i>=group.points.length))continue;
  const target=wirePortHandle(node,other,parallel,end);
+ if(!Number.isFinite(target?.x)||!Number.isFinite(target?.y))continue;
  if(end==='to')pts.reverse();
  alignSharedConductorStart(pts,target);
  if(end==='to')pts.reverse();
