@@ -4726,13 +4726,14 @@ function anchorPvTrunkBend(bends,port,atStart){
 }
 function sharedPositiveATSTap(w,end){return w[end+'ATSTap']>0;}
 function sharedManualTerminalIsVertical(w,end){return !w[end+'ATSTap']&&/^(fused-(line|load)|ats-(top|bottom))(-three)?$/.test(w[end+'PortId']||'');}
+function sharedAnchorManualSide(w,end,bend,point){if(w[end+'PortId'])return;const side=w[end+'Side'];if(side==='top'||side==='bottom')bend.x=point.x;else if(side==='left'||side==='right')bend.y=point.y;}
 function manualAttachedBends(w,p,q,alignSolarDisconnect=false){const bends=(w.manualPoints||[]).map(v=>({...v}));if(!bends.length){if(sharedPositiveATSTap(w,'to'))return [{x:p.x,y:q.y}];if(sharedPositiveATSTap(w,'from'))return [{x:q.x,y:p.y}];return bends;}const first=bends[0],last=bends.at(-1);const fromBox=w.fromPortId?.startsWith('pv-junction-'),toBox=w.toPortId?.startsWith('pv-junction-');if(fromBox&&toBox&&first===last&&Math.abs(p.y-q.y)>.01)return [{x:first.x,y:p.y},{x:last.x,y:q.y}];if(fromBox)first.y=p.y;if(toBox)last.y=q.y;if(alignSolarDisconnect){
  const fromVertical=sharedManualTerminalIsVertical(w,'from');
  const toVertical=sharedManualTerminalIsVertical(w,'to');
  if(first===last&&fromVertical&&toVertical&&Math.abs(p.x-q.x)>.01)return [{x:p.x,y:first.y},{x:q.x,y:last.y}];
  if(fromVertical)first.x=p.x;
  if(toVertical)last.x=q.x;
-}if(sharedPositiveATSTap(w,'from'))first.y=p.y;if(sharedPositiveATSTap(w,'to'))last.y=q.y;if(!w.fromPortId){if(w.fromSide==='top'||w.fromSide==='bottom')first.x=p.x;else if(w.fromSide==='left'||w.fromSide==='right')first.y=p.y;}if(!w.toPortId){if(w.toSide==='top'||w.toSide==='bottom')last.x=q.x;else if(w.toSide==='left'||w.toSide==='right')last.y=q.y;}return bends;}
+}if(sharedPositiveATSTap(w,'from'))first.y=p.y;if(sharedPositiveATSTap(w,'to'))last.y=q.y;sharedAnchorManualSide(w,'from',first,p);sharedAnchorManualSide(w,'to',last,q);return bends;}
 function alignedMeterConductorPath(a,b,w,parallel,n){const meterNode=[a,b].find(node=>node.equipmentSubtype==='Bidirectional Utility Meter'),meterEnd=meterNode===a?'from':'to',otherEnd=meterEnd==='from'?'to':'from',otherNode=meterNode===a?b:a;
 if(meterNode&&!otherNode.junctionPoints&&!otherNode.freeWireEndpoint&&n>1&&!w.manualPoints?.length&&['manual','auto','straight'].includes(w.routeStyle||'auto')&&!Number(meterNode.drawingRotation)&&!Number(otherNode.drawingRotation)){
 const target=wirePortHandle(otherNode,meterNode,parallel,otherEnd),rx=20*Math.abs(Number(meterNode.scaleX)||1),ry=20*Math.abs(Number(meterNode.scaleY)||1),dx=target.x-meterNode.x,dy=target.y-meterNode.y;
