@@ -4182,7 +4182,10 @@ function symbolLineWeightMarkup(markup,item){
 function equipmentRemovalPattern(markup,item){
  if(item.installationStatus!=='remove')return markup;
  return markup.replace(/<defs\b[^>]*>[\s\S]*?<\/defs>|<(?:path|rect|circle|ellipse|line|polyline|polygon)\b[^>]*>/g,tag=>{
-  if(tag.startsWith('<defs')||/\sstroke="none"/.test(tag))return tag;
+  // Pattern only visible artwork strokes. Fill-only geometry and transparent
+  // hit targets are not installation-status lines and must remain untouched.
+  const stroke=tag.match(/\sstroke="([^"]*)"/)?.[1];
+  if(tag.startsWith('<defs')||!stroke||stroke==='none'||stroke==='transparent'||tag.includes('data-editor-overlay'))return tag;
   return tag.replace(/\s+stroke-dasharray="[^"]*"/g,'').replace(/\s*\/?>$/,end=>' stroke-dasharray="5 3"'+end);
  });
 }
