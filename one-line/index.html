@@ -5103,7 +5103,7 @@ function feederPath(a,b,w={}){
  return {d,lx,ly,handle};
 }
 function offsetPolylinePoints(points,offset){if(points.length<2)return points;const normals=[];for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;normals.push({x:-dy/len,y:dx/len});}const out=points.map((p,i)=>{let nx,ny;if(i===0){nx=normals[0].x;ny=normals[0].y;}else if(i===points.length-1){nx=normals[i-1].x;ny=normals[i-1].y;}else{const a=normals[i-1],b=normals[i],sumX=a.x+b.x,sumY=a.y+b.y,dot=1+a.x*b.x+a.y*b.y;if(dot<0.12){nx=b.x;ny=b.y;}else{nx=sumX/dot;ny=sumY/dot;const mag=Math.hypot(nx,ny);if(mag>5){nx=nx*5/mag;ny=ny*5/mag;}}}return {x:p.x+nx*offset,y:p.y+ny*offset};});return out;}
-function offsetPolyline(points,offset){if(points.length<2)return '';return offsetPolylinePoints(points,offset).map((p,i)=>(i?'L':'M')+p.x.toFixed(2)+' '+p.y.toFixed(2)).join(' ');}
+function offsetPolyline(points,offset){if(points.length<2)return '';return sharedConductorPath(offsetPolylinePoints(points,offset),2);}
 function ladderBranchPath(route){
  const contact=nodes.find(n=>n.id===route.contactId),coil=nodes.find(n=>n.id===route.coilId);
  if(!contact||!coil)return '';
