@@ -10,6 +10,8 @@ const fs = require('node:fs');
  page.on('pageerror', error => errors.push(error.message));
  const checkErrors = stage => assert.deepEqual(errors, [], 'JavaScript errors after '+stage);
  try {
+  // Headless download tests exercise the supported fallback, not the native OS picker.
+  await page.addInitScript(()=>{Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true});Object.defineProperty(window,'showOpenFilePicker',{value:undefined,configurable:true});});
   await page.goto('file://' + path.resolve(__dirname, '../one-line/index.html'));
   await page.locator('#library [data-add="panel"]').first().waitFor({state:'attached'});
   checkErrors('initial load');
