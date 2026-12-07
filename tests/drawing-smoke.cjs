@@ -384,7 +384,7 @@ const fs = require('node:fs');
   await page.locator('#new').click();
   assert.equal(await page.locator('#svg [data-personal-image^="clipboard-"]').count(),0,'New Drawing did not clear pasted image');
   await page.locator('#file').setInputFiles(clipboardPath);
-  await page.waitForFunction(()=>document.querySelector('#status')?.textContent?.includes('Project opened.'));
+  await page.waitForFunction(()=>/^(?:Project opened\.|Opened .+\.)/.test(document.querySelector('#status')?.textContent||''));
   assert.equal(await page.locator('#svg [data-personal-image^="clipboard-"]').count(),1,'Reopened project lost pasted image');
   assert.ok((await page.locator('#svg #annotations').textContent()).includes('PASTED CLIPBOARD NOTE'),'Reopened project lost pasted text');
   await page.locator('[data-drawing-tab="plan"]').click();
@@ -883,7 +883,7 @@ const fs = require('node:fs');
   assert.equal(await page.locator('#svg [data-wire]').count(),0,
     'New Drawing did not clear conductors before reopening saved project');
   await page.locator('#file').setInputFiles(projectPath);
-  await page.waitForFunction(() => document.querySelector('#status')?.textContent?.includes('Project opened.'));
+  await page.waitForFunction(() => /^(?:Project opened\.|Opened .+\.)/.test(document.querySelector('#status')?.textContent||''));
   await page.waitForFunction(() => document.querySelectorAll('#svg [data-wire]').length >= 2);
   const reopenedLabel = page.locator('#svg [data-feeder-text]').filter({hasText:'FEEDER TEST'});
   assert.ok(await reopenedLabel.count(),'Opening project did not restore feeder label');
@@ -1024,7 +1024,7 @@ const fs = require('node:fs');
     assert.equal(saved?.lineWeightMm,{node:0.50,wire:0.35,line:0.25,poly:0.70}[kind],kind+' physical weight missing from saved project');
   }
   await page.locator('#file').setInputFiles(appearancePath);
-  await page.waitForFunction(()=>document.querySelector('#status')?.textContent?.includes('Project opened.'));
+  await page.waitForFunction(()=>/^(?:Project opened\.|Opened .+\.)/.test(document.querySelector('#status')?.textContent||''));
   const reopened=await page.evaluate(ids=>Object.fromEntries([
     ['node',nodes],['wire',wires],['line',drawnLines],['poly',polyRoutes]
   ].map(([key,items])=>[key,items.find(item=>item.id===ids[key])])),appearanceIds);
