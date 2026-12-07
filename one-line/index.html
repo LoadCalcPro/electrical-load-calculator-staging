@@ -4758,7 +4758,7 @@ function resolveSharedConductorTerminals(w,a,b,i,n,offset){w={...w};for(const [e
 function alignSharedConductorStart(pts,target){if(pts.length<2||!Number.isFinite(target?.x)||!Number.isFinite(target?.y))return;
  const first=pts[0],next=pts[1],horizontal=Math.abs(next.x-first.x)>=Math.abs(next.y-first.y);
  pts[0]={x:target.x,y:target.y};
- if(pts.length>2){if(horizontal)next.y=target.y;else next.x=target.x;}
+ if(pts.length>2){const third=pts[2],candidate=horizontal?{x:next.x,y:target.y}:{x:target.x,y:next.y};if(Math.abs(candidate.x-third.x)<.001||Math.abs(candidate.y-third.y)<.001)pts[1]=candidate;else if(Math.abs(next.x-target.x)>.001&&Math.abs(next.y-target.y)>.001)pts.splice(1,0,candidate);}
  else if(Math.abs(next.x-target.x)>.001&&Math.abs(next.y-target.y)>.001)pts.splice(1,0,horizontal?{x:next.x,y:target.y}:{x:target.x,y:next.y});
 }
 function enforceSharedConductorEndpoints(attachedPath,alignedMeterPath,terminalGroup,w,a,b,parallel,i){
