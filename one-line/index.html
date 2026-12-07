@@ -4725,6 +4725,7 @@ function anchorPvTrunkBend(bends,port,atStart){
  bends.splice(index,1,...(atStart?[lead,turn]:[turn,lead]));
 }
 function sharedPositiveATSTap(w,end){return w[end+'ATSTap']>0;}
+function sharedAnchorATSTap(w,end,bend,point){if(sharedPositiveATSTap(w,end))bend.y=point.y;}
 function sharedManualTerminalIsVertical(w,end){return !w[end+'ATSTap']&&/^(fused-(line|load)|ats-(top|bottom))(-three)?$/.test(w[end+'PortId']||'');}
 function sharedManualJunctionTerminal(w,end){return w[end+'PortId']?.startsWith('pv-junction-');}
 function sharedAnchorManualSide(w,end,bend,point){if(w[end+'PortId'])return;const side=w[end+'Side'];if(side==='top'||side==='bottom')bend.x=point.x;else if(side==='left'||side==='right')bend.y=point.y;}
@@ -4734,7 +4735,7 @@ function manualAttachedBends(w,p,q,alignSolarDisconnect=false){const bends=(w.ma
  if(first===last&&fromVertical&&toVertical&&Math.abs(p.x-q.x)>.01)return [{x:p.x,y:first.y},{x:q.x,y:last.y}];
  if(fromVertical)first.x=p.x;
  if(toVertical)last.x=q.x;
-}if(sharedPositiveATSTap(w,'from'))first.y=p.y;if(sharedPositiveATSTap(w,'to'))last.y=q.y;sharedAnchorManualSide(w,'from',first,p);sharedAnchorManualSide(w,'to',last,q);return bends;}
+}sharedAnchorATSTap(w,'from',first,p);sharedAnchorATSTap(w,'to',last,q);sharedAnchorManualSide(w,'from',first,p);sharedAnchorManualSide(w,'to',last,q);return bends;}
 function alignedMeterConductorPath(a,b,w,parallel,n){const meterNode=[a,b].find(node=>node.equipmentSubtype==='Bidirectional Utility Meter'),meterEnd=meterNode===a?'from':'to',otherEnd=meterEnd==='from'?'to':'from',otherNode=meterNode===a?b:a;
 if(meterNode&&!otherNode.junctionPoints&&!otherNode.freeWireEndpoint&&n>1&&!w.manualPoints?.length&&['manual','auto','straight'].includes(w.routeStyle||'auto')&&!Number(meterNode.drawingRotation)&&!Number(otherNode.drawingRotation)){
 const target=wirePortHandle(otherNode,meterNode,parallel,otherEnd),rx=20*Math.abs(Number(meterNode.scaleX)||1),ry=20*Math.abs(Number(meterNode.scaleY)||1),dx=target.x-meterNode.x,dy=target.y-meterNode.y;
