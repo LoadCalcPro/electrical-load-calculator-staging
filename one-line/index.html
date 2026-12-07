@@ -4774,6 +4774,7 @@ function normalizeSharedConductorCount(value){const n=Number(value);return Numbe
 function sharedConductorCount(w){return normalizeSharedConductorCount(w?.parallelCount);}
 function normalizeSharedConductorSpacing(value,fallback){const n=Number(value),f=Number(fallback);return Math.max(1,Math.min(60,Number.isFinite(n)&&n>0?n:Number.isFinite(f)&&f>0?f:1));}
 function sharedConductorSpacing(w){return normalizeSharedConductorSpacing(w?.parallelSpacing,defaultConnectSpacing);}
+function sharedConnectionOffsetLimit(value,limit=.95){return Math.max(-limit,Math.min(limit,value));}
 function sharedDirectionalRoute(style){return ['up','down','left','right'].includes(style);}
 function sharedConnectionTerminalId(w,end){return w?.[end+'PortId']??w?.[end+'SolarBus'];}
 function sharedHasExplicitConnectionTerminal(w,end){return sharedConnectionTerminalId(w,end)!=null;}
