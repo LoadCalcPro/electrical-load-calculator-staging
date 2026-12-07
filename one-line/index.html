@@ -4665,6 +4665,7 @@ function nearestSolarEquipmentTerminal(n,pt,count){
  return nearest;
 }
 function solarATSTopAttachment(node,point,approach,count){
+ count=normalizeSharedConductorCount(count);
  if(node?.equipmentSubtype!=='Solar Automatic Transfer Switch'||![2,3].includes(count))return null;
  const local=position=>sharedEquipmentTerminalLocalPoint(node,position);
  const {x,y}=local(point);
