@@ -4608,7 +4608,7 @@ function solarBreakerHit(n,pt,count){
 }
 const generatorOutputTerminals=[[-38,-15],[-38,-3],[-38,9]];
 // Resolve the equipment's default full conductor group in one place.
-function compatibleConnectionTerminal(node,port,count){count=normalizeSharedConductorCount(count);const id=port?.portId;if(!id)return true;const [,pole]=id.split(':');const group=sharedTerminalGroupForPort(node,id);if(!group)return true;if(pole!=null)return count===1&&sharedTerminalPoleIsValid(group,pole);return sharedTerminalGroupMatchesCount(group,count);}
+function compatibleConnectionTerminal(node,port,count){count=normalizeSharedConductorCount(count);const id=sharedSelectedTerminalId(node,port);if(!id)return true;const [,pole]=id.split(':');const group=sharedTerminalGroupForPort(node,id);if(!group)return true;if(pole!=null)return count===1&&sharedTerminalPoleIsValid(group,pole);return sharedTerminalGroupMatchesCount(group,count);}
 function sharedTerminalPoleIsValid(group,pole){const index=Number(pole);return /^\d+$/.test(String(pole))&&Number.isSafeInteger(index)&&index<group.points.length;}
 function sharedTerminalLaneId(group,i){return sharedTerminalPoleIsValid(group,i)?group.id+':'+i:null;}
 function sharedIndividualTerminalPoint(node,group,pole){const portId=sharedTerminalLaneId(group,pole);return portId==null?null:{...solarTerminalPoint(node,group,Number(pole)),portId};}
