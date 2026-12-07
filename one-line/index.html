@@ -4647,7 +4647,7 @@ function solarEquipmentConnectionColors(from,to){
  return group.endsWith('-three')?[...combinerPhaseColors,solarNeutralColor]:combinerPhaseColors.slice();
 }
 function sharedEquipmentConnectionCount(source,target,from,to,count){return [sharedSelectedTerminalId(source,from),sharedSelectedTerminalId(target,to)].some(sharedGroundTerminalId)||source.type==='groundterminal'||target.type==='groundterminal'?1:normalizeSharedConductorCount(count);}
-function sharedEquipmentConnectionColors(source,target,from,to,count){const fromId=sharedSelectedTerminalId(source,from),toId=sharedSelectedTerminalId(target,to);return solarEquipmentConnectionColors(fromId,toId)??(fromId&&toId?['#111111','#dc2626','#929292']:null)??conductorChoices.slice(0,source.type==='groundterminal'||target.type==='groundterminal'?1:normalizeSharedConductorCount(count));}
+function sharedEquipmentConnectionColors(source,target,from,to,count){const fromId=sharedSelectedTerminalId(source,from),toId=sharedSelectedTerminalId(target,to);return solarEquipmentConnectionColors(fromId,toId)??(fromId&&toId?['#111111','#dc2626','#929292']:null)??conductorChoices.slice(0,sharedEquipmentConnectionCount(source,target,from,to,count));}
 function nearestSolarEquipmentTerminal(n,pt,count){
  count=normalizeSharedConductorCount(count);
  const combiner=n.equipmentSubtype==='Solar Combiner Panel';
