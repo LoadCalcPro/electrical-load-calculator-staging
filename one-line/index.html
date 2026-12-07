@@ -4612,7 +4612,7 @@ function sharedTerminalLaneId(group,i){return sharedTerminalPoleIsValid(group,i)
 function sharedIndividualTerminalPoint(node,group,pole){const portId=sharedTerminalLaneId(group,pole);return portId==null?null:{...solarTerminalPoint(node,group,Number(pole)),portId};}
 function sharedTerminalGroupMatchesCount(group,count){return group.points.length===normalizeSharedConductorCount(count);}
 function sharedTerminalGroupLaneCount(node,port){const group=sharedTerminalGroupForPort(node,port);return group&&port===group.id?group.points.length:null;}
-function sharedTerminalGroupForPort(node,port){return typeof port==='string'?solarTerminalGroups(node).find(g=>g.id===port.split(':')[0]):undefined;}
+function sharedTerminalGroupForPort(node,port){if(typeof port!=='string')return undefined;const groupId=port.split(':')[0];return solarTerminalGroups(node).find(g=>g.id===groupId);}
 function defaultEquipmentTerminalGroup(node,count){
  count=normalizeSharedConductorCount(count);
  if(count===1)return null;
