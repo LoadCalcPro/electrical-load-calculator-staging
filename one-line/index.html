@@ -4760,7 +4760,7 @@ function sharedParallelConductorPath(w,a,b,route,i,n,gap,offset){w={...w};for(co
 function junctionPoints(w){
  const parent=wires.find(v=>v.id===w.junction?.wireId);if(!parent||parent.junction)return null;
  const a=nodes.find(n=>n.id===parent.from),b=wireDestination(parent);if(!a||!b)return null;
- const route=feederPath(a,b,parent),count=Number(parent.parallelCount)||1,gap=Number(parent.parallelSpacing)||defaultConnectSpacing;
+ const route=feederPath(a,b,parent),count=Math.max(1,Math.min(5,Number(parent.parallelCount)||1)),gap=Math.max(1,Math.min(60,Number(parent.parallelSpacing)||defaultConnectSpacing));
  const lanes=Array.from({length:count},(_,i)=>pairedSolarRoutePoints(sharedParallelConductorPath(parent,a,b,route,i,count,gap,(i-(count-1)/2)*gap).attachedPath));
  const ref=Math.max(0,Math.min(count-1,Math.round(w.junction.referenceLane??(count-1)/2))),rp=lanes[ref],j=Math.min(w.junction.segment,rp.length-2);
  if(j<0||!rp[j]||!rp[j+1])return null;
