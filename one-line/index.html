@@ -4648,12 +4648,11 @@ function nearestSolarEquipmentTerminal(n,pt,count){
    group.points.forEach((_,pole)=>candidates.push({...solarTerminalPoint(n,group,pole),portId:group.id+':'+pole}));
   }
  }
- const angle=(Number(n.drawingRotation)||0)*Math.PI/180;
- const sx=Math.abs(Number(n.scaleX)||1),sy=Math.abs(Number(n.scaleY)||1);
+ const localPoint=sharedEquipmentTerminalLocalPoint(n,pt);
  let nearest=null,limit=Infinity;
  for(const port of candidates){
-  const dx=pt.x-port.x,dy=pt.y-port.y;
-  const x=(dx*Math.cos(angle)+dy*Math.sin(angle))/sx,y=(-dx*Math.sin(angle)+dy*Math.cos(angle))/sy;
+  const localPort=sharedEquipmentTerminalLocalPoint(n,port);
+  const x=localPoint.x-localPort.x,y=localPoint.y-localPort.y;
   const distance=Math.hypot(x,y);
   const isLug=/-(ground|neutral)$/.test(port.portId);
   const radius=isLug?(combiner?6:7):count===1?(combiner?6:8):18;
