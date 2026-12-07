@@ -5175,6 +5175,14 @@ function sharedATSLoadCenterRoute(a,b,w,p,q,i,count,gap){
  return null;
 }
 function sharedAnchorPairedPathEnds(path,p,q,horizontal,endHorizontal){const axis=horizontal?'y':'x',endAxis=endHorizontal?'y':'x';path[0][axis]=p[axis];path[1][axis]=p[axis];path[path.length-2][endAxis]=q[endAxis];path[path.length-1][endAxis]=q[endAxis];path[0]=p;path[path.length-1]=q;}
+function sharedRestoreOrthogonalBends(path,pts){
+  // Keep vertical and horizontal legs orthogonal after anchoring the endpoints.
+  for(let j=1;j<path.length-1;j++){
+   const incoming=Math.abs(pts[j].x-pts[j-1].x)<.01?'x':'y';
+   const outgoing=Math.abs(pts[j+1].x-pts[j].x)<.01?'x':'y';
+   if(incoming!==outgoing)path[j]={[incoming]:path[j-1][incoming],[outgoing]:path[j+1][outgoing]};
+  }
+}
 function pairedSolarRoute(d,a,b,w,parallel,i,gap){
  const equipmentRoute=sharedEquipmentRoute(a,b,parallel);
  if(equipmentRoute)return equipmentRoute.d;
@@ -5191,12 +5199,7 @@ function pairedSolarRoute(d,a,b,w,parallel,i,gap){
  }
  const verticalRoute=sharedATSLoadCenterRoute(a,b,w,p,q,i,count,gap);if(verticalRoute!==null)return verticalRoute;
  if(path.length>=3){
-  // Keep vertical and horizontal legs orthogonal after anchoring the endpoints.
-  for(let j=1;j<path.length-1;j++){
-   const incoming=Math.abs(pts[j].x-pts[j-1].x)<.01?'x':'y';
-   const outgoing=Math.abs(pts[j+1].x-pts[j].x)<.01?'x':'y';
-   if(incoming!==outgoing)path[j]={[incoming]:path[j-1][incoming],[outgoing]:path[j+1][outgoing]};
-  }
+  sharedRestoreOrthogonalBends(path,pts);
  }
  const out=path.length>=3?path:Math.abs(p.x-q.x)<.01||Math.abs(p.y-q.y)<.01?[p,q]:horizontal?[p,{x:(p.x+q.x)/2,y:p.y},{x:(p.x+q.x)/2,y:q.y},q]:[p,{x:p.x,y:(p.y+q.y)/2},{x:q.x,y:(p.y+q.y)/2},q];
  return out.map((p,j)=>(j?'L':'M')+p.x.toFixed(3)+' '+p.y.toFixed(3)).join(' ');
