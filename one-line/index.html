@@ -9671,7 +9671,7 @@ let drawingSelectAllPending=false;
 function isDrawingClipboardMarker(text){return text.startsWith(drawingClipboardMarkerPrefix);}
 function useDrawingClipboard(text){
  const copy=drawingObjectClipboard;
- return !!copy&&(text===copy.marker||copy.systemState==='pending'||copy.systemState==='fallback');
+ return !!copy&&(text===copy.marker||(!text&&(copy.systemState==='pending'||copy.systemState==='fallback')));
 }
 window.addEventListener('blur',()=>{
  if(drawingObjectClipboard?.systemState==='fallback')drawingObjectClipboard.systemState='external';
