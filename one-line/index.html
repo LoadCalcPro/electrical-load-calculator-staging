@@ -115,15 +115,7 @@ svg{width:100%;height:100%;display:block;touch-action:none}.node{cursor:var(--dr
 /* Dragging the drawing must never select browser text in labels or title blocks. */
 #svg, #svg text, #svg tspan, #svg foreignObject, #svg foreignObject * { -webkit-user-select:none; user-select:none; }
 #svg { -webkit-touch-callout:none; }
-/* Preserve electrical drafting line weight while resizing equipment. */
-.node .equipment-symbol rect,
-.node .equipment-symbol circle,
-.node .equipment-symbol ellipse,
-.node .equipment-symbol path,
-.node .equipment-symbol line,
-.node .equipment-symbol polyline,
-.node .equipment-symbol polygon { vector-effect: non-scaling-stroke; }
-.node .equipment-symbol path[data-pv-ground-stroke] { vector-effect: none; }
+/* Equipment stroke scaling is assigned by the shared SVG formatter. */
 /* Keep both side panels within the viewport; no sideways scrolling. */
 html,body{width:100%;max-width:100%;overflow-x:hidden}
 main{width:100%;max-width:100%;min-width:0;grid-template-columns:minmax(240px,260px) minmax(0,1fr) minmax(270px,300px)}
@@ -4026,7 +4018,7 @@ function bindEquipmentFillEditor(p,item,redraw){
   const root=$('nodes')?.querySelector('[data-node="'+item.id+'"]');
   const artwork=root?.querySelector('.equipment-symbol');
   if(!artwork){renderCanvasOnly();return;}
-  const base=equipmentAppearanceMarkup(preserveEquipmentCircles(applyEquipmentFill(symbol(item),item),item),item);
+  const base=universalDrawingProperties.symbolLineWeight(equipmentAppearanceMarkup(preserveEquipmentCircles(applyEquipmentFill(symbol(item),item),item),item),item);
   artwork.innerHTML=item.installationStatus==='remove'?base.replace(/<path\\b/g,'<path stroke-dasharray="5 3"').replace(/<rect\\b/g,'<rect stroke-dasharray="5 3"').replace(/<circle\\b/g,'<circle stroke-dasharray="5 3"').replace(/<line\\b/g,'<line stroke-dasharray="5 3"').replace(/<polyline\\b/g,'<polyline stroke-dasharray="5 3"'):base;
  };
  const colorRow=settings.querySelector('[data-equipment-hatch-color-row]');
