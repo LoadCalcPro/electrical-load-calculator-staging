@@ -4777,7 +4777,7 @@ function enforceSharedConductorEndpoints(attachedPath,alignedMeterPath,terminalG
  for(const [end,node,other] of [['from',a,b],['to',b,a]]){
  const portId=w[end+'PortId'],group=sharedTerminalGroupForPort(node,portId);
  const explicit=solarConnectionPort(node,parallel[end+'PortId']??parallel[end+'SolarBus']);
- if(!node.junctionPoints&&!explicit&&(!group||i>=(sharedTerminalGroupLaneCount(node,w[end+'PortId'])??0)))continue;
+ if(!node.junctionPoints&&!explicit&&(!group||i>=(portId===group.id?group.points.length:0)))continue;
  const target=wirePortHandle(node,other,parallel,end);
  if(!Number.isFinite(target?.x)||!Number.isFinite(target?.y))continue;
  if(end==='to')pts.reverse();
