@@ -1870,6 +1870,45 @@ const fs = require('node:fs');
   });
   checkErrors('Disconnect independent component opacity');
 
+  // Universal installation patterns must not modify SVG definitions,
+  // fill-only artwork, hit targets or selection overlays.
+  const removalAudit=await page.evaluate(()=>{
+    const input='<defs><pattern id="h"><path d="M0 0V10" stroke="#f00"/></pattern></defs>'+
+      '<rect fill="#f00"/><path stroke="none" fill="#0f0"/>'+
+      '<path stroke="transparent"/><rect stroke="#168c9a" data-editor-overlay=""/>'+
+      '<path stroke="#111" stroke-dasharray="1 1"/>';
+    const output=equipmentRemovalPattern(input,{installationStatus:'remove'});
+    const doc=new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">'+output+'</svg>','image/svg+xml');
+    const get=(q)=>doc.querySelector(q);
+    return {
+      defs:get('defs pattern path')?.hasAttribute('stroke-dasharray'),
+      fillOnly:get('svg > rect[fill="#f00"]')?.hasAttribute('stroke-dasharray'),
+      noStroke:get('svg > path[stroke="none"]')?.hasAttribute('stroke-dasharray'),
+      transparent:get('svg > path[stroke="transparent"]')?.hasAttribute('stroke-dasharray'),
+      overlay:get('svg > rect[data-editor-overlay]')?.hasAttribute('stroke-dasharray'),
+      visible:get('svg > path[stroke="#111"]')?.getAttribute('stroke-dasharray'),
+      unmodified:equipmentRemovalPattern(input,{installationStatus:'existing'})===input
+    };
+  });
+  assert.deepEqual(removalAudit,{defs:false,fillOnly:false,noStroke:false,transparent:false,overlay:false,visible:'5 3',unmodified:true});
+  checkErrors('universal removal status preserves fills and hit regions');
+
+  // Direct geometry selection should target only the clicked component.
+  const partAudit=await page.evaluate(()=>{
+    const item={kind:'numbered-note'};
+    const element=document.createElement('div');
+    element.innerHTML='<span data-numbered-note-box><span data-numbered-note-text>Label</span></span>';
+    const box=element.querySelector('[data-numbered-note-box]');
+    const text=element.querySelector('[data-numbered-note-text]');
+    const profile=universalPartProfiles.numberedNote;
+    const label=universalSelectDrawingPart(item,{target:text,shiftKey:false},profile);
+    const outline=universalSelectDrawingPart(item,{target:box,shiftKey:false},profile);
+    const all=universalSelectDrawingPart(item,{target:text,shiftKey:true},profile);
+    return {label,outline,all,stored:item.selectedNotePart};
+  });
+  assert.deepEqual(partAudit,{label:'text',outline:'outline',all:'all',stored:'all'});
+  checkErrors('universal direct component selection');
+
   console.log('PASS: all drawing tabs, equipment Properties, shared formatting controls, no JavaScript errors');
  } catch (error) {
   fs.mkdirSync('test-results', {recursive:true});
