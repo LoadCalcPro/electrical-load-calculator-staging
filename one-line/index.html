@@ -4565,6 +4565,7 @@ function refreshPlanSymbolSelectionBounds(){
 function bounds(n){if(n?.freeWireEndpoint)return {l:0,r:0,t:0,b:0};const b=baseBounds(n),sx=clampEquipmentScale(n,Number(n.scaleX)||1),sy=clampEquipmentScale(n,Number(n.scaleY)||1);return {l:b.l*sx,r:b.r*sx,t:b.t*sy,b:b.b*sy}}
 function equipmentConnectionPortIds(n){return ['Solar Load Center','Bidirectional Utility Meter'].includes(n?.equipmentSubtype)?['port-1','port-2','port-3']:[];}
 function equipmentConnectionPortIndex(n,id){return equipmentConnectionPortIds(n).indexOf(id);}
+function sharedSelectedTerminalId(node,port){return port?.portId??(port?.bus!=null?equipmentConnectionPortIds(node)[port.bus]:undefined);}
 const solarDisconnectSubtypes=['Fused Solar AC Disconnect','Solar AC Disconnect'];
 function sharedRequiresExplicitTerminal(node){return ['Solar Junction Box','PV Branch Assembly',feedThroughPanelName].includes(node?.equipmentSubtype)||solarDisconnectSubtypes.includes(node?.equipmentSubtype);}
 const combinerPhaseColors=['#111111','#dc2626'];
