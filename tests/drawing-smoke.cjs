@@ -483,11 +483,13 @@ const fs = require('node:fs');
    });
    assert.ok(Math.abs(renderedSize-newSize)<0.1, 'Rendered sheet font size did not update in '+tab+': '+renderedSize);
    assert.ok(await fontSize.isEnabled(), 'Selected equipment text was lost after changing font size in '+tab);
-   const fontStyle = activeEditor.locator('[data-shared-style]');
-   await fontStyle.selectOption('italic');
+   const fontStyle = page.locator('[data-universal-text-alignment]:visible');
+   const italicButton=fontStyle.getByRole('button',{name:'Italic',exact:true});
+   const boldButton=fontStyle.getByRole('button',{name:'Bold',exact:true});
+   if(await italicButton.getAttribute('aria-pressed')!=='true')await italicButton.click();
    assert.equal(await selectedText.getAttribute('font-style'), 'italic', 'SVG text did not change to italic in '+tab);
-   assert.ok(await fontStyle.isEnabled(), 'Text selection was lost after changing font style in '+tab);
-   await fontStyle.selectOption('bold');
+   assert.ok(await italicButton.isEnabled(), 'Text selection was lost after changing font style in '+tab);
+   if(await boldButton.getAttribute('aria-pressed')!=='true')await boldButton.click();
    assert.equal(await selectedText.getAttribute('font-weight'), 'bold', 'SVG text did not change to bold in '+tab);
    assert.ok(await fontSize.isEnabled(), 'Text selection was lost after changing font weight in '+tab);
    // The same palette must format the selected label independently of the outline.
