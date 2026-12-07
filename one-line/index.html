@@ -4645,7 +4645,7 @@ function nearestSolarEquipmentTerminal(n,pt,count){
  const candidates=[];
  for(const group of solarTerminalGroups(n)){
   if(group.points.length===1){
-   if(count===1)candidates.push(solarTerminalPoint(n,group,null));
+   if(sharedTerminalGroupMatchesCount(group,count))candidates.push(solarTerminalPoint(n,group,null));
   }else if(sharedTerminalGroupMatchesCount(group,count)){
    const port=solarTerminalPoint(n,group,null);
    candidates.push(disconnect?{...port,terminalSpan:Math.max(...group.points.map(([x])=>x))-Math.min(...group.points.map(([x])=>x))}:port);
