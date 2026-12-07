@@ -340,7 +340,7 @@ const fs = require('node:fs');
   async function openBackgrounds(){
     // Backgrounds & Layers lives inside the compact View menu; open it through the public UI.
     const viewMenu=page.locator('#drawingStickyToolbar .compact-tool-menu').filter({has:page.locator('#manageBackgrounds')});
-    if(!(await viewMenu.getAttribute('open')!==null))await viewMenu.locator('summary').click();
+    if(!(await viewMenu.getAttribute('open')!==null))await viewMenu.locator(':scope > summary').click();
     await page.locator('#manageBackgrounds').click();
     if(!(await backgrounds.getAttribute('open')!==null))await backgrounds.locator('summary').click();
   }
