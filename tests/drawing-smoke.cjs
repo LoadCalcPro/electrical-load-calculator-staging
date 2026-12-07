@@ -338,6 +338,9 @@ const fs = require('node:fs');
   // Background management now uses the shared Layers panel, not image cycling.
   const backgrounds=page.locator('#drawingLayersPanel details[data-group-title="Imported Backgrounds"]');
   async function openBackgrounds(){
+    // Backgrounds & Layers lives inside the compact View menu; open it through the public UI.
+    const viewMenu=page.locator('#drawingStickyToolbar .compact-tool-menu').filter({has:page.locator('#manageBackgrounds')});
+    if(!(await viewMenu.getAttribute('open')!==null))await viewMenu.locator('summary').click();
     await page.locator('#manageBackgrounds').click();
     if(!(await backgrounds.getAttribute('open')!==null))await backgrounds.locator('summary').click();
   }
