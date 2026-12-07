@@ -4724,14 +4724,15 @@ function anchorPvTrunkBend(bends,port,atStart){
  const lead={x,y:port.y},turn={x,y:point.y};
  bends.splice(index,1,...(atStart?[lead,turn]:[turn,lead]));
 }
-function manualAttachedBends(w,p,q,alignSolarDisconnect=false){const bends=(w.manualPoints||[]).map(v=>({...v}));if(!bends.length){if(w.toATSTap>0)return [{x:p.x,y:q.y}];if(w.fromATSTap>0)return [{x:q.x,y:p.y}];return bends;}const first=bends[0],last=bends.at(-1);const fromBox=w.fromPortId?.startsWith('pv-junction-'),toBox=w.toPortId?.startsWith('pv-junction-');if(fromBox&&toBox&&first===last&&Math.abs(p.y-q.y)>.01)return [{x:first.x,y:p.y},{x:last.x,y:q.y}];if(fromBox)first.y=p.y;if(toBox)last.y=q.y;if(alignSolarDisconnect){
+function sharedPositiveATSTap(w,end){return w[end+'ATSTap']>0;}
+function manualAttachedBends(w,p,q,alignSolarDisconnect=false){const bends=(w.manualPoints||[]).map(v=>({...v}));if(!bends.length){if(sharedPositiveATSTap(w,'to'))return [{x:p.x,y:q.y}];if(sharedPositiveATSTap(w,'from'))return [{x:q.x,y:p.y}];return bends;}const first=bends[0],last=bends.at(-1);const fromBox=w.fromPortId?.startsWith('pv-junction-'),toBox=w.toPortId?.startsWith('pv-junction-');if(fromBox&&toBox&&first===last&&Math.abs(p.y-q.y)>.01)return [{x:first.x,y:p.y},{x:last.x,y:q.y}];if(fromBox)first.y=p.y;if(toBox)last.y=q.y;if(alignSolarDisconnect){
  const verticalPort=/^(fused-(line|load)|ats-(top|bottom))(-three)?$/;
  const fromVertical=!w.fromATSTap&&verticalPort.test(w.fromPortId||'');
  const toVertical=!w.toATSTap&&verticalPort.test(w.toPortId||'');
  if(first===last&&fromVertical&&toVertical&&Math.abs(p.x-q.x)>.01)return [{x:p.x,y:first.y},{x:q.x,y:last.y}];
  if(fromVertical)first.x=p.x;
  if(toVertical)last.x=q.x;
-}if(w.fromATSTap>0)first.y=p.y;if(w.toATSTap>0)last.y=q.y;if(!w.fromPortId){if(w.fromSide==='top'||w.fromSide==='bottom')first.x=p.x;else if(w.fromSide==='left'||w.fromSide==='right')first.y=p.y;}if(!w.toPortId){if(w.toSide==='top'||w.toSide==='bottom')last.x=q.x;else if(w.toSide==='left'||w.toSide==='right')last.y=q.y;}return bends;}
+}if(sharedPositiveATSTap(w,'from'))first.y=p.y;if(sharedPositiveATSTap(w,'to'))last.y=q.y;if(!w.fromPortId){if(w.fromSide==='top'||w.fromSide==='bottom')first.x=p.x;else if(w.fromSide==='left'||w.fromSide==='right')first.y=p.y;}if(!w.toPortId){if(w.toSide==='top'||w.toSide==='bottom')last.x=q.x;else if(w.toSide==='left'||w.toSide==='right')last.y=q.y;}return bends;}
 function alignedMeterConductorPath(a,b,w,parallel,n){const meterNode=[a,b].find(node=>node.equipmentSubtype==='Bidirectional Utility Meter'),meterEnd=meterNode===a?'from':'to',otherEnd=meterEnd==='from'?'to':'from',otherNode=meterNode===a?b:a;
 if(meterNode&&!otherNode.junctionPoints&&!otherNode.freeWireEndpoint&&n>1&&!w.manualPoints?.length&&['manual','auto','straight'].includes(w.routeStyle||'auto')&&!Number(meterNode.drawingRotation)&&!Number(otherNode.drawingRotation)){
 const target=wirePortHandle(otherNode,meterNode,parallel,otherEnd),rx=20*Math.abs(Number(meterNode.scaleX)||1),ry=20*Math.abs(Number(meterNode.scaleY)||1),dx=target.x-meterNode.x,dy=target.y-meterNode.y;
@@ -5168,7 +5169,7 @@ function pairedSolarRoute(d,a,b,w,parallel,i,gap){
  const p=wirePortHandle(a,b,parallel,'from'),q=wirePortHandle(b,a,parallel,'to'),first=pts[0],last=pts.at(-1);
  const dx=pts[1].x-first.x,dy=pts[1].y-first.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
  const signed=(p.x-first.x)*nx+(p.y-first.y)*ny;const count=sharedConductorCount(w);const group=sharedConnectionTerminalGroup(a,w,'from');const direction=sharedTerminalGroupDirection(a,group,nx,ny);const lanePosition=sharedConductorLanePosition(i,count),laneOffset=sharedConductorOffset(i,count,gap);const path=offsetPolylinePoints(pts,group&&sharedTerminalGroupMatchesCount(group,count)?laneOffset*direction:laneOffset*(Math.abs(signed)>.01&&lanePosition!==0?Math.sign(signed)*Math.sign(lanePosition):1));
- if(w.toATSTap>0||w.fromATSTap>0){const reverse=w.fromATSTap>0,src=reverse?q:p,dst=reverse?p:q;const mid=reverse?(w.manualPoints||[])[0]:(w.manualPoints||[]).at(-1);const sourceNode=reverse?b:a;const x=solarDisconnectSubtypes.includes(sourceNode.equipmentSubtype)?src.x:mid&&Math.abs(mid.x-dst.x)>gap?mid.x+laneOffset:src.x;const out=[src,{x,y:src.y},{x,y:dst.y},dst];if(reverse)out.reverse();return out.map((v,j)=>(j?'L':'M')+v.x+' '+v.y).join(' ');}
+ if(sharedPositiveATSTap(w,'to')||sharedPositiveATSTap(w,'from')){const reverse=sharedPositiveATSTap(w,'from'),src=reverse?q:p,dst=reverse?p:q;const mid=reverse?(w.manualPoints||[])[0]:(w.manualPoints||[]).at(-1);const sourceNode=reverse?b:a;const x=solarDisconnectSubtypes.includes(sourceNode.equipmentSubtype)?src.x:mid&&Math.abs(mid.x-dst.x)>gap?mid.x+laneOffset:src.x;const out=[src,{x,y:src.y},{x,y:dst.y},dst];if(reverse)out.reverse();return out.map((v,j)=>(j?'L':'M')+v.x+' '+v.y).join(' ');}
  if(path.length<2)return feederPath(a,b,parallel).d;
  const horizontal=Math.abs(dx)>Math.abs(dy),endHorizontal=Math.abs(last.x-pts.at(-2).x)>Math.abs(last.y-pts.at(-2).y);
  if(path.length>=3){
