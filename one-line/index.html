@@ -4686,8 +4686,7 @@ function utilityStrokePort(n,id){
  return sharedEquipmentTerminalWorldPoint(n,x,y);
 }
 function nearestUtilityStroke(n,p){
- const a=(Number(n.drawingRotation)||0)*Math.PI/180,sx=Number(n.scaleX)||1,sy=Number(n.scaleY)||1;
- const world=(x,y)=>({x:n.x+x*sx*Math.cos(a)-y*sy*Math.sin(a),y:n.y+x*sx*Math.sin(a)+y*sy*Math.cos(a)});
+ const world=(x,y)=>sharedEquipmentTerminalWorldPoint(n,x,y);
  let best=null,dist=Infinity;
  for(const [x1,y1,x2,y2] of [[-26,0,-26,0],[26,0,26,0],[-13,-7,-13,-7],[-13,7,-13,7],[0,-7,0,-7],[0,7,0,7],[13,-7,13,-7],[13,7,13,7]]){
   const p1=world(x1,y1),p2=world(x2,y2),dx=p2.x-p1.x,dy=p2.y-p1.y,t=Math.max(0,Math.min(1,((p.x-p1.x)*dx+(p.y-p1.y)*dy)/(dx*dx+dy*dy||1)));
