@@ -5055,7 +5055,7 @@ function feederPath(a,b,w={}){
  // Previously these route styles ignored the position controls entirely.
  if((w.fromOffset!=null&&Number(w.fromOffset)!==0)||(w.toOffset!=null&&Number(w.toOffset)!==0)){
    const fs=w.fromSide||(style==='up'?'top':style==='down'?'bottom':sharedTapSegmentIsHorizontal(dx,dy)?(dx>0?'right':'left'):(dy>0?'bottom':'top'));
-   const ts=w.toSide||(style==='up'?'top':style==='down'?'bottom':Math.abs(dx)>Math.abs(dy)?(dx>0?'left':'right'):(dy>0?'top':'bottom'));
+   const ts=w.toSide||(style==='up'?'top':style==='down'?'bottom':sharedTapSegmentIsHorizontal(dx,dy)?(dx>0?'left':'right'):(dy>0?'top':'bottom'));
    const P=sidePoint(a,fs,w.fromOffset),Q=sidePoint(b,ts,w.toOffset);
    const verticalEnds=(fs==='top'||fs==='bottom')&&(ts==='top'||ts==='bottom');
    const horizontalEnds=(fs==='left'||fs==='right')&&(ts==='left'||ts==='right');
