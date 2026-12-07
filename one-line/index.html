@@ -4611,6 +4611,7 @@ function sharedTerminalPoleIsValid(group,pole){const index=Number(pole);return /
 function sharedTerminalLaneId(group,i){return sharedTerminalPoleIsValid(group,i)?group.id+':'+i:null;}
 function sharedIndividualTerminalPoint(node,group,pole){const portId=sharedTerminalLaneId(group,pole);return portId==null?null:{...solarTerminalPoint(node,group,Number(pole)),portId};}
 function sharedTerminalGroupMatchesCount(group,count){return group.points.length===normalizeSharedConductorCount(count);}
+function sharedTerminalDistance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
 function sharedTerminalGroupForPort(node,port){if(typeof port!=='string')return undefined;const groupId=port.split(':')[0];return solarTerminalGroups(node).find(g=>g.id===groupId);}
 function defaultEquipmentTerminalGroup(node,count){
  count=normalizeSharedConductorCount(count);
