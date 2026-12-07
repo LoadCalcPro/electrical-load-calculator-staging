@@ -5184,11 +5184,11 @@ function pairedSolarRoute(d,a,b,w,parallel,i,gap){
   path[path.length-2][endAxis]=q[endAxis];path[path.length-1][endAxis]=q[endAxis];
   path[0]=p;path[path.length-1]=q;
  }
- if(count===3&&((w.fromPortId==='ats-bottom-three'&&w.toPortId==='solar-bus-input')||(w.toPortId==='ats-bottom-three'&&w.fromPortId==='solar-bus-input'))&&!(w.manualPoints||[]).length){
- const forward=w.fromPortId==='ats-bottom-three',top=forward?p:q,bottom=forward?q:p;
+ if(count===3&&((sharedConnectionTerminalId(w,'from')==='ats-bottom-three'&&sharedConnectionTerminalId(w,'to')==='solar-bus-input')||(sharedConnectionTerminalId(w,'to')==='ats-bottom-three'&&sharedConnectionTerminalId(w,'from')==='solar-bus-input'))&&!(w.manualPoints||[]).length){
+ const forward=sharedConnectionTerminalId(w,'from')==='ats-bottom-three',top=forward?p:q,bottom=forward?q:p;
  const upper=forward?a:b,lower=forward?b:a;
  const lo=upper.y+bounds(upper).b,hi=lower.y-bounds(lower).t;
- if(hi>lo+1){const shift=bottom.x-top.x,order=shift>=0?2-i:i,mid=lo+(hi-lo)/2+(order-1)*Math.min(gap,(hi-lo)/4);const points=[top,{x:top.x,y:mid},{x:bottom.x,y:mid},bottom];if(!forward)points.reverse();return points.map((v,j)=>(j?'L':'M')+v.x.toFixed(3)+' '+v.y.toFixed(3)).join(' ');}
+ if(hi>lo+1){const shift=bottom.x-top.x,order=shift>=0?count-1-i:i,mid=lo+(hi-lo)/2+sharedConductorOffset(order,count,Math.min(gap,(hi-lo)/4));const points=[top,{x:top.x,y:mid},{x:bottom.x,y:mid},bottom];if(!forward)points.reverse();return points.map((v,j)=>(j?'L':'M')+v.x.toFixed(3)+' '+v.y.toFixed(3)).join(' ');}
  }
  if(path.length>=3){
   // Keep vertical and horizontal legs orthogonal after anchoring the endpoints.
