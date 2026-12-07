@@ -4915,7 +4915,7 @@ function feederPath(a,b,w={}){
  const sidePoint=(n,side,offset=0)=>{const end=n===a?'from':'to';return wirePortHandle(n,n===a?b:a,{...w,[end+'Side']:side,[end+'Offset']:offset},end);};
  // Straight is always a single segment. Never route through the gutter/bend logic.
  if(style==='straight'){
-   const horizontal=Math.abs(dx)>=Math.abs(dy);
+   const horizontal=sharedTapSegmentIsHorizontal(dx,dy,true);
    const fs=w.fromSide||(horizontal?(dx>=0?'right':'left'):(dy>=0?'bottom':'top'));
    const ts=w.toSide||(horizontal?(dx>=0?'left':'right'):(dy>=0?'top':'bottom'));
    let P=sidePoint(a,fs,w.fromOffset),Q=sidePoint(b,ts,w.toOffset);
@@ -5074,7 +5074,7 @@ function feederPath(a,b,w={}){
  }
  const gapX=Math.abs(dx)-(dx>=0?A.r+B.l:A.l+B.r),gapY=Math.abs(dy)-(dy>=0?A.b+B.t:A.t+B.b);
  // Attach at enclosure boundaries, never at internal meter/panel lettering.
- const horizontal=gapX>0 && (style==='straight' ? Math.abs(dx)>=Math.abs(dy) : (style==='auto' && Math.abs(dy)<Math.max(18,Math.min(A.t+A.b,B.t+B.b)*.35)));
+ const horizontal=gapX>0 && (style==='straight' ? sharedTapSegmentIsHorizontal(dx,dy,true) : (style==='auto' && Math.abs(dy)<Math.max(18,Math.min(A.t+A.b,B.t+B.b)*.35)));
  const vertical=gapY>0 && (style==='straight' ? Math.abs(dy)>Math.abs(dx) : (style==='auto' && Math.abs(dx)<Math.max(18,Math.min(A.l+A.r,B.l+B.r)*.35)));
  let d,lx,ly,handle=null;
  if(style==='up'||style==='down'){
@@ -5124,7 +5124,7 @@ function ladderBranchPath(route){
  const d2=`M${cr} ${y}H${jr}V${cy}H${right}`;
  const active=selected?.kind==='polyroute'&&selected.id===route.id;return `<g data-polyroute="${route.id}" style="cursor:var(--drawing-move-cursor)"><path d="${d1}" fill="none" stroke="#111" stroke-width="1"/><path d="${d2}" fill="none" stroke="#111" stroke-width="1"/><path d="${d1} M${cr} ${y}H${jr}V${cy}H${right}" fill="none" stroke="transparent" stroke-width="12" pointer-events="stroke"/>${active?`<path d="${d1} M${cr} ${y}H${jr}V${cy}H${right}" fill="none" data-editor-overlay="" stroke="#168c9a" stroke-width="4" stroke-opacity=".45" stroke-dasharray="6 4" pointer-events="none"/><rect data-branch-resize="1" x="${jr-7}" y="${y-7}" width="14" height="14" fill="white" data-editor-overlay="" stroke="#168c9a" stroke-width="${1.3/zoom}" style="cursor:ew-resize"/><rect data-branch-resize="1" x="${jl-7}" y="${y-7}" width="14" height="14" fill="white" data-editor-overlay="" stroke="#168c9a" stroke-width="2" style="cursor:ew-resize"/>`:''}</g>`;
 }
-function orthogonalizePolyline(points){if(points.length<2)return points;const out=[{...points[0]}];for(let i=1;i<points.length;i++){const a=out[out.length-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>0.01&&Math.abs(dy)>0.01)out.push(Math.abs(dx)>=Math.abs(dy)?{x:b.x,y:a.y}:{x:a.x,y:b.y});out.push({...b});}return out;}
+function orthogonalizePolyline(points){if(points.length<2)return points;const out=[{...points[0]}];for(let i=1;i<points.length;i++){const a=out[out.length-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>0.01&&Math.abs(dy)>0.01)out.push(sharedTapSegmentIsHorizontal(dx,dy,true)?{x:b.x,y:a.y}:{x:a.x,y:b.y});out.push({...b});}return out;}
 function drawingLabelLines(value,size,x){return String(value||'').split(/\r?\n/).map((line,i)=>'<tspan x="'+x+'" dy="'+(i?size*1.25:0)+'">'+esc(line)+'</tspan>').join('');}
 function conductorLabelAnchor(a,b,label,size=12){const vertical=Math.abs(b.y-a.y)>Math.abs(b.x-a.x);const midX=(a.x+b.x)/2,midY=(a.y+b.y)/2;return vertical?{x:midX+12,y:midY+size*.35,vertical:true}:{x:midX,y:midY-12,vertical:false};}
 function drawingLineLabelAnchor(l,size=12){
