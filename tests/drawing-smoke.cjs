@@ -414,14 +414,11 @@ const fs = require('node:fs');
    assert.ok(await textEditor.count(), 'Shared equipment editor missing for '+tab);
    assert.ok(await textEditor.locator('[data-shared-size]').count(), 'Font-size control missing for '+tab);
    assert.ok(await textEditor.locator('[data-shared-style]').count(), 'Font-style control missing for '+tab);
-   assert.ok(await textEditor.locator('[data-shared-x]').count(), 'Horizontal offset missing for '+tab);
-   assert.ok(await textEditor.locator('[data-shared-y]').count(), 'Vertical offset missing for '+tab);
+   assert.ok(await page.locator('#properties [data-shared-x],#drawingInspector [data-shared-x],#textInspector [data-shared-x]').count(), 'Horizontal offset missing for '+tab);
+   assert.ok(await page.locator('#properties [data-shared-y],#drawingInspector [data-shared-y],#textInspector [data-shared-y]').count(), 'Vertical offset missing for '+tab);
    const palette = page.locator('.equipment-outline-palette');
    assert.ok(await palette.count(), 'Shared equipment color palette missing for '+tab);
-   const target = palette.locator('select[aria-label="Choose equipment label or outline color target"]');
-   assert.ok(await target.count(), 'Palette target selector missing for '+tab);
-   await target.selectOption('outline');
-   assert.equal(await target.inputValue(), 'outline', 'Could not select equipment outline for '+tab);
+   // Newly placed equipment starts with its outline selected; no target dropdown is required.
    const outlineHex = palette.locator('input[aria-label="Color HEX color"]');
    assert.ok(await outlineHex.count(), 'Outline HEX color input missing for '+tab);
    await outlineHex.fill('#2266AA');
