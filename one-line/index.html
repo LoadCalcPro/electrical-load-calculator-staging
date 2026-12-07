@@ -4566,6 +4566,7 @@ function bounds(n){if(n?.freeWireEndpoint)return {l:0,r:0,t:0,b:0};const b=baseB
 function equipmentConnectionPortIds(n){return ['Solar Load Center','Bidirectional Utility Meter'].includes(n?.equipmentSubtype)?['port-1','port-2','port-3']:[];}
 function equipmentConnectionPortIndex(n,id){return equipmentConnectionPortIds(n).indexOf(id);}
 const solarDisconnectSubtypes=['Fused Solar AC Disconnect','Solar AC Disconnect'];
+function sharedRequiresExplicitTerminal(node){return ['Solar Junction Box','PV Branch Assembly',feedThroughPanelName].includes(node?.equipmentSubtype)||solarDisconnectSubtypes.includes(node?.equipmentSubtype);}
 const combinerPhaseColors=['#111111','#dc2626'];
 const solarNeutralColor='#929292',solarGroundColor='#16a34a';
 const combinerBranchRows=[-42,-22,-2,18];
