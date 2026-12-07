@@ -4631,7 +4631,7 @@ function sharedNeutralTerminalId(id){return typeof id==='string'&&id.endsWith('-
 function solarEquipmentConnectionColors(from,to){
  const ports=[from,to].filter(Boolean);
  if(ports.some(sharedGroundTerminalId))return [solarGroundColor];
- if(ports.some(id=>id.endsWith('-neutral')))return [solarNeutralColor];
+ if(ports.some(sharedNeutralTerminalId))return [solarNeutralColor];
  const solarPort=ports.find(id=>/^(combiner-|fused-(?:line|load)|pv-junction-|pv-trunk-)/.test(id));
  if(!solarPort)return null;
  const [group,pole]=solarPort.split(':');
