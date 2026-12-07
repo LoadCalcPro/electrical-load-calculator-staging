@@ -79,7 +79,8 @@
     return Object.hasOwn(LINE_PATTERNS,pattern)?LINE_PATTERNS[pattern]:'';
   }
   function effectivePhysicalWeightMm(item){
-    return item.type==='plansymbol'&&item.lineWeightSource!=='custom'&&(item.lineWeightSource==='default'||item.lineWeightMm==null||item.lineWeightMm===0.25)?defaultPhysicalWeight('symbol'):item.lineWeightMm;
+    if(item.lineWeightSource==='default')return defaultPhysicalWeight(item.type==='plansymbol'?'symbol':'equipment');
+    return item.type==='plansymbol'&&item.lineWeightSource!=='custom'&&(item.lineWeightMm==null||item.lineWeightMm===0.25)?defaultPhysicalWeight('symbol'):item.lineWeightMm;
   }
   function physicalLineWeightFor(item,paperWidthIn){
     const mm=effectivePhysicalWeightMm(item);
@@ -108,7 +109,7 @@
     const defaults=defaultsFor('equipment-base');
     return Object.freeze({
       boxOutlineColor:defaults.outlineColor,
-      ...(type==='plansymbol'?{lineWeightSource:'default'}:{}),
+      ...(!['room','planroom','planwall'].includes(type)&&profile.capabilities.includes(CAPABILITIES.lineWeight)?{lineWeightSource:'default'}:{}),
       ...(!['room','planroom','planwall'].includes(type)&&profile.capabilities.includes(CAPABILITIES.lineWeight)?{lineWeightMm:defaultPhysicalWeight(type==='plansymbol'?'symbol':'equipment')}:{}),
       ...(profile.capabilities.includes(CAPABILITIES.fill)?{fillMode:defaults.fillMode}:{}),
       ...(profile.capabilities.includes(CAPABILITIES.linePattern)?{strokePattern:defaults.linePattern}:{}),
