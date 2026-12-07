@@ -4726,8 +4726,9 @@ function anchorPvTrunkBend(bends,port,atStart){
 }
 function sharedPositiveATSTap(w,end){return w[end+'ATSTap']>0;}
 function sharedManualTerminalIsVertical(w,end){return !w[end+'ATSTap']&&/^(fused-(line|load)|ats-(top|bottom))(-three)?$/.test(w[end+'PortId']||'');}
+function sharedManualJunctionTerminal(w,end){return w[end+'PortId']?.startsWith('pv-junction-');}
 function sharedAnchorManualSide(w,end,bend,point){if(w[end+'PortId'])return;const side=w[end+'Side'];if(side==='top'||side==='bottom')bend.x=point.x;else if(side==='left'||side==='right')bend.y=point.y;}
-function manualAttachedBends(w,p,q,alignSolarDisconnect=false){const bends=(w.manualPoints||[]).map(v=>({...v}));if(!bends.length){if(sharedPositiveATSTap(w,'to'))return [{x:p.x,y:q.y}];if(sharedPositiveATSTap(w,'from'))return [{x:q.x,y:p.y}];return bends;}const first=bends[0],last=bends.at(-1);const fromBox=w.fromPortId?.startsWith('pv-junction-'),toBox=w.toPortId?.startsWith('pv-junction-');if(fromBox&&toBox&&first===last&&Math.abs(p.y-q.y)>.01)return [{x:first.x,y:p.y},{x:last.x,y:q.y}];if(fromBox)first.y=p.y;if(toBox)last.y=q.y;if(alignSolarDisconnect){
+function manualAttachedBends(w,p,q,alignSolarDisconnect=false){const bends=(w.manualPoints||[]).map(v=>({...v}));if(!bends.length){if(sharedPositiveATSTap(w,'to'))return [{x:p.x,y:q.y}];if(sharedPositiveATSTap(w,'from'))return [{x:q.x,y:p.y}];return bends;}const first=bends[0],last=bends.at(-1);const fromBox=sharedManualJunctionTerminal(w,'from'),toBox=sharedManualJunctionTerminal(w,'to');if(fromBox&&toBox&&first===last&&Math.abs(p.y-q.y)>.01)return [{x:first.x,y:p.y},{x:last.x,y:q.y}];if(fromBox)first.y=p.y;if(toBox)last.y=q.y;if(alignSolarDisconnect){
  const fromVertical=sharedManualTerminalIsVertical(w,'from');
  const toVertical=sharedManualTerminalIsVertical(w,'to');
  if(first===last&&fromVertical&&toVertical&&Math.abs(p.x-q.x)>.01)return [{x:p.x,y:first.y},{x:q.x,y:last.y}];
@@ -4865,7 +4866,7 @@ function alignedVerticalEquipmentRun(a,b,w){
  return {d,lx:(p.x+q.x)/2+8,ly:y-9,handle:null};
 }
 function junctionBoxTerminalRun(a,b,w){
- const fromBox=w.fromPortId?.startsWith('pv-junction-'),toBox=w.toPortId?.startsWith('pv-junction-');
+ const fromBox=sharedManualJunctionTerminal(w,'from'),toBox=sharedManualJunctionTerminal(w,'to');
  if((!fromBox&&!toBox)||w.manualPoints?.length||!['manual','auto'].includes(w.routeStyle||'auto')||Number(a?.drawingRotation)||Number(b?.drawingRotation))return null;
  const p=wirePortHandle(a,b,w,'from'),q=wirePortHandle(b,a,w,'to');
  const horizontal=v=>v.side==='left'||v.side==='right';
