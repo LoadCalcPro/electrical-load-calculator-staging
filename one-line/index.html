@@ -4175,6 +4175,7 @@ function symbolLineWeightMarkup(markup,item){
   if(physical){
    tag=tag.replace(/\s+vector-effect="[^"]*"/g,'').replace(/\s*\/?>$/,end=>' vector-effect="non-scaling-stroke"'+end);
   }
+  if(nonScaling)tag=tag.replace(/\s*\/?>$/,end=>' data-sheet-stroke-units="'+sheetThickness+'"'+end);
   return /\bstroke-width="[^"]*"/.test(tag)?tag.replace(/\bstroke-width="[^"]*"/,'stroke-width="'+thickness+'"'):tag.replace(/\s*\/?>$/,end=>' stroke-width="'+thickness+'"'+end);
  });
 }
@@ -10520,6 +10521,18 @@ $('file').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)op
  window.addEventListener('pagehide',save);
 })();
 async function preparePdfPrintBackgrounds(sheet,{allowVector=true,images=personalImages}={}){sheet.querySelectorAll('[data-pdf-region]').forEach(n=>n.remove());for(const im of images.filter(x=>x.pdfSource&&x.pdfPage&&!x.pdfCleanupLayers)){const group=Array.from(sheet.querySelectorAll('[data-personal-image]')).find(g=>g.dataset.personalImage===im.kind),image=group?.querySelector('image');if(!image)continue;let doc;try{doc=await openDetailPdf(im.pdfSource);const page=await doc.getPage(im.pdfPage),vp=page.getViewport({scale:1});let vector=null;try{if(allowVector&&window.pdfjsLib.SVGGraphics){const graphics=new window.pdfjsLib.SVGGraphics(page.commonObjs,page.objs);graphics.embedFonts=true;vector=await graphics.getSVG(await page.getOperatorList(),vp);}}catch(err){console.warn('Vector print fallback',err);}if(vector){const nested=document.importNode(vector,true);for(const k of ['x','y','width','height'])nested.setAttribute(k,image.getAttribute(k));nested.setAttribute('viewBox','0 0 '+vp.width+' '+vp.height);nested.setAttribute('preserveAspectRatio','xMidYMid meet');image.replaceWith(nested);}else{const scale=Math.min(8192/Math.max(vp.width,vp.height),Math.sqrt(24000000/(vp.width*vp.height))),v=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;image.setAttribute('href',canvas.toDataURL('image/png'));}}catch(err){throw Error('Unable to prepare original PDF page '+im.pdfPage+': '+err.message);}finally{if(doc)await doc.destroy();}}}
+// Output non-scaling strokes are measured in output viewport pixels, not editor pixels.
+function applyOutputPhysicalStrokes(sheet,outputWidthPx){
+ const scale=outputWidthPx/1000;
+ for(const el of sheet.querySelectorAll('[data-sheet-stroke-units]')){
+  const units=Number(el.dataset.sheetStrokeUnits);
+  if(!Number.isFinite(units)||units<=0)continue;
+  el.setAttribute('stroke-width',String(units*scale));
+  el.style.setProperty('stroke-width',String(units*scale));
+  el.style.setProperty('vector-effect','non-scaling-stroke');
+  el.style.removeProperty('shape-rendering');
+ }
+}
 function prepareDrawingOutput(inlineStyles=false){
  if(document.activeElement?.isContentEditable)document.activeElement.blur();
  finishPropertyHistory();renderCanvasOnly();
@@ -10646,6 +10659,7 @@ async function saveDrawingPdf(saveAs){
   canvas=document.createElement('canvas');
   canvas.width=Math.max(1,Math.round(width*dpi));canvas.height=Math.max(1,Math.round(height*dpi));
   sheet.setAttribute('width',canvas.width);sheet.setAttribute('height',canvas.height);
+  applyOutputPhysicalStrokes(sheet,canvas.width);
   svgUrl=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sheet)],{type:'image/svg+xml;charset=utf-8'}));
   const image=new Image();image.src=svgUrl;await image.decode();
   const context=canvas.getContext('2d',{alpha:false});
@@ -10720,6 +10734,7 @@ $('print').onclick=async()=>{
    sheet.removeAttribute('id');
    namespaceDrawingClone(sheet,'drawing-print-'+holder.childElementCount+'-');
    sheet.setAttribute('width',dims[0]+'in');sheet.setAttribute('height',dims[1]+'in');
+   applyOutputPhysicalStrokes(sheet,dims[0]*96);
    page.append(sheet);holder.append(page);
   }
   const pageRules=[...pageSizes.values()].map(({name,dims})=>'@page '+name+'{size:'+dims[0]+'in '+dims[1]+'in;margin:0;}').join('');
