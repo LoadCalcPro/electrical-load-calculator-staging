@@ -4786,14 +4786,15 @@ function alignSharedConductorStart(pts,target){if(pts.length<2||!Number.isFinite
  if(pts.length>2){const third=pts[2],candidate=horizontal?{x:next.x,y:target.y}:{x:target.x,y:next.y};if(Math.abs(candidate.x-third.x)<.001||Math.abs(candidate.y-third.y)<.001)pts[1]=candidate;else if(Math.abs(next.x-target.x)>.001&&Math.abs(next.y-target.y)>.001)pts.splice(1,0,candidate);}
  else if(Math.abs(next.x-target.x)>.001&&Math.abs(next.y-target.y)>.001)pts.splice(1,0,horizontal?{x:next.x,y:target.y}:{x:target.x,y:next.y});
 }
+function sharedResolvedConnectionPort(node,w,end){return solarConnectionPort(node,sharedConnectionTerminalId(w,end));}
 function enforceSharedConductorEndpoints(attachedPath,alignedMeterPath,terminalGroup,w,a,b,parallel,i){
  // Final endpoint invariant: dedicated terminal coordinates override all route offsets.
- if(!alignedMeterPath&&(terminalGroup||a.junctionPoints||b.junctionPoints||solarConnectionPort(a,sharedConnectionTerminalId(parallel,'from'))||solarConnectionPort(b,sharedConnectionTerminalId(parallel,'to')))){
+ if(!alignedMeterPath&&(terminalGroup||a.junctionPoints||b.junctionPoints||sharedResolvedConnectionPort(a,parallel,'from')||sharedResolvedConnectionPort(b,parallel,'to'))){
  const pts=pairedSolarRoutePoints(attachedPath);
  if(pts.length>=2){
  for(const [end,node,other] of [['from',a,b],['to',b,a]]){
  const portId=sharedConnectionTerminalId(w,end),group=sharedConnectionTerminalGroup(node,w,end);
- const explicit=solarConnectionPort(node,sharedConnectionTerminalId(parallel,end));
+ const explicit=sharedResolvedConnectionPort(node,parallel,end);
  if(!node.junctionPoints&&!explicit&&(!group||i>=(portId===group.id?group.points.length:0)))continue;
  const target=wirePortHandle(node,other,parallel,end);
  if(!Number.isFinite(target?.x)||!Number.isFinite(target?.y))continue;
