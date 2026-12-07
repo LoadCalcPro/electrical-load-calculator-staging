@@ -22,17 +22,33 @@ jobs:
           node <<'JS'
           const {chromium}=require('playwright');
           const assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          const {pathToFileURL}=require('node:url');
           (async()=>{
             const browser=await chromium.launch({headless:true});
             try {
               const page=await browser.newPage();
               const errors=[];
               page.on('pageerror',e=>errors.push(e.message));
-              await page.goto('http://127.0.0.1:8765/one-line/',{waitUntil:'load'});
+              const source=fs.readFileSync('one-line/index.html','utf8');
+              const marker='Object.assign(window,{add,render,planWallGeometry';
+              assert.equal(source.split(marker).length,2);
+              const instrumented=source.replace(marker,'Object.assign(window,{sharedTapSegmentIsHorizontal,sharedTerminalLaneId,normalizeSharedConductorCount,sharedTapProjection,solarTerminalGroups,solarConnectionPort});'+marker);
+              fs.writeFileSync('one-line/.browser-regression.html',instrumented);
+              await page.goto(pathToFileURL(process.cwd()+'/one-line/.browser-regression.html').href,{waitUntil:'load'});
+              assert.deepEqual(errors,[]);
               await page.locator('#svg').waitFor({state:'attached'});
               const checks=await page.evaluate(()=>{
                 const group={id:'test',points:[[0,0],[10,0],[20,0]]};
+                const equipmentChecks={};
+                for(const [subtype,id] of [['Solar Generator','generator-output'],['Solar Automatic Transfer Switch','ats-top-three'],['Solar Load Center','solar-bus-input']]){
+                  const node={equipmentSubtype:subtype,x:200,y:200,scaleX:1,scaleY:1};
+                  const g=solarTerminalGroups(node).find(g=>g.id===id);
+                  const ports=[0,1,2].map(i=>solarConnectionPort(node,id+':'+i));
+                  equipmentChecks[subtype]=!!g&&ports.every((p,i)=>p&&Math.abs(p.x-(200+g.points[i][0]))<.001&&Math.abs(p.y-(200+g.points[i][1]))<.001)&&new Set(ports.map(p=>p.x+','+p.y)).size===3;
+                }
                 return {
+                  ...equipmentChecks,
                   orientation: sharedTapSegmentIsHorizontal(10,10,true)&&!sharedTapSegmentIsHorizontal(10,10),
                   phases: [0,1,2].map(i=>sharedTerminalLaneId(group,i)).join(',')==='test:0,test:1,test:2'&&sharedTerminalLaneId(group,3)===null,
                   count: normalizeSharedConductorCount(3)===3&&normalizeSharedConductorCount(0)===1,
