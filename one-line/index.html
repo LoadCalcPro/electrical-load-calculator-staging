@@ -4820,7 +4820,7 @@ function junctionPoints(w){
  const reference=Number(w.junction.referenceLane??-sharedConductorLanePosition(0,count)),segment=Number(w.junction.segment);if(!Number.isFinite(reference)||!Number.isInteger(segment)||segment<0)return null;const ref=Math.max(0,Math.min(count-1,Math.round(reference))),rp=lanes[ref],j=Math.min(segment,rp.length-2);
  if(j<0||!rp[j]||!rp[j+1])return null;
  const p=rp[j],q=rp[j+1],dx=q.x-p.x,dy=q.y-p.y,horizontal=sharedTapSegmentIsHorizontal(dx,dy),fraction=Number(w.junction.t);if(!Number.isFinite(fraction)||Math.hypot(dx,dy)<.001)return null;const t=Math.max(0,Math.min(1,fraction));
- const anchor={x:p.x+dx*t,y:p.y+dy*t},source=nodes.find(n=>n.id===w.from),approach=(w.manualPoints||[]).at(-1)||source||p;
+ const anchor=sharedTapPointAtFraction(p,q,t),source=nodes.find(n=>n.id===w.from),approach=(w.manualPoints||[]).at(-1)||source||p;
  const sign=horizontal?(approach.y<p.y?-1:1)*Math.sign(dx||1):(approach.x<p.x?1:-1)*Math.sign(dy||1);
  return lanes.map((pts,i)=>{
  if(!pts||pts.length<2)return null;
