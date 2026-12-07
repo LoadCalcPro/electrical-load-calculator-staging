@@ -4818,8 +4818,8 @@ function alignedVerticalEquipmentRun(a,b,w){
  const p=wirePortHandle(a,b,w,'from'),q=wirePortHandle(b,a,w,'to');
  const pAbove=p.y<q.y,upper=pAbove?p:q,lower=pAbove?q:p;
  if(upper.side!=='bottom'||lower.side!=='top'||lower.y-upper.y<4)return null;
- const pole=port.includes(':')?Number(port.split(':')[1]):(Number(w.parallelCount||1)-1)/2;
- const center=(Number(w.parallelCount||1)-1)/2;
+ const pole=port.includes(':')?Number(port.split(':')[1]):(sharedConductorCount(w)-1)/2;
+ const center=(sharedConductorCount(w)-1)/2;
  const direction=lower.x>=upper.x?-1:1;
  const y=(upper.y+lower.y)/2+(pole-center)*direction*Math.min(sharedConductorSpacing(w),(lower.y-upper.y)/4);
  const d='M'+p.x+' '+p.y+' L'+p.x+' '+y+' L'+q.x+' '+y+' L'+q.x+' '+q.y;
@@ -4831,7 +4831,7 @@ function junctionBoxTerminalRun(a,b,w){
  const p=wirePortHandle(a,b,w,'from'),q=wirePortHandle(b,a,w,'to');
  const horizontal=v=>v.side==='left'||v.side==='right';
  const terminalId=fromBox?w.fromPortId:w.toPortId;
- const lane=terminalId.includes(':')?Number(terminalId.split(':')[1])-(Math.max(1,Number(w.parallelCount)||1)-1)/2:0;
+ const lane=terminalId.includes(':')?Number(terminalId.split(':')[1])-(sharedConductorCount(w)-1)/2:0;
  const spacing=sharedConductorSpacing(w);
  if(!horizontal(p)&&!horizontal(q))return null;
  let bends;
