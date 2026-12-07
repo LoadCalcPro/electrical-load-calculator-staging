@@ -314,7 +314,8 @@ const fs = require('node:fs');
   assert.equal(await page.locator('#drawingObjectMenu button',{hasText:'Duplicate'}).isEnabled(),true,'Image context menu must select the image');
   // Dismiss the floating menu before clicking the same canvas position again.
   // A forced click through the open menu can otherwise hit its overlay.
-  await page.evaluate(()=>closeDrawingMenu());
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#drawingObjectMenu').isVisible(),false,'Escape must dismiss the drawing menu');
   await rightClickImage(pastedImage);
   assert.equal(await page.locator('#drawingObjectMenu button',{hasText:'Duplicate'}).isEnabled(),true,'Reopened image menu must retain object actions');
   assert.deepEqual(await page.locator('#drawingObjectMenu button').allTextContents(),menuActions,'Context menu changed or duplicated actions on repeated opening');
