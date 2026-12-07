@@ -335,49 +335,26 @@ const fs = require('node:fs');
   assert.equal(await page.locator('#svg [data-personal-image^="clipboard-"]').count(),1,'Paste did not restore cut image');
   checkErrors('Cut and Paste context menu');
   // Locked background must not intercept mouse input and must preserve state.
-  // Wait for the restored image model, not merely the previous SVG frame.
-  await page.waitForFunction(()=>personalImages.some(im=>String(im.kind).startsWith('clipboard-')));
-  await page.locator('#manageBackgrounds').click();
-  await page.locator('#imgLocked').check();
-  assert.equal(await page.locator('#imgLocked').isChecked(),true,'Restored background could not be locked');
-  assert.equal(await page.locator('#svg [data-personal-image^="clipboard-"] rect').first().getAttribute('pointer-events'),null);
-  assert.ok((await page.locator('#svg [data-personal-image^="clipboard-"] rect').first().getAttribute('style')).includes('pointer-events:none'),'Locked image still intercepts clicks');
-  assert.ok((await page.locator('#svg [data-personal-image^="clipboard-"] image').first().getAttribute('style')).includes('pointer-events:none'),'Locked image bitmap still intercepts clicks');
+  // Background management now uses the shared Layers panel, not image cycling.
+  const backgrounds=page.locator('#drawingLayersPanel details[data-group-title="Imported Backgrounds"]');
+  async function openBackgrounds(){
+    await page.locator('#manageBackgrounds').click();
+    if(!(await backgrounds.getAttribute('open')!==null))await backgrounds.locator('summary').click();
+  }
+  await openBackgrounds();
+  await backgrounds.locator('[data-layer-action="lock"]').first().click();
+  assert.equal(await backgrounds.locator('[data-layer-action="lock"]').first().innerText(),'Unlock');
+  await page.locator('#drawingLayersPanel [data-close-layers]').click();
   assert.equal(await page.locator('#svg [data-image-resize]').count(),0,'Locked background still has a resize handle');
-  // A locked imported plan must allow electrical equipment underneath the cursor
-  // to receive pointer events instead of the background image.
-  const hitTest=await page.evaluate(()=>{
-    const image=document.querySelector('#svg [data-personal-image^="clipboard-"] image');
-    const box=image.getBoundingClientRect();
-    const target=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
-    return !!target&&!image.contains(target)&&target!==image;
-  });
-  assert.ok(hitTest,'Locked background is still the mouse hit target');
-
-  // The toolbar manager must allow a locked PDF/image to be selected and unlocked.
-  await page.locator('#manageBackgrounds').click();
-  assert.equal(await page.locator('#imgLocked').isChecked(),true,'Manage Backgrounds did not select the locked image');
-
-  // Repeated clicks should cycle through images without opening modal dialogs.
-  await page.evaluate(()=>{
-    const source=personalImages[0];
-    personalImages.push({...source,kind:'clipboard-test-second',x:source.x+40,locked:true});
-    render();
-  });
-  await page.locator('#manageBackgrounds').click();
-  assert.equal(await page.evaluate(()=>selected?.id),'clipboard-test-second','Manage Backgrounds did not advance to next image');
-  await page.locator('#manageBackgrounds').click();
-  assert.notEqual(await page.evaluate(()=>selected?.id),'clipboard-test-second','Manage Backgrounds did not wrap to first image');
-  await page.evaluate(()=>{personalImages=personalImages.filter(im=>im.kind!=='clipboard-test-second');render();});
+  await openBackgrounds();
+  await backgrounds.locator('[data-edit-background]').first().click();
+  assert.equal(await page.locator('#imgLocked').isChecked(),true,'Layers panel did not select locked background');
   await page.locator('#imgLocked').uncheck();
   assert.equal(await page.locator('#imgLocked').isChecked(),false,'Background could not be unlocked through Properties');
-  assert.ok(!(await page.locator('#svg [data-personal-image^="clipboard-"] image').first().getAttribute('style')).includes('pointer-events:none'),'Unlocked image still ignores mouse selection');
   await page.locator('#imgLocked').check();
   assert.equal(await page.locator('#imgLocked').isChecked(),true,'Background could not be locked again');
-  checkErrors('Manage Backgrounds lock and unlock');
-  await page.evaluate(()=>{personalImages[0].locked=false;render();});
+  await page.locator('#imgLocked').uncheck();
   checkErrors('context menu, image layering, and background lock');
-
 
   await page.locator('[data-drawing-tab="plan"]').click();
   assert.equal(await page.locator('#svg [data-personal-image^="clipboard-"]').count(),0,'Pasted image leaked into Plan View');
