@@ -56,6 +56,25 @@ const fs = require('node:fs');
     assert.ok(check.distances.every(d=>d<.01),'Each tap must lie on its own rendered conductor');
   }
 
+  // Compare actual rendered generator symbol terminals with actual rendered wire endpoints.
+  const generatorChecks=await page.evaluate(()=>{
+    const a={id:90101,type:'solar',equipmentSubtype:'Solar Automatic Transfer Switch',x:200,y:400};
+    const b={id:90102,type:'solar',equipmentSubtype:'Solar Generator',x:600,y:200};
+    const w={id:90103,from:a.id,to:b.id,fromSide:'right',toSide:'left',fromPortId:'ats-right-three',toPortId:'generator-output',routeStyle:'manual',manualPoints:[{x:400,y:400},{x:400,y:200}],parallelCount:3,parallelSpacing:12,roundedCorners:false,parallelColors:['#111111','#dc2626','#929292']};
+    return window.drawingTestWithGeometry({nodes:[a,b],wires:[w]},()=>{
+      render(true);
+      const paths=[...document.querySelectorAll('[data-wire="90103"] path.wire')];
+      return paths.map((path,i)=>{
+        const point=path.getPointAtLength(path.getTotalLength());
+        return {x:point.x,y:point.y,expectedX:b.x-38,expectedY:b.y+[-15,-3,9][i]};
+      });
+    });
+  });
+  assert.equal(generatorChecks.length,3,'Generator must render three conductors');
+  for(const p of generatorChecks)assert.ok(Math.hypot(p.x-p.expectedX,p.y-p.expectedY)<.02,'Generator terminal mismatch '+JSON.stringify(p));
+  await page.reload();
+  await page.locator('#library [data-add="panel"]').first().waitFor({state:'attached'});
+
   // Exercise the same physical-weight selector and actual SVG strokes for both annotation tools.
   for(const [button,strokeSelector] of [['addNumberedNote','circle[stroke-width]'],['addNote','[data-leader-path]']]){
     const result=await page.evaluate(({button,strokeSelector})=>{
