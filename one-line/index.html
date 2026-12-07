@@ -1504,7 +1504,7 @@ body[data-drawing-view="plan"] #equipmentLibrary .plan-library-symbol.elongated-
  window.__drawingStartupError=showEditorError;
 })();
 </script>
-<script src="drawing-capabilities.js?v=79544ecc"></script>
+<script src="drawing-capabilities.js?v=e99929f5"></script>
 <script>
 (()=>{'use strict';const types=[['utility','Utility','⚡'],['meter','Meter','◉'],['meterbank','Meter Bank','▦'],['disconnect','Disconnect','⧄'],['panel','Panel','▤'],['switchboard','Switchboard','▦'],['junction','Junction Box','□'],['planroom','Room','▣'],['planwall','Wall','━'],['plandimension','Dimension','↔'],['plandoor','Door','◴'],['planwindow','Window','▥'],['planpanel','Panel Footprint','▤'],['plantransformer','Transformer Footprint','▣'],['plangenerator','Generator Footprint','▭'],['planclearance','Working Clearance','▧'],['plansymbol','Electrical Plan Symbol','⊗'],['gutter','Electrical Gutter / Wireway','▭'],['transformer','Transformer','◎'],['generator','Generator','Ⓖ'],['ats','ATS','⇄'],['ups','UPS','▣'],['motor','Motor','Ⓜ'],['solar','Solar PV','☀'],['ground','Ground','⏚'],['breaker','Breaker','⊗'],['fuse','Fuse','◇'],['battery','Battery','▥'],['load','Load','⬡'],['metercombo','Meter Combo','▣'],['surge','Surge Protection','▥'],['bond','Bonding Terminal','⏚'],['groundterminal','Ground Terminal (G)',''],['neutralterminal','Neutral Terminal (N)',''],['electrode','Ground Rod','⏚'],['ges','Grounding Electrode System (GES)','⏚'],['isbj','Intersystem Bonding Jumper','⏚']];let branchContactId=null;let gridOn=false;let annotations=[];let drawnLines=[];let polyRoutes=[];let activePoly=null;let lineStart=null;let polyPrevious=null;let linePreview=null;let activeInnerKey=null;let freeConnectStart=null;let selectedLineIds=new Set();let selectedNodeIds=new Set();let contactSizeDefaults={};try{contactSizeDefaults=JSON.parse(localStorage.getItem('loadcalcprox-contact-sizes')||'{}')||{}}catch(e){}let personalImages=[];let nodes=[],wires=[],selected=null,mode='select',start=null,drag=null,zoom=1,panX=0,panY=0,next=1;let drawingView='plan';let viewState={one:null,plan:null,ladder:null};let projectSheets=[];let pdfSaveProjectId=null,projectFileName='',projectFileHandle=null,projectFileSession=0;const pdfSaveHandles=new Map();let currentSheetId=1;let nextSheetId=2;
 // Scale sheet geometry around one point so the imported plan and drawing stay registered.
@@ -4237,17 +4237,19 @@ function mountUniversalWeightPresets(weight,item){
  const current=shared.effectivePhysicalWeightMm(item)??shared.nominalSheetWeightMm(targetKind==='annotation'?(item.kind==='numbered-note'?1.1:Math.max(.5,Number(item.lineWidth)||1)):item.kind==='revision-shape'?(item.width||1):weightFor(item),width());
  const picker=createPhysicalWeightPicker(current);if(!picker)return;
  picker.dataset.universalPhysicalWeight='1';
- if(item.type==='plansymbol'){picker.add(new Option('Default ('+shared.defaultPhysicalWeight('symbol').toFixed(2)+' mm)','default'),0);if(item.lineWeightSource!=='custom'&&(item.lineWeightSource==='default'||item.lineWeightMm==null||item.lineWeightMm===0.25))picker.value='default';}
+ const equipmentDefault=targetKind==='node'&&!['room','planroom','planwall'].includes(item.type);
+ const role=item.type==='plansymbol'?'symbol':'equipment';
+ if(equipmentDefault){picker.add(new Option('Default ('+shared.defaultPhysicalWeight(role).toFixed(2)+' mm)','default'),0);if(item.lineWeightSource==='default'||(item.type==='plansymbol'&&item.lineWeightSource!=='custom'&&(item.lineWeightMm==null||item.lineWeightMm===0.25)))picker.value='default';}
  if(weight.hasAttribute('data-weight-value'))picker.setAttribute('data-weight-value','');
  if(weight.id&&!weight.matches('label'))picker.id=weight.id;
  if(weight.matches('label')){picker.id=weight.dataset.weightPickerId||'';weight.appendChild(picker);}else weight.replaceWith(picker);
  picker.addEventListener('change',()=>{
   if(selected?.kind!==targetKind||selected.id!==item.id||!picker.isConnected)return;
-  if(item.type==='plansymbol'&&picker.value==='default'){item.lineWeightSource='default';item.lineWeightMm=shared.defaultPhysicalWeight('symbol');renderCanvasOnly();return;}
+  if(equipmentDefault&&picker.value==='default'){item.lineWeightSource='default';item.lineWeightMm=shared.defaultPhysicalWeight(role);renderCanvasOnly();return;}
   const mm=Number(picker.value);
   if(!shared.PROFESSIONAL_LINE_WEIGHTS_MM.includes(mm))return;
   if(['line','polyroute'].includes(targetKind)&&$('textInspector').applySelectedPhysicalWeight?.(mm))return;
-  item.lineWeightMm=mm;item.lineStyle='custom';if(item.type==='plansymbol')item.lineWeightSource='custom';
+  item.lineWeightMm=mm;item.lineStyle='custom';if(equipmentDefault)item.lineWeightSource='custom';
   renderCanvasOnly();
  });
  return true;
