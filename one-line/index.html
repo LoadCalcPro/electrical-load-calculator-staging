@@ -5195,10 +5195,17 @@ function pairedSolarRoute(d,a,b,w,parallel,i,gap){
  const out=path.length>=3?path:Math.abs(p.x-q.x)<.01||Math.abs(p.y-q.y)<.01?[p,q]:horizontal?[p,{x:(p.x+q.x)/2,y:p.y},{x:(p.x+q.x)/2,y:q.y},q]:[p,{x:p.x,y:(p.y+q.y)/2},{x:q.x,y:(p.y+q.y)/2},q];
  return out.map((p,j)=>(j?'L':'M')+p.x.toFixed(3)+' '+p.y.toFixed(3)).join(' ');
 }
-function sharedConnectPathPoints(d,strict=false,exact=false){
- const points=[];let x=0,y=0;
+function* sharedConnectPathCommands(d){
+ let x=0,y=0;
  for(const m of d.matchAll(/([MLHV])\s*(-?[\d.]+)(?:[ ,]+(-?[\d.]+))?/g)){
-  const c=m[1];if(c==='M'||c==='L'){x=Number(m[2]);y=Number(m[3]);}else if(c==='H')x=Number(m[2]);else y=Number(m[2]);
+  const command=m[1],fromX=x,fromY=y;
+  if(command==='M'||command==='L'){x=Number(m[2]);y=Number(m[3]);}else if(command==='H')x=Number(m[2]);else y=Number(m[2]);
+  yield {command,x,y,fromX,fromY};
+ }
+}
+function sharedConnectPathPoints(d,strict=false,exact=false){
+ const points=[];
+ for(const {x,y} of sharedConnectPathCommands(d)){
   if(strict&&(!Number.isFinite(x)||!Number.isFinite(y)))return [];
   if(!points.length||(exact?(points.at(-1).x!==x||points.at(-1).y!==y):Math.hypot(x-points.at(-1).x,y-points.at(-1).y)>.01))points.push({x,y});
  }
