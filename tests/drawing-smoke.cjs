@@ -380,6 +380,7 @@ const fs = require('node:fs');
   assert.equal((clipboardProject.drawingViews.plan?.personalImages||[]).length,0,'Saved Plan View contains One-Line image');
   assert.ok(clipboardProject.drawingViews.one.annotations.some(a=>a.text==='PASTED CLIPBOARD NOTE'),'Saved clipboard note missing');
   page.once('dialog',dialog=>dialog.accept());
+  if(!(await page.locator('#new').isVisible()))await page.locator('#printToggle').click();
   await page.locator('#new').click();
   assert.equal(await page.locator('#svg [data-personal-image^="clipboard-"]').count(),0,'New Drawing did not clear pasted image');
   await page.locator('#file').setInputFiles(clipboardPath);
@@ -877,6 +878,7 @@ const fs = require('node:fs');
   // Import is asynchronous: wait for its completion status, not merely for
   // existing wires (which were already present before importing).
   page.once('dialog', dialog => dialog.accept());
+  if(!(await page.locator('#new').isVisible()))await page.locator('#printToggle').click();
   await page.locator('#new').click();
   assert.equal(await page.locator('#svg [data-wire]').count(),0,
     'New Drawing did not clear conductors before reopening saved project');
