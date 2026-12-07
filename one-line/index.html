@@ -5165,12 +5165,12 @@ function pairedSolarRoutePoints(path){
 }
 function sharedTerminalGroupDirection(node,group,nx,ny){if(!group||group.points.length<2)return 1;const first=solarTerminalPoint(node,group,0),last=solarTerminalPoint(node,group,group.points.length-1);return Math.sign((last.x-first.x)*nx+(last.y-first.y)*ny)||1;}
 function sharedATSTapConductorRoute(a,b,w,p,q,gap,laneOffset){if(!sharedPositiveATSTap(w,'to')&&!sharedPositiveATSTap(w,'from'))return null;const reverse=sharedPositiveATSTap(w,'from'),src=reverse?q:p,dst=reverse?p:q;const mid=reverse?(w.manualPoints||[])[0]:(w.manualPoints||[]).at(-1);const sourceNode=reverse?b:a;const x=solarDisconnectSubtypes.includes(sourceNode.equipmentSubtype)?src.x:mid&&Math.abs(mid.x-dst.x)>gap?mid.x+laneOffset:src.x;const out=[src,{x,y:src.y},{x,y:dst.y},dst];if(reverse)out.reverse();return out.map((v,j)=>(j?'L':'M')+v.x+' '+v.y).join(' ');}
+function sharedVerticalGapConductorPoints(upper,lower,top,bottom,i,count,gap){const lo=upper.y+bounds(upper).b,hi=lower.y-bounds(lower).t;if(!(hi>lo+1))return null;const shift=bottom.x-top.x,order=shift>=0?count-1-i:i,mid=lo+(hi-lo)/2+sharedConductorOffset(order,count,Math.min(gap,(hi-lo)/4));return [top,{x:top.x,y:mid},{x:bottom.x,y:mid},bottom];}
 function sharedATSLoadCenterRoute(a,b,w,p,q,i,count,gap){
  if(count===3&&((sharedConnectionTerminalId(w,'from')==='ats-bottom-three'&&sharedConnectionTerminalId(w,'to')==='solar-bus-input')||(sharedConnectionTerminalId(w,'to')==='ats-bottom-three'&&sharedConnectionTerminalId(w,'from')==='solar-bus-input'))&&!(w.manualPoints||[]).length){
  const forward=sharedConnectionTerminalId(w,'from')==='ats-bottom-three',top=forward?p:q,bottom=forward?q:p;
  const upper=forward?a:b,lower=forward?b:a;
- const lo=upper.y+bounds(upper).b,hi=lower.y-bounds(lower).t;
- if(hi>lo+1){const shift=bottom.x-top.x,order=shift>=0?count-1-i:i,mid=lo+(hi-lo)/2+sharedConductorOffset(order,count,Math.min(gap,(hi-lo)/4));const points=[top,{x:top.x,y:mid},{x:bottom.x,y:mid},bottom];if(!forward)points.reverse();return points.map((v,j)=>(j?'L':'M')+v.x.toFixed(3)+' '+v.y.toFixed(3)).join(' ');}
+ const points=sharedVerticalGapConductorPoints(upper,lower,top,bottom,i,count,gap);if(points){if(!forward)points.reverse();return points.map((v,j)=>(j?'L':'M')+v.x.toFixed(3)+' '+v.y.toFixed(3)).join(' ');}
  }
  return null;
 }
