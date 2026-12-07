@@ -296,7 +296,12 @@ const fs = require('node:fs');
   for(const action of ['Cut','Copy','Paste','Duplicate','Delete'])
     assert.ok(menuActions.some(label=>label.trim().startsWith(action)),'Object context menu missing '+action);
   assert.equal(new Set(menuActions).size,menuActions.length,'Object context menu contains duplicate actions');
+  assert.equal(await page.locator('#drawingObjectMenu button',{hasText:'Duplicate'}).isEnabled(),true,'Image context menu must select the image');
+  // Dismiss the floating menu before clicking the same canvas position again.
+  // A forced click through the open menu can otherwise hit its overlay.
+  await page.evaluate(()=>closeDrawingMenu());
   await pastedImage.locator('rect').first().click({button:'right',force:true});
+  assert.equal(await page.locator('#drawingObjectMenu button',{hasText:'Duplicate'}).isEnabled(),true,'Reopened image menu must retain object actions');
   assert.deepEqual(await page.locator('#drawingObjectMenu button').allTextContents(),menuActions,'Context menu changed or duplicated actions on repeated opening');
   await page.locator('#drawingObjectMenu button', {hasText:'Duplicate'}).click();
   assert.equal(await page.locator('#svg [data-personal-image^="clipboard-"]').count(),2,'Duplicate did not create another image');
