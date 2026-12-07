@@ -4740,7 +4740,7 @@ const meterPoint={x:target.x,y:meterNode.y+Math.sign(dy)*ry*Math.sqrt(1-(dx/rx)*
 return points.map((p,j)=>(j?'L':'M')+p.x+' '+p.y).join(' ');
 }}
 return null;}
-function fitCircularMeterPorts(d,a,b,w){if(![a,b].some(n=>n?.equipmentSubtype==='Bidirectional Utility Meter'))return d;const pts=[];let x=0,y=0;for(const m of d.matchAll(/([MLHV])\s*(-?[\d.]+)(?:[ ,]+(-?[\d.]+))?/g)){const cmd=m[1];if(cmd==='M'||cmd==='L'){x=Number(m[2]);y=Number(m[3]);}else if(cmd==='H')x=Number(m[2]);else y=Number(m[2]);if(!pts.length||pts.at(-1).x!==x||pts.at(-1).y!==y)pts.push({x,y});}if(pts.length<2)return d;function fit(n,p,q){if(n?.equipmentSubtype!=='Bidirectional Utility Meter')return;const rx=20*(Number(n.scaleX)||1),ry=20*(Number(n.scaleY)||1),cx=n.x,cy=n.y;if(Math.abs(q.y-p.y)>Math.abs(q.x-p.x)){const u=Math.max(-1,Math.min(1,(p.x-cx)/rx));p.y=cy+(q.y<p.y?-1:1)*ry*Math.sqrt(1-u*u);}else{const u=Math.max(-1,Math.min(1,(p.y-cy)/ry));p.x=cx+(q.x<p.x?-1:1)*rx*Math.sqrt(1-u*u);}}const count=sharedConductorCount(w),pole=w?.junctionPole;
+function fitCircularMeterPorts(d,a,b,w){if(![a,b].some(n=>n?.equipmentSubtype==='Bidirectional Utility Meter'))return d;const pts=sharedConnectPathPoints(d,false,true);if(pts.length<2)return d;function fit(n,p,q){if(n?.equipmentSubtype!=='Bidirectional Utility Meter')return;const rx=20*(Number(n.scaleX)||1),ry=20*(Number(n.scaleY)||1),cx=n.x,cy=n.y;if(Math.abs(q.y-p.y)>Math.abs(q.x-p.x)){const u=Math.max(-1,Math.min(1,(p.x-cx)/rx));p.y=cy+(q.y<p.y?-1:1)*ry*Math.sqrt(1-u*u);}else{const u=Math.max(-1,Math.min(1,(p.y-cy)/ry));p.x=cx+(q.x<p.x?-1:1)*rx*Math.sqrt(1-u*u);}}const count=sharedConductorCount(w),pole=w?.junctionPole;
  if(count>1&&Number.isInteger(pole)&&!straightSolarMeterRun(a,b,w)){
   function widen(n,other,end){
    if(n?.equipmentSubtype!=='Bidirectional Utility Meter')return;
@@ -5194,12 +5194,12 @@ function pairedSolarRoute(d,a,b,w,parallel,i,gap){
  const out=path.length>=3?path:Math.abs(p.x-q.x)<.01||Math.abs(p.y-q.y)<.01?[p,q]:horizontal?[p,{x:(p.x+q.x)/2,y:p.y},{x:(p.x+q.x)/2,y:q.y},q]:[p,{x:p.x,y:(p.y+q.y)/2},{x:q.x,y:(p.y+q.y)/2},q];
  return out.map((p,j)=>(j?'L':'M')+p.x.toFixed(3)+' '+p.y.toFixed(3)).join(' ');
 }
-function sharedConnectPathPoints(d,strict=false){
+function sharedConnectPathPoints(d,strict=false,exact=false){
  const points=[];let x=0,y=0;
  for(const m of d.matchAll(/([MLHV])\s*(-?[\d.]+)(?:[ ,]+(-?[\d.]+))?/g)){
   const c=m[1];if(c==='M'||c==='L'){x=Number(m[2]);y=Number(m[3]);}else if(c==='H')x=Number(m[2]);else y=Number(m[2]);
   if(strict&&(!Number.isFinite(x)||!Number.isFinite(y)))return [];
-  if(!points.length||Math.hypot(x-points[points.length-1].x,y-points[points.length-1].y)>.01)points.push({x,y});
+  if(!points.length||(exact?(points.at(-1).x!==x||points.at(-1).y!==y):Math.hypot(x-points.at(-1).x,y-points.at(-1).y)>.01))points.push({x,y});
  }
  return points;
 }
