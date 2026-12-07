@@ -4116,7 +4116,7 @@ function solarJunctionLayout(node){
 function meterConductorSpacing(meter,count,side,spacing){
  const axisScale=side==='top'||side==='bottom'?meter.scaleX:meter.scaleY;
  const radius=20*Math.abs(Number(axisScale)||1);
- return Math.min(Math.max(1,Number(spacing)||defaultConnectSpacing),radius*.9/Math.max(.5,(count-1)/2));
+ return Math.min(Math.max(1,Number(spacing)||defaultConnectSpacing),radius*.9/Math.max(.5,-sharedConductorLanePosition(0,count)));
 }
 function solarConnectedBusTop(n,i,base,limits){if(typeof wires==='undefined'||typeof nodes==='undefined')return base;const sy=Number(n.scaleY)||1;if(Number(n.drawingRotation)||0)return base;for(const w of wires){const from=String(w.from)===String(n.id),to=String(w.to)===String(n.id);if(!from&&!to)continue;const end=from?'from':'to',count=Number(w.parallelCount)||1,port=w[end+'PortId'],idx=port?equipmentConnectionPortIndex(n,port):Number(w[end+'SolarBus']);if(count>1?i>=count:i!==idx)continue;const m=nodes.find(v=>String(v.id)===String(from?w.to:w.from));if(m?.equipmentSubtype!=='Bidirectional Utility Meter')continue;const countOnMeter=Math.min(count,3),gap=meterConductorSpacing(m,countOnMeter,'left',w.parallelSpacing),mid=(countOnMeter-1)/2;
  const natural=(m.y-mid*gap-n.y)/sy;
