@@ -11445,7 +11445,7 @@ if(location.protocol==='file:'){
   selectedNodeIds:v=>{selectedNodeIds=v;}};
  for(const [key,get] of Object.entries(testState))
   Object.defineProperty(window,key,{configurable:true,get,set:setters[key]});
- Object.assign(window,{add,render,planWallGeometry,planUnitsPerInch});
+ Object.assign(window,{add,render,planWallGeometry,planUnitsPerInch,wireDestination,feederPath,junctionPoints,sharedParallelConductorPath,pairedSolarRoutePoints});
 }
 })();
 
