@@ -22,6 +22,43 @@ const fs = require('node:fs');
   assert.equal(await page.locator('#svg').count(),1,'The live drawing SVG must be present after startup');
   assert.equal(await page.locator('#textInspector').count(),1,'Properties formatting inspector must be present');
 
+  // A tap must use each rendered parent lane, never a shared center point.
+  const tapChecks=await page.evaluate(()=>{
+    const saved={nodes,wires};
+    try{
+      const a={id:90001,type:'utility',x:300,y:100},b={id:90002,type:'utility',x:300,y:400};
+      const source={id:90003,type:'utility',x:100,y:220};
+      nodes=[a,b,source];
+      const parent={id:90004,from:a.id,to:b.id,fromSide:'bottom',toSide:'top',routeStyle:'manual',manualPoints:[],parallelCount:3,parallelSpacing:12,roundedCorners:false};
+      wires=[parent];
+      const tap={from:source.id,junction:{wireId:parent.id,segment:0,t:.5},parallelCount:3,toSide:'left'};
+      const checks=[];
+      for(const spacing of [8,12,20]){
+        parent.parallelSpacing=spacing;
+        // Use a free-ended manual run so the three parallel lanes are explicit.
+        parent.freeEnd={x:300,y:400};
+        const destination=wireDestination(parent),route=feederPath(a,destination,parent);
+        const points=junctionPoints(tap);
+        const distances=points.map((point,i)=>{
+          if(!point)return Infinity;
+          const d=sharedParallelConductorPath(parent,a,destination,route,i,3,spacing,(i-1)*spacing).attachedPath;
+          const pts=pairedSolarRoutePoints(d);
+          return Math.min(...pts.slice(1).map((q,j)=>{
+            const p=pts[j],dx=q.x-p.x,dy=q.y-p.y;
+            const t=Math.max(0,Math.min(1,((point.x-p.x)*dx+(point.y-p.y)*dy)/(dx*dx+dy*dy||1)));
+            return Math.hypot(point.x-p.x-t*dx,point.y-p.y-t*dy);
+          }));
+        });
+        checks.push({spacing,distinct:new Set(points.map(p=>p&&p.x.toFixed(3)+','+p.y.toFixed(3))).size,distances});
+      }
+      return checks;
+    }finally{nodes=saved.nodes;wires=saved.wires;}
+  });
+  for(const check of tapChecks){
+    assert.equal(check.distinct,3,'Three separate tap points at spacing '+check.spacing);
+    assert.ok(check.distances.every(d=>d<.01),'Each tap must lie on its own rendered conductor');
+  }
+
   // Exercise the same physical-weight selector and actual SVG strokes for both annotation tools.
   for(const [button,strokeSelector] of [['addNumberedNote','circle[stroke-width]'],['addNote','[data-leader-path]']]){
     const result=await page.evaluate(({button,strokeSelector})=>{
