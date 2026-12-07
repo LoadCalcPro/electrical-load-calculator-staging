@@ -4809,6 +4809,7 @@ function enforceSharedConductorEndpoints(attachedPath,alignedMeterPath,terminalG
 function finalizeSharedConductorPath(d,alignedMeterPath,terminalGroup,w,a,b,parallel,i){return enforceSharedConductorEndpoints(alignedMeterPath||fitCircularMeterPorts(d,a,b,parallel),alignedMeterPath,terminalGroup,w,a,b,parallel,i);}
 function sharedParallelConductorPath(w,a,b,route,i,n,gap,offset){const resolved=resolveSharedConductorTerminals(w,a,b,i,n,offset);w=resolved.w;const {parallel,uShape,terminalGroup,solarGroup}=resolved;const parallelRoute=terminalGroup&&n>1?{d:pairedSolarRoute(route.d,a,b,w,parallel,i,gap)}:solarGroup?feederPath(a,b,parallel):(w.freeEnd&&w.routeStyle==='manual'||uShape)?{d:offsetConnectRoute(route.d,offset)}:feederPath(a,b,parallel);const alignedMeterPath=alignedMeterConductorPath(a,b,w,parallel,n);const attachedPath=finalizeSharedConductorPath(parallelRoute.d,alignedMeterPath,terminalGroup,w,a,b,parallel,i);
  return {attachedPath,solarGroup,parallel};}
+function sharedTapPointAtFraction(p,q,t){return {x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t};}
 function sharedTapSegmentIsHorizontal(dx,dy){return Math.abs(dx)>Math.abs(dy);}
 function sharedTapSegmentFraction(point,p,q){const dx=q.x-p.x,dy=q.y-p.y,len=dx*dx+dy*dy;return len?Math.max(.02,Math.min(.98,((point.x-p.x)*dx+(point.y-p.y)*dy)/len)):null;}
 function junctionPoints(w){
