@@ -4194,7 +4194,19 @@ function renderUniversalEquipmentArtwork(item){
  const filled=applyEquipmentFill(symbol(item),item);
  const geometry=preserveEquipmentCircles(filled,item);
  const appearance=equipmentAppearanceMarkup(geometry,item);
- return equipmentRemovalPattern(universalDrawingProperties.symbolLineWeight(appearance,item),item);
+ return equipmentRemovalPattern(universalDrawingProperties.symbolLineWeight(universalEquipmentOutlineOpacity(appearance,item),item),item);
+}
+function universalEquipmentOutlineOpacity(markup,item){
+ const opacity=equipmentPartOpacity(item,'outline')/100;
+ if(opacity===1)return markup;
+ return markup.replace(/<defs\b[^>]*>[\s\S]*?<\/defs>|<(?:rect|circle|ellipse|path|line|polyline|polygon)\b[^>]*>/g,tag=>{
+  if(tag.startsWith('<defs')||tag.includes('data-editor-overlay'))return tag;
+  const stroke=tag.match(/\sstroke="([^"]*)"/)?.[1];
+  if(!stroke||stroke==='none'||stroke==='transparent')return tag;
+  const existing=tag.match(/\sstroke-opacity="([^"]*)"/)?.[1];
+  const base=existing==null?1:Number(existing);
+  return tag.replace(/\s+stroke-opacity="[^"]*"/g,'').replace(/\s*\/?>$/,end=>' stroke-opacity="'+(opacity*(Number.isFinite(base)?base:1))+'"'+end);
+ });
 }
 function previewEquipmentLineWeight(item){
  // Update only the selected symbol artwork: do not rebuild the inspector or the SVG node.
@@ -4459,7 +4471,7 @@ if(t==='junction'){const w=Math.max(20,Math.min(600,Number(n.junctionWidth)||80)
 if(t==='gutter'){const w=Math.max(20,Math.min(600,Number(n.gutterWidth)||160)),h=Math.max(20,Math.min(600,Number(n.gutterHeight)||46));return `<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" ${line}/><g>${txt(0,-12,n.name??'Gutter',11,'gutterLabel')}${n.voltage?txt(0,-2,n.voltage,8,'gutterVoltage'):''}${n.amps?txt(0,9,String(n.amps)+'A',8,'gutterRating'):''}${n.kaic?txt(0,19,String(n.kaic)+' kAIC',8,'gutterKaic'):''}</g>`;}
 if(t==='meter'){const lines=String(n.name??'').replace(/\\r\\n?/g,'\\n').split('\\n');const hasName=lines.some(line=>line.trim());const lineHeight=11;const startY=hasName?Math.max(13,28-(lines.length-1)*lineHeight/2):13;const designation=hasName?`<text data-meter-designation="true" text-anchor="middle" font-size="9" fill="#111">${lines.map((line,i)=>`<tspan x="0" y="${startY+i*lineHeight}">${esc(line)}</tspan>`).join('')}</text>`:'';const detailsY=hasName?startY+lines.length*lineHeight:17;return `<rect x="-35" y="-55" width="70" height="110" ${line}/><g><circle cx="0" cy="-22" r="19" ${line}/>${txt(0,-16,'M',20,'bold','meterLetter')}<path d="M-25 3H25" ${line}/>${designation}${n.voltage?txt(0,detailsY,n.voltage,8,'meterVoltage'):''}${n.amps?txt(0,detailsY+(n.voltage?12:0),String(n.amps).replace(/\\s*A\\s*$/i,'')+'A',8,'meterRating'):''}${n.kaic?txt(0,detailsY+(n.voltage?12:0)+(n.amps?12:0),String(n.kaic)+' kAIC',8,'meterKaic'):''}</g>`;}
 
-if(t==='disconnect')return `<rect data-equipment-enclosure="true" stroke-opacity="${equipmentPartOpacity(n,'outline')/100}" x="-43" y="-55" width="86" height="110" ${line}/>${txt(0,-33,n.name??'Disconnect',10,'bold','disconnectTitle')}${txt(0,-22,n.amps?String(n.amps).trim()+(String(n.amps).toUpperCase().includes('A')?'':'A'):'',10,'normal','disconnectRating')}${txt(0,-11,n.fuseAmps?String(n.fuseAmps).trim().replace(/\s*A\s*$/i,'')+'A Fuses':'',8,'normal','disconnectFuse')}${txt(0,0,n.voltage||'',8,'normal','disconnectVoltage')}${txt(0,11,n.kaic?String(n.kaic).trim()+(String(n.kaic).toUpperCase().includes('KAIC')?'':' kAIC'):'',8,'normal','disconnectKaic')}<path d="M-28 35H-10M10 35H28M-10 35L10 17" ${line}/><circle cx="-10" cy="35" r="3" fill="#111"/><circle cx="10" cy="35" r="3" fill="#111"/>`;
+if(t==='disconnect')return `<rect data-equipment-enclosure="true" x="-43" y="-55" width="86" height="110" ${line}/>${txt(0,-33,n.name??'Disconnect',10,'bold','disconnectTitle')}${txt(0,-22,n.amps?String(n.amps).trim()+(String(n.amps).toUpperCase().includes('A')?'':'A'):'',10,'normal','disconnectRating')}${txt(0,-11,n.fuseAmps?String(n.fuseAmps).trim().replace(/\s*A\s*$/i,'')+'A Fuses':'',8,'normal','disconnectFuse')}${txt(0,0,n.voltage||'',8,'normal','disconnectVoltage')}${txt(0,11,n.kaic?String(n.kaic).trim()+(String(n.kaic).toUpperCase().includes('KAIC')?'':' kAIC'):'',8,'normal','disconnectKaic')}<path d="M-28 35H-10M10 35H28M-10 35L10 17" ${line}/><circle cx="-10" cy="35" r="3" fill="#111"/><circle cx="10" cy="35" r="3" fill="#111"/>`;
 if(t==='breaker')return `<rect x="${-Math.max(20,Math.min(600,Number(n.breakerWidth)||44))/2}" y="${-Math.max(6,Math.min(600,Number(n.breakerHeight)||26))/2}" width="${Math.max(20,Math.min(600,Number(n.breakerWidth)||44))}" height="${Math.max(6,Math.min(600,Number(n.breakerHeight)||26))}" ${line}/>${txt(0,4,n.innerText?.breakerLoad??(n.amps?String(n.amps)+'A':''),10,'bold','breakerLoad')}${txt(0,-23,n.innerText?.equipmentTitle??n.name??'',10,'normal','equipmentTitle')}${txt(0,-37,n.innerText?.breakerVoltage??n.voltage??'',8,'normal','breakerVoltage')}${txt(0,-49,n.innerText?.breakerKaic??(n.kaic?String(n.kaic)+' kAIC':''),8,'normal','breakerKaic')}`;
 if(t==='transformer'){
  const primary=n.innerText?.transformerPrimary??n.primaryVoltage??'';
