@@ -4635,6 +4635,7 @@ function solarEquipmentConnectionColors(from,to){
  return group.endsWith('-three')?[...combinerPhaseColors,solarNeutralColor]:combinerPhaseColors.slice();
 }
 function nearestSolarEquipmentTerminal(n,pt,count){
+ count=normalizeSharedConductorCount(count);
  const combiner=n.equipmentSubtype==='Solar Combiner Panel';
  const disconnect=solarDisconnectSubtypes.includes(n.equipmentSubtype);
  const candidates=[];
@@ -4645,7 +4646,7 @@ function nearestSolarEquipmentTerminal(n,pt,count){
    const port=solarTerminalPoint(n,group,null);
    candidates.push(disconnect?{...port,terminalSpan:Math.max(...group.points.map(([x])=>x))-Math.min(...group.points.map(([x])=>x))}:port);
   }else if(count===1&&group.points.length>1){
-   group.points.forEach((_,pole)=>candidates.push({...solarTerminalPoint(n,group,pole),portId:group.id+':'+pole}));
+   group.points.forEach((_,pole)=>candidates.push({...solarTerminalPoint(n,group,pole),portId:sharedTerminalLaneId(group,pole)}));
   }
  }
  const localPoint=sharedEquipmentTerminalLocalPoint(n,pt);
@@ -4675,7 +4676,8 @@ function solarATSTopAttachment(node,point,approach,count){
  return null;
 }
 function nearestSolarConnectionPort(n,pt,count=normalizeSharedConductorCount($('conductorCount').value)){
- const defaultGroup=defaultEquipmentTerminalGroup(n,Number(count));
+ count=normalizeSharedConductorCount(count);
+ const defaultGroup=defaultEquipmentTerminalGroup(n,count);
  if(defaultGroup&&n?.equipmentSubtype==='Solar Generator')return solarTerminalPoint(n,defaultGroup,null);
  const breaker=solarBreakerHit(n,pt,count);if(breaker)return breaker.port;
  if(['Solar Combiner Panel','Solar Junction Box',feedThroughPanelName].includes(n?.equipmentSubtype)||solarDisconnectSubtypes.includes(n?.equipmentSubtype))return nearestSolarEquipmentTerminal(n,pt,count);
