@@ -11446,6 +11446,7 @@ if(location.protocol==='file:'){
  for(const [key,get] of Object.entries(testState))
   Object.defineProperty(window,key,{configurable:true,get,set:setters[key]});
  Object.assign(window,{add,render,planWallGeometry,planUnitsPerInch,wireDestination,feederPath,junctionPoints,sharedParallelConductorPath,pairedSolarRoutePoints});
+ if(location.protocol==='file:')window.drawingTestWithGeometry=(fixture,callback)=>{const savedNodes=nodes,savedWires=wires;try{nodes=fixture.nodes;wires=fixture.wires;return callback();}finally{nodes=savedNodes;wires=savedWires;}};
 }
 })();
 
