@@ -5146,14 +5146,7 @@ function shouldAlignSolarDisconnectBends(a,b){
 }
 function pairedSolarRoutePoints(path){
  const points=[];if(typeof path!=='string')return points;
- let x=0,y=0;
- for(const match of path.matchAll(/([MLHV])\s*(-?[\d.]+)(?:[ ,]+(-?[\d.]+))?/g)){
-  const [,command,first,second]=match;
-  if(command==='H')x=Number(first);
-  else if(command==='V')y=Number(first);
-  else{x=Number(first);y=Number(second);}
-  if(!Number.isFinite(x)||!Number.isFinite(y))return [];
-  if(points.length&&Math.hypot(x-points.at(-1).x,y-points.at(-1).y)<.01)continue;
+ for(const {x,y} of sharedConnectPathPoints(path,true)){
   while(points.length>=2){
    const previous=points.at(-2),end=points.at(-1);
    const vertical=Math.abs(previous.x-end.x)<.01&&Math.abs(end.x-x)<.01;
@@ -5201,10 +5194,11 @@ function pairedSolarRoute(d,a,b,w,parallel,i,gap){
  const out=path.length>=3?path:Math.abs(p.x-q.x)<.01||Math.abs(p.y-q.y)<.01?[p,q]:horizontal?[p,{x:(p.x+q.x)/2,y:p.y},{x:(p.x+q.x)/2,y:q.y},q]:[p,{x:p.x,y:(p.y+q.y)/2},{x:q.x,y:(p.y+q.y)/2},q];
  return out.map((p,j)=>(j?'L':'M')+p.x.toFixed(3)+' '+p.y.toFixed(3)).join(' ');
 }
-function sharedConnectPathPoints(d){
+function sharedConnectPathPoints(d,strict=false){
  const points=[];let x=0,y=0;
  for(const m of d.matchAll(/([MLHV])\s*(-?[\d.]+)(?:[ ,]+(-?[\d.]+))?/g)){
   const c=m[1];if(c==='M'||c==='L'){x=Number(m[2]);y=Number(m[3]);}else if(c==='H')x=Number(m[2]);else y=Number(m[2]);
+  if(strict&&(!Number.isFinite(x)||!Number.isFinite(y)))return [];
   if(!points.length||Math.hypot(x-points[points.length-1].x,y-points[points.length-1].y)>.01)points.push({x,y});
  }
  return points;
