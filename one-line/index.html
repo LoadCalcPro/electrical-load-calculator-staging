@@ -4893,7 +4893,7 @@ function junctionBoxTerminalRun(a,b,w){
  }else{
   bends=[horizontal(p)?{x:q.x,y:p.y}:{x:p.x,y:q.y}];
  }
- const d=[p,...bends,q].map((point,i)=>(i?'L':'M')+point.x+' '+point.y).join(' ');
+ const d=sharedConductorPath([p,...bends,q]);
  return {d,lx:(p.x+q.x)/2+8,ly:(p.y+q.y)/2-9,handle:null};
 }
 function sharedEquipmentRoute(a,b,w){return junctionBoxTerminalRun(a,b,w)||alignedVerticalEquipmentRun(a,b,w)||straightSolarMeterRun(a,b,w)||null;}
