@@ -292,9 +292,12 @@ const fs = require('node:fs');
   }
   // Repeated right clicks must not accumulate duplicate menu actions.
   await pastedImage.locator('rect').first().click({button:'right',force:true});
-  assert.equal(await page.locator('#drawingObjectMenu button').count(),5,'Object context menu lacks expected actions');
+  const menuActions=await page.locator('#drawingObjectMenu button').allTextContents();
+  for(const action of ['Cut','Copy','Paste','Duplicate','Delete'])
+    assert.ok(menuActions.some(label=>label.trim().startsWith(action)),'Object context menu missing '+action);
+  assert.equal(new Set(menuActions).size,menuActions.length,'Object context menu contains duplicate actions');
   await pastedImage.locator('rect').first().click({button:'right',force:true});
-  assert.equal(await page.locator('#drawingObjectMenu button').count(),5,'Context menu duplicated actions on repeated opening');
+  assert.deepEqual(await page.locator('#drawingObjectMenu button').allTextContents(),menuActions,'Context menu changed or duplicated actions on repeated opening');
   await page.locator('#drawingObjectMenu button', {hasText:'Duplicate'}).click();
   assert.equal(await page.locator('#svg [data-personal-image^="clipboard-"]').count(),2,'Duplicate did not create another image');
   await page.locator('#svg [data-personal-image^="clipboard-"]').last().locator('rect').first().click({button:'right',force:true});
