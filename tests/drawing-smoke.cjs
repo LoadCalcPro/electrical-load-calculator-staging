@@ -442,8 +442,12 @@ const fs = require('node:fs');
    const newSize = 17;
    await fontSize.fill(String(newSize));
    assert.equal(await fontSize.inputValue(), String(newSize), 'Font size control lost its edited value in '+tab);
-   const renderedSize = await selectedText.getAttribute('font-size');
-   assert.equal(Number(renderedSize), newSize, 'SVG text font size did not update in '+tab);
+   const renderedSize = await selectedText.evaluate(el=>{
+     const root=document.getElementById('nodes').getScreenCTM();
+     const local=root.inverse().multiply(el.getScreenCTM());
+     return Number(el.getAttribute('font-size'))*Math.hypot(local.c,local.d);
+   });
+   assert.ok(Math.abs(renderedSize-newSize)<0.1, 'Rendered sheet font size did not update in '+tab+': '+renderedSize);
    assert.ok(await fontSize.isEnabled(), 'Selected equipment text was lost after changing font size in '+tab);
    const fontStyle = activeEditor.locator('[data-shared-style]');
    await fontStyle.selectOption('italic');
