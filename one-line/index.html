@@ -8019,9 +8019,9 @@ const roundedToolPreferenceKey='loadcalcpro-drawing-rounded-tool-preferences';
 function rememberRoundedToolSettings(){try{localStorage.setItem(roundedToolPreferenceKey,JSON.stringify({connect:newConnectRounded,polyline:newDrawingPolylineCurved,aboveConduit:window.newAboveConduitSettings?.rounded!==false}));}catch(_){}}
 function rememberedRoundedToolSettings(){try{return JSON.parse(localStorage.getItem(roundedToolPreferenceKey)||'{}')||{};}catch(_){return {};}}
 const initialRoundedToolSettings=rememberedRoundedToolSettings();
-let newDrawingPolylineCurved=initialRoundedToolSettings.polyline!==false;
+let newDrawingPolylineCurved=initialRoundedToolSettings.polyline===true;
 let newConnectRounded=initialRoundedToolSettings.connect!==false;
-function restoreRoundedToolSettings(v=rememberedRoundedToolSettings()){newConnectRounded=v.connect!==false;newDrawingPolylineCurved=v.polyline!==false;const c=window.newAboveConduitSettings||(window.newAboveConduitSettings={diameter:'',material:'EMT',riseA:0,riseB:0,allowance:0});c.rounded=v.aboveConduit!==false;rememberRoundedToolSettings();}
+function restoreRoundedToolSettings(v=rememberedRoundedToolSettings()){newConnectRounded=v.connect!==false;newDrawingPolylineCurved=v.polyline===true;const c=window.newAboveConduitSettings||(window.newAboveConduitSettings={diameter:'',material:'EMT',riseA:0,riseB:0,allowance:0});c.rounded=v.aboveConduit!==false;rememberRoundedToolSettings();}
 let newDrawingPolylineArrow='none';
 function renderGroupProperties(p){
  const group=nodes.filter(n=>selectedNodeIds.has(n.id)&&!n.locked);
