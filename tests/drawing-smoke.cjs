@@ -183,7 +183,9 @@ const fs = require('node:fs');
   const grounding=page.locator('#library > details.equipment-category').filter({has:page.locator('summary:text-is("Grounding & Bonding")')});
   assert.equal(await service.count(),1,'Service category missing');
   assert.equal(await grounding.count(),1,'Grounding category missing');
-  assert.equal(await service.getAttribute('open'),'','Service should start expanded');
+  // Library starts collapsed; explicitly open Service before testing accordion behavior.
+  if(await service.getAttribute('open')===null)await service.locator('summary').click();
+  assert.equal(await service.getAttribute('open'),'','Service should expand when selected');
   await grounding.locator('summary').click();
   assert.equal(await grounding.getAttribute('open'),'','Grounding should expand');
   await page.waitForFunction(()=>!document.querySelector('#library > details.equipment-category[open] summary')?.textContent?.includes('Service & Distribution'),null,{timeout:3000});
@@ -1869,6 +1871,17 @@ const fs = require('node:fs');
     }finally{nodes=nodes.filter(v=>v.id!==n.id);selected=null;render();}
   });
   checkErrors('Disconnect independent component opacity');
+
+  // Shared outline opacity must preserve independent fill, text and overlays.
+  const opacityAudit=await page.evaluate(()=>{
+    const input='<defs><pattern id="h"><path stroke="#111"/></pattern></defs><rect stroke="#111" fill="#f00" fill-opacity=".4"/><path stroke="#111" stroke-opacity=".5"/><text fill="#111">S</text><path stroke="transparent"/><rect stroke="#168c9a" data-editor-overlay=""/>';
+    const output=universalEquipmentOutlineOpacity(input,{partOpacity:{outline:25}});
+    const doc=new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">'+output+'</svg>','image/svg+xml');
+    const attr=(q,k)=>doc.querySelector(q).getAttribute(k);
+    return [attr('svg > rect[fill]','stroke-opacity'),attr('svg > rect[fill]','fill-opacity'),attr('svg > path[stroke="#111"]','stroke-opacity'),attr('defs path','stroke-opacity'),attr('text','opacity'),attr('path[stroke="transparent"]','stroke-opacity'),attr('[data-editor-overlay]','stroke-opacity')];
+  });
+  assert.deepEqual(opacityAudit,['0.25','.4','0.125',null,null,null,null]);
+  checkErrors('universal equipment outline opacity');
 
   // Universal installation patterns must not modify SVG definitions,
   // fill-only artwork, hit targets or selection overlays.
