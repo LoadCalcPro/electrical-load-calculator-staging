@@ -7367,8 +7367,8 @@ function universalTextAlignmentKey(){const item=universalTextAlignmentItem();if(
 function applyUniversalTextAlignment(text,setting){
  if(!text||!setting)return;
  if(setting.h)text.setAttribute('text-anchor',setting.h);
- if(typeof setting.bold==='boolean')text.style.fontWeight=setting.bold?'700':'400';
- if(typeof setting.italic==='boolean')text.style.fontStyle=setting.italic?'italic':'normal';
+ if(typeof setting.bold==='boolean'){const weight=setting.bold?'bold':'normal';text.setAttribute('font-weight',weight);text.style.fontWeight=weight;}
+ if(typeof setting.italic==='boolean'){const style=setting.italic?'italic':'normal';text.setAttribute('font-style',style);text.style.fontStyle=style;}
  if(typeof setting.underline==='boolean')text.style.textDecoration=setting.underline?'underline':'none';
  if(setting.v){
   const y=Number(text.getAttribute('y')||0);
