@@ -10322,7 +10322,7 @@ window.addEventListener('paste',e=>{
  if(focus?.closest('dialog[open]'))return;
  const text=data.getData('text/plain');
  const editing=drawingClipboardTextEditing(focus);
- if(isDrawingClipboardMarker(text)||(!editing&&useDrawingClipboard(text))){
+ if(isDrawingClipboardMarker(text)){
   e.preventDefault();
   if(!editing&&useDrawingClipboard(text))pasteDrawingObject();
   return;
@@ -10335,7 +10335,8 @@ window.addEventListener('paste',e=>{
   pasteClipboardImage(file);
   return;
  }
- if(!editing&&text.trim()){e.preventDefault();pasteClipboardText(text);}
+ if(!editing&&text.trim()){e.preventDefault();pasteClipboardText(text);return;}
+ if(!editing&&useDrawingClipboard(text)){e.preventDefault();pasteDrawingObject();}
 });
 window.addEventListener('keydown',e=>{if(e.key!=='Delete'&&e.key!=='Backspace')return;const el=document.activeElement;if(el&&(/INPUT|TEXTAREA|SELECT/.test(el.tagName)||el.isContentEditable))return;if(selected){e.preventDefault();deleteSelectedItem();}});
 const deleteSelectedItem=()=>{if(!selected){$('status').textContent='Select an item on the drawing first.';return;}if(selected.kind==='personalImage'){personalImages=personalImages.filter(im=>im.kind!==selected.id);}else if(selected.kind==='line'){drawnLines=drawnLines.filter(l=>!selectedLineIds.has(l.id)&&l.id!==selected.id);selectedLineIds.clear();}else if(selected.kind==='annotation'){annotations=annotations.filter(a=>a.id!==selected.id)}else if(selected.kind==='node'){nodes=nodes.filter(n=>n.id!==selected.id);wires=wires.filter(w=>w.from!==selected.id&&w.to!==selected.id);annotations.forEach(a=>{if(a.targetId===selected.id){a.targetId=null;a.endX=a.endX??a.x+80;a.endY=a.endY??a.y+30}})}else if(selected.kind==='polyroute'){polyRoutes=polyRoutes.filter(r=>r.id!==selected.id)}else wires=wires.filter(w=>w.id!==selected.id);selected=null;activeInnerKey=null;selectedLineIds.clear();selectedNodeIds.clear();render();$('status').textContent='Selected drawing item deleted. Select another item to edit its Properties.';};function resetDrawingProject(view='plan'){
