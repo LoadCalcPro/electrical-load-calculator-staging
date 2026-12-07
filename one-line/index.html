@@ -4754,14 +4754,14 @@ function fitCircularMeterPorts(d,a,b,w){if(![a,b].some(n=>n?.equipmentSubtype===
    const rx=20*Math.abs(Number(n.scaleX)||1),ry=20*Math.abs(Number(n.scaleY)||1);
    const lane=sharedConductorOffset(pole,count,meterConductorSpacing(n,count,side,sharedConductorSpacing(w)));
    const offset=vertical?{x:n.x+lane,y:n.y+sign*ry*Math.sqrt(1-(lane/rx)**2)}:{x:n.x+sign*rx*Math.sqrt(1-(lane/ry)**2),y:n.y+lane};
-   if(Math.hypot(p.x-offset.x,p.y-offset.y)<.01)return;
+   if(sharedTerminalDistance(p,offset)<.01)return;
    Object.assign(p,offset);
    const lead=vertical?{x:p.x,y:q.y}:{x:q.x,y:p.y};
    if((vertical?sign*(lead.y-p.y):sign*(lead.x-p.x))<1){
     if(vertical)lead.y=p.y+sign*defaultConnectSpacing;else lead.x=p.x+sign*defaultConnectSpacing;
    }
    const bend=vertical?{x:q.x,y:lead.y}:{x:lead.x,y:q.y};
-   const additions=[lead,bend].filter((point,i,list)=>Math.hypot(point.x-(list[i-1]||p).x,point.y-(list[i-1]||p).y)>.01);
+   const additions=[lead,bend].filter((point,i,list)=>sharedTerminalDistance(point,list[i-1]||p)>.01);
    if(atStart)pts.splice(1,0,...additions);else pts.splice(pts.length-1,0,...additions.reverse());
   }
   widen(a,b,'from');widen(b,a,'to');
