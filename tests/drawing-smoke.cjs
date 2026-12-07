@@ -395,7 +395,7 @@ const fs = require('node:fs');
   await page.locator('#svg [data-personal-image^="clipboard-"] rect').first().click({force:true});
   // Image removal now uses the shared drawing-object context menu.
   await page.locator('#svg [data-personal-image^="clipboard-"] rect').first().click({button:'right',force:true});
-  await page.locator('#drawingObjectMenu button',{hasText:/^Delete$/}).click();
+  await page.locator('#drawingObjectMenu button',{hasText:'Delete'}).click();
   assert.equal(await page.locator('#svg [data-personal-image^="clipboard-"]').count(),0,'Remove from drawing did not delete pasted image');
 
   checkErrors('clipboard paste and tab isolation');
