@@ -335,7 +335,11 @@ const fs = require('node:fs');
   assert.equal(await page.locator('#svg [data-personal-image^="clipboard-"]').count(),1,'Paste did not restore cut image');
   checkErrors('Cut and Paste context menu');
   // Locked background must not intercept mouse input and must preserve state.
-  await page.evaluate(()=>{personalImages[0].locked=true;selected=null;render();});
+  // Wait for the restored image model, not merely the previous SVG frame.
+  await page.waitForFunction(()=>personalImages.some(im=>String(im.kind).startsWith('clipboard-')));
+  await page.locator('#manageBackgrounds').click();
+  await page.locator('#imgLocked').check();
+  assert.equal(await page.locator('#imgLocked').isChecked(),true,'Restored background could not be locked');
   assert.equal(await page.locator('#svg [data-personal-image^="clipboard-"] rect').first().getAttribute('pointer-events'),null);
   assert.ok((await page.locator('#svg [data-personal-image^="clipboard-"] rect').first().getAttribute('style')).includes('pointer-events:none'),'Locked image still intercepts clicks');
   assert.ok((await page.locator('#svg [data-personal-image^="clipboard-"] image').first().getAttribute('style')).includes('pointer-events:none'),'Locked image bitmap still intercepts clicks');
