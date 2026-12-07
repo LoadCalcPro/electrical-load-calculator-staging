@@ -4156,7 +4156,7 @@ function symbolLineWeightMarkup(markup,item){
  if(item.strokePattern||item.dashed){
   const pattern=drawingDashPattern(item)||'none';
   markup=markup.replace(/<defs\b[^>]*>[\s\S]*?<\/defs>|<(?:path|rect|circle|ellipse|line|polyline|polygon)\b[^>]*>/g,tag=>{
-   if(tag.startsWith('<defs')||!/\bstroke="[^"]+"/.test(tag)||/\bstroke="none"/.test(tag))return tag;
+   if(tag.startsWith('<defs')||tag.includes('data-editor-overlay')||!/\bstroke="[^"]+"/.test(tag)||/\bstroke="(?:none|transparent)"/.test(tag))return tag;
    return tag.replace(/\s+stroke-dasharray="[^"]*"/g,'').replace(/\s*\/?>$/,end=>' stroke-dasharray="'+pattern+'"'+end);
   });
  }
@@ -4168,7 +4168,7 @@ function symbolLineWeightMarkup(markup,item){
  const matrix=$('svg')?.getScreenCTM?.();
  const viewportScale=matrix?Math.hypot(matrix.a,matrix.b):1;
  return markup.replace(/<defs\b[^>]*>[\s\S]*?<\/defs>|<(path|rect|circle|ellipse|line|polyline|polygon)\b[^>]*>/g,tag=>{
-  if(tag.startsWith('<defs')||tag.includes('data-pv-ground-stroke')||! /\bstroke=/.test(tag)||/\bstroke="none"/.test(tag))return tag;
+  if(tag.startsWith('<defs')||tag.includes('data-editor-overlay')||tag.includes('data-pv-ground-stroke')||! /\bstroke=/.test(tag)||/\bstroke="(?:none|transparent)"/.test(tag))return tag;
   const physical=item.type==='plansymbol'||typeof item.lineWeightMm==='number';
   const nonScaling=physical;
   const thickness=physical&&nonScaling?sheetThickness*(viewportScale||1):sheetThickness;
@@ -4194,7 +4194,7 @@ function renderUniversalEquipmentArtwork(item){
  const filled=applyEquipmentFill(symbol(item),item);
  const geometry=preserveEquipmentCircles(filled,item);
  const appearance=equipmentAppearanceMarkup(geometry,item);
- return equipmentRemovalPattern(universalDrawingProperties.symbolLineWeight(universalEquipmentOutlineOpacity(appearance,item),item),item);
+ return equipmentRemovalPattern(universalEquipmentOutlineOpacity(universalDrawingProperties.symbolLineWeight(appearance,item),item),item);
 }
 function universalEquipmentOutlineOpacity(markup,item){
  const opacity=equipmentPartOpacity(item,'outline')/100;
