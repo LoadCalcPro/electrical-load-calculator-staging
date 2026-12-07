@@ -4650,7 +4650,7 @@ function nearestSolarEquipmentTerminal(n,pt,count){
    const port=solarTerminalPoint(n,group,null);
    candidates.push(disconnect?{...port,terminalSpan:Math.max(...group.points.map(([x])=>x))-Math.min(...group.points.map(([x])=>x))}:port);
   }else if(count===1&&group.points.length>1){
-   group.points.forEach((_,pole)=>candidates.push({...solarTerminalPoint(n,group,pole),portId:sharedTerminalLaneId(group,pole)}));
+   group.points.forEach((_,pole)=>candidates.push(sharedIndividualTerminalPoint(n,group,pole)));
   }
  }
  const localPoint=sharedEquipmentTerminalLocalPoint(n,pt);
