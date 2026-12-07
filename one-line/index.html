@@ -5183,6 +5183,7 @@ function sharedRestoreOrthogonalBends(path,pts){
    if(incoming!==outgoing)path[j]={[incoming]:path[j-1][incoming],[outgoing]:path[j+1][outgoing]};
   }
 }
+function sharedOrthogonalEndpointPoints(p,q,horizontal){return Math.abs(p.x-q.x)<.01||Math.abs(p.y-q.y)<.01?[p,q]:horizontal?[p,{x:(p.x+q.x)/2,y:p.y},{x:(p.x+q.x)/2,y:q.y},q]:[p,{x:p.x,y:(p.y+q.y)/2},{x:q.x,y:(p.y+q.y)/2},q];}
 function pairedSolarRoute(d,a,b,w,parallel,i,gap){
  const equipmentRoute=sharedEquipmentRoute(a,b,parallel);
  if(equipmentRoute)return equipmentRoute.d;
@@ -5201,7 +5202,7 @@ function pairedSolarRoute(d,a,b,w,parallel,i,gap){
  if(path.length>=3){
   sharedRestoreOrthogonalBends(path,pts);
  }
- const out=path.length>=3?path:Math.abs(p.x-q.x)<.01||Math.abs(p.y-q.y)<.01?[p,q]:horizontal?[p,{x:(p.x+q.x)/2,y:p.y},{x:(p.x+q.x)/2,y:q.y},q]:[p,{x:p.x,y:(p.y+q.y)/2},{x:q.x,y:(p.y+q.y)/2},q];
+ const out=path.length>=3?path:sharedOrthogonalEndpointPoints(p,q,horizontal);
  return out.map((p,j)=>(j?'L':'M')+p.x.toFixed(3)+' '+p.y.toFixed(3)).join(' ');
 }
 function* sharedConnectPathCommands(d){
