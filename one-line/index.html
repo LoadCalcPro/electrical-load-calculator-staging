@@ -5043,7 +5043,7 @@ function feederPath(a,b,w={}){
    return {d:path,lx:(P.x+Q.x)/2+8,ly:(P.y+Q.y)/2-8,handle:null};
  }
  if(w.fromSide||w.toSide){
-   const defaultSide=(n,other)=>Math.abs(other.x-n.x)>Math.abs(other.y-n.y)?(other.x>n.x?'right':'left'):(other.y>n.y?'bottom':'top');
+   const defaultSide=(n,other)=>sharedTapSegmentIsHorizontal(other.x-n.x,other.y-n.y)?(other.x>n.x?'right':'left'):(other.y>n.y?'bottom':'top');
    const fs=w.fromSide||defaultSide(a,b),ts=w.toSide||defaultSide(b,a);
    const P=sidePoint(a,fs,w.fromOffset),Q=sidePoint(b,ts,w.toOffset);
    const aligned=Math.abs(P.x-Q.x)<1||Math.abs(P.y-Q.y)<1;
@@ -5075,7 +5075,7 @@ function feederPath(a,b,w={}){
  const gapX=Math.abs(dx)-(dx>=0?A.r+B.l:A.l+B.r),gapY=Math.abs(dy)-(dy>=0?A.b+B.t:A.t+B.b);
  // Attach at enclosure boundaries, never at internal meter/panel lettering.
  const horizontal=gapX>0 && (style==='straight' ? sharedTapSegmentIsHorizontal(dx,dy,true) : (style==='auto' && Math.abs(dy)<Math.max(18,Math.min(A.t+A.b,B.t+B.b)*.35)));
- const vertical=gapY>0 && (style==='straight' ? Math.abs(dy)>Math.abs(dx) : (style==='auto' && Math.abs(dx)<Math.max(18,Math.min(A.l+A.r,B.l+B.r)*.35)));
+ const vertical=gapY>0 && (style==='straight' ? sharedTapSegmentIsHorizontal(dy,dx) : (style==='auto' && Math.abs(dx)<Math.max(18,Math.min(A.l+A.r,B.l+B.r)*.35)));
  let d,lx,ly,handle=null;
  if(style==='up'||style==='down'){
   const up=style==='up',y1=a.y+(up?-A.t:A.b),y2=b.y+(up?-B.t:B.b),x1=a.x,x2=b.x;
@@ -5091,7 +5091,7 @@ function feederPath(a,b,w={}){
  }else if(vertical){
   const y1=a.y+(dy>0?A.b:-A.t),y2=b.y+(dy>0?-B.t:B.b),x=a.x;
   d=`M${x} ${y1}V${y2}`;lx=x+8;ly=(y1+y2)/2;
- }else if(gapY>0 && (Math.abs(dy)>=Math.abs(dx)||a.type==='gutter'||b.type==='gutter')){
+ }else if(gapY>0 && (sharedTapSegmentIsHorizontal(dy,dx,true)||a.type==='gutter'||b.type==='gutter')){
   const y1=a.y+(dy>0?A.b:-A.t),y2=b.y+(dy>0?-B.t:B.b),x1=a.x,x2=b.x;
   const mid=w.routeOffset!=null?Number(w.routeOffset):(y1+y2)/2;
   d=`M${x1} ${y1}V${mid}H${x2}V${y2}`;lx=(x1+x2)/2+7;ly=mid-8;handle={x:(x1+x2)/2,y:mid,axis:'y'};
