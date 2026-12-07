@@ -4800,7 +4800,7 @@ function enforceSharedConductorEndpoints(attachedPath,alignedMeterPath,terminalG
  alignSharedConductorStart(pts,target);
  if(end==='to')pts.reverse();
  }
- attachedPath=pts.map((p,j)=>(j?'L':'M')+p.x.toFixed(3)+' '+p.y.toFixed(3)).join(' ');
+ attachedPath=sharedFixedConductorPath(pts);
  }
  }
  return attachedPath;
