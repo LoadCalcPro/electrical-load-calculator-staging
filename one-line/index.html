@@ -5201,7 +5201,7 @@ function pairedSolarRoute(d,a,b,w,parallel,i,gap){
  const signed=(p.x-first.x)*nx+(p.y-first.y)*ny;const count=sharedConductorCount(w);const group=sharedConnectionTerminalGroup(a,w,'from');const direction=sharedTerminalGroupDirection(a,group,nx,ny);const lanePosition=sharedConductorLanePosition(i,count),laneOffset=sharedConductorOffset(i,count,gap);const path=offsetPolylinePoints(pts,group&&sharedTerminalGroupMatchesCount(group,count)?laneOffset*direction:laneOffset*(Math.abs(signed)>.01&&lanePosition!==0?Math.sign(signed)*Math.sign(lanePosition):1));
  const tapRoute=sharedATSTapConductorRoute(a,b,w,p,q,gap,laneOffset);if(tapRoute!==null)return tapRoute;
  if(path.length<2)return feederPath(a,b,parallel).d;
- const horizontal=Math.abs(dx)>Math.abs(dy),endHorizontal=Math.abs(last.x-pts.at(-2).x)>Math.abs(last.y-pts.at(-2).y);
+ const horizontal=sharedTapSegmentIsHorizontal(dx,dy),endHorizontal=sharedTapSegmentIsHorizontal(last.x-pts.at(-2).x,last.y-pts.at(-2).y);
  if(path.length>=3){
   sharedAnchorPairedPathEnds(path,p,q,horizontal,endHorizontal);
  }
@@ -5224,7 +5224,7 @@ function sharedConnectPathPoints(d,strict=false,exact=false){
  const points=[];
  for(const {x,y} of sharedConnectPathCommands(d)){
   if(strict&&(!Number.isFinite(x)||!Number.isFinite(y)))return [];
-  if(!points.length||(exact?(points.at(-1).x!==x||points.at(-1).y!==y):Math.hypot(x-points.at(-1).x,y-points.at(-1).y)>.01))points.push({x,y});
+  if(!points.length||(exact?(points.at(-1).x!==x||points.at(-1).y!==y):sharedTerminalDistance({x,y},points.at(-1))>.01))points.push({x,y});
  }
  return points;
 }
