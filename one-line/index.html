@@ -4741,7 +4741,7 @@ if(meterNode&&!otherNode.junctionPoints&&!otherNode.freeWireEndpoint&&n>1&&!w.ma
 const target=wirePortHandle(otherNode,meterNode,parallel,otherEnd),rx=20*Math.abs(Number(meterNode.scaleX)||1),ry=20*Math.abs(Number(meterNode.scaleY)||1),dx=target.x-meterNode.x,dy=target.y-meterNode.y;
 if(Math.abs(dy)>ry&&Math.abs(dx)<rx*.95&&((dy>0&&target.side==='top')||(dy<0&&target.side==='bottom'))){
 const meterPoint={x:target.x,y:meterNode.y+Math.sign(dy)*ry*Math.sqrt(1-(dx/rx)**2)},points=meterEnd==='from'?[meterPoint,target]:[target,meterPoint];
-return points.map((p,j)=>(j?'L':'M')+p.x+' '+p.y).join(' ');
+return sharedConductorPath(points);
 }}
 return null;}
 function fitCircularMeterPorts(d,a,b,w){if(![a,b].some(n=>n?.equipmentSubtype==='Bidirectional Utility Meter'))return d;const pts=sharedConnectPathPoints(d,false,true);if(pts.length<2)return d;function fit(n,p,q){if(n?.equipmentSubtype!=='Bidirectional Utility Meter')return;const rx=20*(Number(n.scaleX)||1),ry=20*(Number(n.scaleY)||1),cx=n.x,cy=n.y;if(Math.abs(q.y-p.y)>Math.abs(q.x-p.x)){const u=Math.max(-1,Math.min(1,(p.x-cx)/rx));p.y=cy+(q.y<p.y?-1:1)*ry*Math.sqrt(1-u*u);}else{const u=Math.max(-1,Math.min(1,(p.y-cy)/ry));p.x=cx+(q.x<p.x?-1:1)*rx*Math.sqrt(1-u*u);}}const count=sharedConductorCount(w),pole=w?.junctionPole;
