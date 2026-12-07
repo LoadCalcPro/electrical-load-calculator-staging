@@ -4613,6 +4613,7 @@ function sharedTerminalGroupMatchesCount(group,count){return group.points.length
 function sharedTerminalGroupLaneCount(node,port){const group=sharedTerminalGroupForPort(node,port);return group&&port===group.id?group.points.length:null;}
 function sharedTerminalGroupForPort(node,port){return typeof port==='string'?solarTerminalGroups(node).find(g=>g.id===port.split(':')[0]):undefined;}
 function defaultEquipmentTerminalGroup(node,count){
+ count=normalizeSharedConductorCount(count);
  const groups=solarTerminalGroups(node);
  const full=groups.filter(g=>sharedTerminalGroupMatchesCount(g,count)&&count>1);
  return full.length===1?full[0]:null;
