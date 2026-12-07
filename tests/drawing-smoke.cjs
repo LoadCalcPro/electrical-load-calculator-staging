@@ -290,8 +290,23 @@ const fs = require('node:fs');
   for(const id of ['wires','drawnLines','nodes','annotations']){
     assert.ok(layers.indexOf('personalImages')<layers.indexOf(id),'Imported image renders above '+id);
   }
+  // Use a genuinely exposed point on the imported image, which sits below equipment.
+  async function rightClickImage(locator){
+    const rect=locator.locator('rect[data-editor-overlay]:not([data-image-resize])').first();
+    const point=await rect.evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      const group=el.closest('[data-personal-image]');
+      for(const fy of [.15,.3,.5,.7,.85])for(const fx of [.15,.3,.5,.7,.85]){
+        const x=r.left+r.width*fx,y=r.top+r.height*fy;
+        if(document.elementFromPoint(x,y)?.closest('[data-personal-image]')===group)return {x,y};
+      }
+      return null;
+    });
+    assert.ok(point,'Imported image has no exposed hit-test point');
+    await page.mouse.click(point.x,point.y,{button:'right'});
+  }
   // Repeated right clicks must not accumulate duplicate menu actions.
-  await pastedImage.locator('rect').first().click({button:'right',force:true});
+  await rightClickImage(pastedImage);
   const menuActions=await page.locator('#drawingObjectMenu button').allTextContents();
   for(const action of ['Cut','Copy','Paste','Duplicate','Delete'])
     assert.ok(menuActions.some(label=>label.trim().startsWith(action)),'Object context menu missing '+action);
@@ -300,17 +315,17 @@ const fs = require('node:fs');
   // Dismiss the floating menu before clicking the same canvas position again.
   // A forced click through the open menu can otherwise hit its overlay.
   await page.evaluate(()=>closeDrawingMenu());
-  await pastedImage.locator('rect').first().click({button:'right',force:true});
+  await rightClickImage(pastedImage);
   assert.equal(await page.locator('#drawingObjectMenu button',{hasText:'Duplicate'}).isEnabled(),true,'Reopened image menu must retain object actions');
   assert.deepEqual(await page.locator('#drawingObjectMenu button').allTextContents(),menuActions,'Context menu changed or duplicated actions on repeated opening');
   await page.locator('#drawingObjectMenu button', {hasText:'Duplicate'}).click();
   assert.equal(await page.locator('#svg [data-personal-image^="clipboard-"]').count(),2,'Duplicate did not create another image');
-  await page.locator('#svg [data-personal-image^="clipboard-"]').last().locator('rect').first().click({button:'right',force:true});
+  await rightClickImage(page.locator('#svg [data-personal-image^="clipboard-"]').last());
   await page.locator('#drawingObjectMenu button', {hasText:'Delete'}).click();
   assert.equal(await page.locator('#svg [data-personal-image^="clipboard-"]').count(),1,'Delete did not remove duplicate image');
 
   // Cut/Paste should remove and restore the selected object, with a new identity.
-  await page.locator('#svg [data-personal-image^="clipboard-"]').first().locator('rect').first().click({button:'right',force:true});
+  await rightClickImage(page.locator('#svg [data-personal-image^="clipboard-"]').first());
   await page.locator('#drawingObjectMenu button', {hasText:'Cut'}).click();
   assert.equal(await page.locator('#svg [data-personal-image^="clipboard-"]').count(),0,'Cut did not remove image');
   await page.locator('#svg').click({button:'right',position:{x:200,y:160},force:true});
