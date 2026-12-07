@@ -4628,6 +4628,7 @@ function solarTerminalPoint(n,g,i){const p=i==null?[g.points.reduce((v,p)=>v+p[0
 function solarConnectionPort(n,index){if(typeof index==='string'){const [,pole]=index.split(':');const g=sharedTerminalGroupForPort(n,index);if(g)return pole==null?solarTerminalPoint(n,g,null):sharedIndividualTerminalPoint(n,g,pole);}if(typeof index==='string'&&index.startsWith('port-'))index=equipmentConnectionPortIndex(n,index);if(n?.equipmentSubtype!=='Solar Load Center'||index==null)return null;const bus=Number(index);if(!Number.isInteger(bus))return null;const b=solarBusbars(n,solarPanelLayout(n).half)[bus];if(!b)return null;return {...sharedEquipmentTerminalWorldPoint(n,b.x,b.top),side:sharedTerminalWorldSide(n,'top'),bus};}
 function sharedGroundTerminalId(id){return typeof id==='string'&&id.endsWith('-ground');}
 function sharedNeutralTerminalId(id){return typeof id==='string'&&id.endsWith('-neutral');}
+function sharedLugTerminalId(id){return sharedGroundTerminalId(id)||sharedNeutralTerminalId(id);}
 function solarEquipmentConnectionColors(from,to){
  const ports=[from,to].filter(Boolean);
  if(ports.some(sharedGroundTerminalId))return [solarGroundColor];
