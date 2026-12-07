@@ -4589,6 +4589,7 @@ function solarBreakerTerminalGroups(n){
  });
 }
 function solarBreakerHit(n,pt,count){
+ count=normalizeSharedConductorCount(count);
  if(!['Solar Load Center',feedThroughPanelName].includes(n?.equipmentSubtype))return null;
  const {x,y}=sharedEquipmentTerminalLocalPoint(n,pt);
  if(x< -43||x>0)return null;
