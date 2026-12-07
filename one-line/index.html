@@ -4854,7 +4854,7 @@ function straightSolarMeterRun(a,b,w){
  const dy=(bus.y-meter.y)/ry;
  if(Math.abs(dy)>.95||Math.abs(bus.x-meter.x)<=rx)return null;
  const meterX=meter.x+Math.sign(bus.x-meter.x)*rx*Math.sqrt(1-dy*dy);
- const d='M'+(fromMeter?meterX:bus.x)+' '+bus.y+' L'+(fromMeter?bus.x:meterX)+' '+bus.y;
+ const meterPoint={x:meterX,y:bus.y};const d=sharedConductorPath(fromMeter?[meterPoint,bus]:[bus,meterPoint]);
  return {d,lx:(bus.x+meterX)/2+8,ly:bus.y-9,handle:null};
 }
 function alignedVerticalEquipmentRun(a,b,w){
@@ -4868,7 +4868,7 @@ function alignedVerticalEquipmentRun(a,b,w){
  const lane=sharedTerminalLanePosition(port,sharedConductorCount(w));
  const direction=lower.x>=upper.x?-1:1;
  const y=(upper.y+lower.y)/2+lane*direction*Math.min(sharedConductorSpacing(w),(lower.y-upper.y)/4);
- const d='M'+p.x+' '+p.y+' L'+p.x+' '+y+' L'+q.x+' '+y+' L'+q.x+' '+q.y;
+ const d=sharedConductorPath([p,{x:p.x,y},{x:q.x,y},q]);
  return {d,lx:(p.x+q.x)/2+8,ly:y-9,handle:null};
 }
 function junctionBoxTerminalRun(a,b,w){
