@@ -12093,6 +12093,19 @@ if(name==='Connect'){
  els[0].before(d);
 }
 els.forEach(e=>p.append(e));
+if(name==='Connect'){
+ const select=by('newConnectionStyle');
+ const field=select.closest('label');
+ field.hidden=true;field.style.setProperty('display','none','important');
+ const buttons=Array.from(select.options).map(option=>{
+  const button=document.createElement('button');button.type='button';button.dataset.routeOption=option.value;
+  button.style.cssText='display:flex;align-items:center;gap:8px;width:100%;text-align:left;white-space:nowrap';
+  button.addEventListener('click',()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));d.open=false;});
+  p.append(button);return button;
+ });
+ const sync=()=>buttons.forEach((button,i)=>{const active=button.dataset.routeOption===select.value;button.textContent=(active?'✓  ':'　 ')+select.options[i].textContent;button.setAttribute('aria-pressed',String(active));});
+ select.addEventListener('change',sync);d.addEventListener('toggle',sync);sync();
+}
 d.addEventListener('toggle',()=>{if(d.open){root.querySelectorAll('.compact-tool-menu[open]').forEach(x=>{if(x!==d)x.open=false;});}else if(name==='Import'){by('calibrationControls').hidden=true;by('calibrateBackground').setAttribute('aria-expanded','false');}});
 p.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('#calibrateBackground,#calibrationControls,#guideControls,#actualMeasureDropdown,#scanDrawingDimensions,#editOriginalOCR,#scanSelectedSheets,#editOriginalSelectedSheets'))d.open=false;});
 }
