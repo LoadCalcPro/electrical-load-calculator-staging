@@ -5164,6 +5164,7 @@ function pairedSolarRoutePoints(path){
  return points;
 }
 function sharedTerminalGroupDirection(node,group,nx,ny){if(!group||group.points.length<2)return 1;const first=solarTerminalPoint(node,group,0),last=solarTerminalPoint(node,group,group.points.length-1);return Math.sign((last.x-first.x)*nx+(last.y-first.y)*ny)||1;}
+function sharedATSTapConductorRoute(a,b,w,p,q,gap,laneOffset){if(!sharedPositiveATSTap(w,'to')&&!sharedPositiveATSTap(w,'from'))return null;const reverse=sharedPositiveATSTap(w,'from'),src=reverse?q:p,dst=reverse?p:q;const mid=reverse?(w.manualPoints||[])[0]:(w.manualPoints||[]).at(-1);const sourceNode=reverse?b:a;const x=solarDisconnectSubtypes.includes(sourceNode.equipmentSubtype)?src.x:mid&&Math.abs(mid.x-dst.x)>gap?mid.x+laneOffset:src.x;const out=[src,{x,y:src.y},{x,y:dst.y},dst];if(reverse)out.reverse();return out.map((v,j)=>(j?'L':'M')+v.x+' '+v.y).join(' ');}
 function pairedSolarRoute(d,a,b,w,parallel,i,gap){
  const equipmentRoute=sharedEquipmentRoute(a,b,parallel);
  if(equipmentRoute)return equipmentRoute.d;
@@ -5172,7 +5173,7 @@ function pairedSolarRoute(d,a,b,w,parallel,i,gap){
  const p=wirePortHandle(a,b,parallel,'from'),q=wirePortHandle(b,a,parallel,'to'),first=pts[0],last=pts.at(-1);
  const dx=pts[1].x-first.x,dy=pts[1].y-first.y,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
  const signed=(p.x-first.x)*nx+(p.y-first.y)*ny;const count=sharedConductorCount(w);const group=sharedConnectionTerminalGroup(a,w,'from');const direction=sharedTerminalGroupDirection(a,group,nx,ny);const lanePosition=sharedConductorLanePosition(i,count),laneOffset=sharedConductorOffset(i,count,gap);const path=offsetPolylinePoints(pts,group&&sharedTerminalGroupMatchesCount(group,count)?laneOffset*direction:laneOffset*(Math.abs(signed)>.01&&lanePosition!==0?Math.sign(signed)*Math.sign(lanePosition):1));
- if(sharedPositiveATSTap(w,'to')||sharedPositiveATSTap(w,'from')){const reverse=sharedPositiveATSTap(w,'from'),src=reverse?q:p,dst=reverse?p:q;const mid=reverse?(w.manualPoints||[])[0]:(w.manualPoints||[]).at(-1);const sourceNode=reverse?b:a;const x=solarDisconnectSubtypes.includes(sourceNode.equipmentSubtype)?src.x:mid&&Math.abs(mid.x-dst.x)>gap?mid.x+laneOffset:src.x;const out=[src,{x,y:src.y},{x,y:dst.y},dst];if(reverse)out.reverse();return out.map((v,j)=>(j?'L':'M')+v.x+' '+v.y).join(' ');}
+ const tapRoute=sharedATSTapConductorRoute(a,b,w,p,q,gap,laneOffset);if(tapRoute!==null)return tapRoute;
  if(path.length<2)return feederPath(a,b,parallel).d;
  const horizontal=Math.abs(dx)>Math.abs(dy),endHorizontal=Math.abs(last.x-pts.at(-2).x)>Math.abs(last.y-pts.at(-2).y);
  if(path.length>=3){
