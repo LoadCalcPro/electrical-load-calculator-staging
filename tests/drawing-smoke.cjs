@@ -546,7 +546,7 @@ const fs = require('node:fs');
    assert.equal(await selectedNode.getAttribute('transform'), nodeTransformBefore, 'Dragging a label moved the entire equipment in '+tab);
    assert.ok(await fontSize.isEnabled(), 'Text selection was lost after editing label color or offset in '+tab);
    // Equipment scale must affect the symbol and its labels together.
-   const scaleControl = props.locator('[data-equipment-size]');
+   const scaleControl = page.locator('#properties [data-equipment-size]:visible, #textInspector [data-equipment-size]:visible');
    assert.ok(await scaleControl.count(), 'Equipment size control missing in '+tab);
    const equipmentSymbol = page.locator('#svg [data-node]').last().locator('.equipment-symbol');
    const textWidthBeforeScale = (await selectedText.boundingBox())?.width;
