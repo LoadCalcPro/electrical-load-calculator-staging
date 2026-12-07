@@ -4663,20 +4663,15 @@ function nearestSolarEquipmentTerminal(n,pt,count){
 }
 function solarATSTopAttachment(node,point,approach,count){
  if(node?.equipmentSubtype!=='Solar Automatic Transfer Switch'||![2,3].includes(count))return null;
- const angle=(Number(node.drawingRotation)||0)*Math.PI/180;
- const sx=Number(node.scaleX)||1,sy=Number(node.scaleY)||1;
- const local=position=>{
-  const dx=position.x-node.x,dy=position.y-node.y;
-  return {x:(dx*Math.cos(angle)+dy*Math.sin(angle))/sx,y:(-dx*Math.sin(angle)+dy*Math.cos(angle))/sy};
- };
+ const local=position=>sharedEquipmentTerminalLocalPoint(node,position);
  const {x,y}=local(point);
  const from=approach?local(approach):null;
  const interior=x>=atsConductorColumns[0]-8&&x<=atsConductorColumns[1]+1&&y>-53&&y<=-35;
  const fromAbove=from&&from.y<-65&&Math.abs(from.x-x)<=y-from.y;
  if((x>=-38&&x<=38&&y>=-75&&y<=-53)||(interior&&fromAbove)){
-  return {side:'top',offset:0,portId:count===3?'ats-top-three':'ats-top',atsTap:0};
+  return {side:sharedTerminalWorldSide(node,'top'),offset:0,portId:count===3?'ats-top-three':'ats-top',atsTap:0};
  }
- if(count===2&&interior)return {side:from&&from.x<x?'left':'right',offset:0,portId:'ats-top',atsTap:y+65};
+ if(count===2&&interior)return {side:sharedTerminalWorldSide(node,from&&from.x<x?'left':'right'),offset:0,portId:'ats-top',atsTap:y+65};
  return null;
 }
 function nearestSolarConnectionPort(n,pt,count=normalizeSharedConductorCount($('conductorCount').value)){
