@@ -7742,10 +7742,10 @@ function universalRotationLayout(){
     const row=document.createElement('div');row.className='rotation-stepper-row';
     const buttons=document.createElement('div');buttons.className='rotation-stepper-buttons';
     for(const [symbol,direction,title] of [['↶',-1,'Rotate counterclockwise'],['↷',1,'Rotate clockwise']]){
-     const button=document.createElement('button');button.type='button';button.innerHTML=direction<0?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2.6 6.4"/><path d="M3 4v6h6"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10a9 9 0 1 0-2.6 6.4"/><path d="M21 4v6h-6"/></svg>';const rotationStep=()=>input.quickRotationStep?.()??(hatch?45:90);button.title=title+' '+rotationStep()+'°';
+     const button=document.createElement('button');button.type='button';button.innerHTML=direction<0?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2.6 6.4"/><path d="M3 4v6h6"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10a9 9 0 1 0-2.6 6.4"/><path d="M21 4v6h-6"/></svg>';const rotationStep=()=>45;button.title=title+' '+rotationStep()+'°';
      button.setAttribute('aria-label',button.title);
      // Prevent the degree field's blur redraw from detaching this button
-     // before the 90-degree click can update the selected equipment.
+     // before the 45-degree click can update the selected equipment.
      button.addEventListener('pointerdown',event=>event.preventDefault());
      button.addEventListener('click',()=>{
       if(input.disabled||input.readOnly)return;
@@ -7754,7 +7754,7 @@ function universalRotationLayout(){
       input.value=String(next);
       // Equipment rotation uses the same live input handler as Linear Light.
       // A synthetic change event here can rebuild Properties mid-click,
-      // unlike the native degree spinner, and break subsequent 90° steps.
+      // unlike the native degree spinner, and break subsequent 45° steps.
       input.dispatchEvent(new Event('input',{bubbles:true}));
       if(hatch||!input.matches('[data-common-rotation], [data-drawing-rotation], [data-rotation], [data-note-shape-rotation]'))
        input.dispatchEvent(new Event('change',{bubbles:true}));
