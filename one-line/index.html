@@ -4659,7 +4659,7 @@ function nearestSolarEquipmentTerminal(n,pt,count){
   const localPort=sharedEquipmentTerminalLocalPoint(n,port);
   const x=localPoint.x-localPort.x,y=localPoint.y-localPort.y;
   const distance=Math.hypot(x,y);
-  const isLug=/-(ground|neutral)$/.test(port.portId);
+  const isLug=sharedGroundTerminalId(port.portId)||sharedNeutralTerminalId(port.portId);
   const radius=isLug?(combiner?6:7):count===1?(combiner?6:8):18;
   const withinTerminal=port.terminalSpan!=null?Math.abs(x)<=port.terminalSpan/2+7&&Math.abs(y)<=16:distance<=radius;
   if(withinTerminal&&distance<limit){nearest=port;limit=distance;}
