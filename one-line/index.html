@@ -4147,7 +4147,7 @@ function symbolLineWeightMarkup(markup,item){
    const own=tag.match(/\sstroke="([^"]*)"/);
    if(/^<g\b/.test(tag)){if(!/\/\s*>$/.test(tag))stack.push(own?.[1]??stack[stack.length-1]);return tag;}
    const inherited=stack[stack.length-1];
-   if(own||inherited==='none'||/\sstyle=/.test(tag)||tag.includes('data-pv-ground-stroke'))return tag;
+   if(own||inherited==='none'||inherited==='transparent'||/\sstyle=/.test(tag)||tag.includes('data-editor-overlay')||tag.includes('data-pv-ground-stroke'))return tag;
    return tag.replace(/\s*\/?>$/,end=>' stroke="'+inherited+'"'+end);
   });
  }
