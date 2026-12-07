@@ -4312,16 +4312,16 @@ function equipmentAppearanceMarkup(markup,n){
  });
 }
 function preserveEquipmentCircles(markup,n){
- const sx=Number(n.scaleX)||1,sy=Number(n.scaleY)||1;
+ const sx=Math.abs(Number(n.scaleX)||1),sy=Math.abs(Number(n.scaleY)||1);
  if(Math.abs(sx-sy)<.001)return markup;
  const uniform=Math.sqrt(sx*sy);
- // Apply compensation at the final SVG markup level so it also covers
- // gutter labels, additional labels and equipment-specific text.
- return markup.replace(/<(circle|text)\\b[^>]*>/g,(tag,kind)=>{
-  if(/\\btransform=/.test(tag))return tag;
-  const x=Number(tag.match(new RegExp('\\\\b'+(kind==='circle'?'cx':'x')+'="([^"]+)"'))?.[1]||0);
-  const y=Number(tag.match(new RegExp('\\\\b'+(kind==='circle'?'cy':'y')+'="([^"]+)"'))?.[1]||0);
-  const transform=`translate(${x} ${y}) scale(${uniform/sx} ${uniform/sy}) translate(${-x} ${-y})`;
+ // Compensate circular geometry and text without changing hatch definitions.
+ return markup.replace(/<defs\b[^>]*>[\s\S]*?<\/defs>|<(circle|text)\b[^>]*>/g,(tag,kind)=>{
+  if(!kind||/\btransform\s*=/.test(tag))return tag;
+  const x=Number(tag.match(new RegExp('\\b'+(kind==='circle'?'cx':'x')+'="([^"]+)"'))?.[1]||0);
+  const y=Number(tag.match(new RegExp('\\b'+(kind==='circle'?'cy':'y')+'="([^"]+)"'))?.[1]||0);
+  if(!Number.isFinite(x)||!Number.isFinite(y))return tag;
+  const transform='translate('+x+' '+y+') scale('+(uniform/sx)+' '+(uniform/sy)+') translate('+(-x)+' '+(-y)+')';
   return tag.replace('<'+kind,'<'+kind+' transform="'+transform+'"');
  });
 }
