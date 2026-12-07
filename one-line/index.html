@@ -4609,6 +4609,7 @@ function compatibleConnectionTerminal(node,port,count){const id=port?.portId;if(
 function sharedTerminalPoleIsValid(group,pole){return /^\d+$/.test(String(pole))&&Number.isSafeInteger(Number(pole))&&Number(pole)<group.points.length;}
 function sharedTerminalLaneId(group,i){return sharedTerminalPoleIsValid(group,i)?group.id+':'+i:null;}
 function sharedTerminalGroupMatchesCount(group,count){return group.points.length===count;}
+function sharedTerminalGroupLaneCount(node,port){const group=sharedTerminalGroupForPort(node,port);return group&&port===group.id?group.points.length:null;}
 function sharedTerminalGroupForPort(node,port){return typeof port==='string'?solarTerminalGroups(node).find(g=>g.id===port.split(':')[0]):undefined;}
 function defaultEquipmentTerminalGroup(node,count){
  const groups=solarTerminalGroups(node);
@@ -4773,7 +4774,7 @@ function enforceSharedConductorEndpoints(attachedPath,alignedMeterPath,terminalG
  for(const [end,node,other] of [['from',a,b],['to',b,a]]){
  const group=sharedTerminalGroupForPort(node,w[end+'PortId']);
  const explicit=solarConnectionPort(node,parallel[end+'PortId']??parallel[end+'SolarBus']);
- if(!node.junctionPoints&&!explicit&&(!group||i>=group.points.length))continue;
+ if(!node.junctionPoints&&!explicit&&(!group||i>=(sharedTerminalGroupLaneCount(node,w[end+'PortId'])??0)))continue;
  const target=wirePortHandle(node,other,parallel,end);
  if(!Number.isFinite(target?.x)||!Number.isFinite(target?.y))continue;
  if(end==='to')pts.reverse();
