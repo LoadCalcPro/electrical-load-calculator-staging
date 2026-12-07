@@ -453,22 +453,20 @@ const fs = require('node:fs');
    assert.equal(await selectedText.getAttribute('font-weight'), 'bold', 'SVG text did not change to bold in '+tab);
    assert.ok(await fontSize.isEnabled(), 'Text selection was lost after changing font weight in '+tab);
    // The same palette must format the selected label independently of the outline.
-   const activeTarget = page.locator('.equipment-outline-palette select[aria-label="Choose equipment label or outline color target"]');
-   await activeTarget.selectOption('label');
-   assert.equal(await activeTarget.inputValue(), 'label', 'Label color target did not remain selected in '+tab);
+   // The preceding canvas text click selects the label formatting target directly.
    const labelHex = page.locator('.equipment-outline-palette input[aria-label="Color HEX color"]');
    await labelHex.fill('#BB3344');
    await labelHex.press('Tab');
    const labelFill = await selectedText.getAttribute('fill');
    assert.equal(labelFill?.toLowerCase(), '#bb3344', 'Selected SVG label color did not update in '+tab);
-   const offsetX = activeEditor.locator('[data-shared-x]');
+   const offsetX = page.locator('#properties [data-shared-x],#drawingInspector [data-shared-x],#textInspector [data-shared-x]').filter({visible:true});
    const xBefore = Number(await selectedText.getAttribute('x'));
    await offsetX.fill('12');
    assert.equal(await offsetX.inputValue(), '12', 'Label horizontal offset control did not retain value in '+tab);
    const xAfter = Number(await selectedText.getAttribute('x'));
    assert.ok(Number.isFinite(xBefore)&&Number.isFinite(xAfter), 'Label X position is invalid in '+tab);
    assert.equal(xAfter-xBefore, 12, 'Label did not move horizontally by the requested offset in '+tab);
-   const offsetY = activeEditor.locator('[data-shared-y]');
+   const offsetY = page.locator('#properties [data-shared-y],#drawingInspector [data-shared-y],#textInspector [data-shared-y]').filter({visible:true});
    const yBefore = Number(await selectedText.getAttribute('y'));
    await offsetY.fill('9');
    const yAfter = Number(await selectedText.getAttribute('y'));
