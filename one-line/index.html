@@ -4755,7 +4755,8 @@ function fitCircularMeterPorts(d,a,b,w){if(![a,b].some(n=>n?.equipmentSubtype===
   widen(a,b,'from');widen(b,a,'to');
  }else{fit(a,pts[0],pts[1]);fit(b,pts.at(-1),pts.at(-2));}
  return pts.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join('');}
-function sharedConductorOffset(i,count,gap){return (i-(count-1)/2)*gap;}
+function sharedConductorLanePosition(i,count){return i-(count-1)/2;}
+function sharedConductorOffset(i,count,gap){return sharedConductorLanePosition(i,count)*gap;}
 function normalizeSharedConductorCount(value){const n=Number(value);return Number.isFinite(n)?Math.max(1,Math.min(5,Math.round(n))):1;}
 function sharedConductorCount(w){return normalizeSharedConductorCount(w?.parallelCount);}
 function normalizeSharedConductorSpacing(value,fallback){const n=Number(value),f=Number(fallback);return Math.max(1,Math.min(60,Number.isFinite(n)&&n>0?n:Number.isFinite(f)&&f>0?f:1));}
