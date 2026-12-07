@@ -4825,7 +4825,7 @@ function junctionPoints(w){
  const shift=(sharedConductorOffset(i,count,gap)-sharedConductorOffset(ref,count,gap))*sign,target={x:anchor.x+(horizontal?shift*Math.sign(dx||1):0),y:anchor.y+(horizontal?0:shift*Math.sign(dy||1))};
  let best=null;
  for(let k=0;k<pts.length-1;k++){const u=pts[k],v=pts[k+1],sx=v.x-u.x,sy=v.y-u.y,len=sx*sx+sy*sy;if(!len||(Math.abs(sx)>Math.abs(sy))!==horizontal)continue;
- const f=Math.max(.02,Math.min(.98,((target.x-u.x)*sx+(target.y-u.y)*sy)/len)),x=u.x+sx*f,y=u.y+sy*f,dist=Math.hypot(x-target.x,y-target.y);
+ const f=sharedTapSegmentFraction(target,u,v),x=u.x+sx*f,y=u.y+sy*f,dist=Math.hypot(x-target.x,y-target.y);
  if(!best||dist<best.dist)best={x,y,dist};}
  return best?{x:best.x,y:best.y}:null;
  });
