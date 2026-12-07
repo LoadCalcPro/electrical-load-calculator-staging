@@ -1887,6 +1887,18 @@ const fs = require('node:fs');
   assert.deepEqual(opacityAudit,['0.25','.4','0.125',null,null,null,null]);
   checkErrors('universal equipment outline opacity');
 
+  // Exercise the complete shared pipeline with inherited SVG strokes.
+  const inheritedAudit=await page.evaluate(()=>{
+    const item={type:'plansymbol',lineWeightMm:.35,strokePattern:'dashed',partOpacity:{outline:25}};
+    const input='<g stroke="#111"><path d="M0 0L10 10"/><rect stroke="none" fill="#f00"/><path stroke="transparent"/><path stroke="#168c9a" data-editor-overlay=""/></g>';
+    const output=universalEquipmentOutlineOpacity(symbolLineWeightMarkup(input,item),item);
+    const doc=new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">'+output+'</svg>','image/svg+xml');
+    const paths=doc.querySelectorAll('path');
+    return {inherited:paths[0].getAttribute('stroke'),opacity:paths[0].getAttribute('stroke-opacity'),weight:Number(paths[0].getAttribute('stroke-width'))>0,transparent:paths[1].hasAttribute('stroke-width'),overlay:paths[2].hasAttribute('stroke-width'),fill:doc.querySelector('rect').getAttribute('fill')};
+  });
+  assert.deepEqual(inheritedAudit,{inherited:'#111',opacity:'0.25',weight:true,transparent:false,overlay:false,fill:'#f00'});
+  checkErrors('inherited equipment stroke formatting');
+
   // Universal installation patterns must not modify SVG definitions,
   // fill-only artwork, hit targets or selection overlays.
   const removalAudit=await page.evaluate(()=>{
