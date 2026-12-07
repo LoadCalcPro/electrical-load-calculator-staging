@@ -4294,7 +4294,10 @@ function fixedEquipmentArtwork(n,x,y,markup){
 function equipmentAppearanceMarkup(markup,n){
  if(n.appearanceMode==='proportional'||n.type==='planwall')return markup;
  const sx=Number(n.scaleX)||1,sy=Number(n.scaleY)||1;
- markup=markup.replace(/<(rect|circle|ellipse|path|line|polyline|polygon)\b(?![^>]*data-pv-ground-stroke)/g,'<$1 vector-effect="non-scaling-stroke"');
+ markup=markup.replace(/<defs\b[^>]*>[\s\S]*?<\/defs>|<(?:rect|circle|ellipse|path|line|polyline|polygon)\b[^>]*>/g,tag=>{
+  if(tag.startsWith('<defs')||tag.includes('data-pv-ground-stroke')||/\svector-effect\s*=/.test(tag))return tag;
+  return tag.replace(/\s*\/?>$/,end=>' vector-effect="non-scaling-stroke"'+end);
+ });
  return markup.replace(/<text\b[^>]*>/g,tag=>{
   if(tag.includes('transform='))return tag;
   const x=Number(tag.match(/\bx="(-?[\d.]+)"/)?.[1]||0);
