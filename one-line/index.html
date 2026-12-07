@@ -4804,7 +4804,7 @@ function junctionPoints(w){
  const sign=horizontal?(approach.y<p.y?-1:1)*Math.sign(dx||1):(approach.x<p.x?1:-1)*Math.sign(dy||1);
  return lanes.map((pts,i)=>{
  if(!pts||pts.length<2)return null;
- const shift=(i-ref)*gap*sign,target={x:anchor.x+(horizontal?shift*Math.sign(dx||1):0),y:anchor.y+(horizontal?0:shift*Math.sign(dy||1))};
+ const shift=(sharedConductorOffset(i,count,gap)-sharedConductorOffset(ref,count,gap))*sign,target={x:anchor.x+(horizontal?shift*Math.sign(dx||1):0),y:anchor.y+(horizontal?0:shift*Math.sign(dy||1))};
  let best=null;
  for(let k=0;k<pts.length-1;k++){const u=pts[k],v=pts[k+1],sx=v.x-u.x,sy=v.y-u.y,len=sx*sx+sy*sy;if(!len||(Math.abs(sx)>Math.abs(sy))!==horizontal)continue;
  const f=Math.max(.02,Math.min(.98,((target.x-u.x)*sx+(target.y-u.y)*sy)/len)),x=u.x+sx*f,y=u.y+sy*f,dist=Math.hypot(x-target.x,y-target.y);
