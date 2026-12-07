@@ -4137,6 +4137,20 @@ function mountSolarPanelControls(p,item){
 function bindEquipmentPatternEditor(p,item){const control=p.querySelector('[data-equipment-pattern]');if(!control)return;control.value=item.strokePattern||(item.dashed?'dashed':'solid');control.addEventListener('change',()=>{item.strokePattern=control.value;item.dashed=control.value==='dashed';previewEquipmentLineWeight(item);});}
 function weightEditor(item){return `<div class="section"><label class="field">Line Weight<input data-weight-value type="number" min="0.4" max="8" step="0.2" value="${weightFor(item)}"></label></div>`}
 function symbolLineWeightMarkup(markup,item){
+ // Resolve inherited SVG strokes before applying the universal physical weight.
+ // Only materialize strokes on drawable shapes; leave definitions and text alone.
+ if(item.type==='plansymbol'||typeof item.lineWeightMm==='number'){
+  const stack=['none'];
+  markup=markup.replace(/<defs\b[^>]*>[\s\S]*?<\/defs>|<\/?g\b[^>]*>|<(?:path|rect|circle|ellipse|line|polyline|polygon)\b[^>]*>/g,tag=>{
+   if(tag.startsWith('<defs'))return tag;
+   if(tag.startsWith('</g')){if(stack.length>1)stack.pop();return tag;}
+   const own=tag.match(/\sstroke="([^"]*)"/);
+   if(/^<g\b/.test(tag)){if(!/\/\s*>$/.test(tag))stack.push(own?.[1]??stack[stack.length-1]);return tag;}
+   const inherited=stack[stack.length-1];
+   if(own||inherited==='none'||/\sstyle=/.test(tag)||tag.includes('data-pv-ground-stroke'))return tag;
+   return tag.replace(/\s*\/?>$/,end=>' stroke="'+inherited+'"'+end);
+  });
+ }
  // Apply explicit outline patterns to equipment artwork, including hard-coded Plan View strokes.
  // Keep hatch definitions and fill-only artwork intact.
  if(item.strokePattern||item.dashed){
