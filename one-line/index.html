@@ -2513,14 +2513,14 @@ function mountRoomFillEditor(panel){
  const outlineId=wall?.wallOutlineId??wall?.exteriorOutlineId??(selected?.kind==='polyroute'||selected?.kind==='measured-area'?selected.id:null);
  const route=polyRoutes.find(item=>item.id===outlineId);
  const room=route&&roomFloorPoints(route)?(route.roomFill??={id:'room-'+route.id}):null;
- if(!wall&&!room)return;
+ if(!wall)return;
  const old=panel.querySelector('[data-equipment-fill]')?.closest('label');
  const oldSettings=panel.querySelector('[data-equipment-hatch-settings]');
  const section=document.createElement('section');
  section.className='shared-property-fill-settings';
  section.dataset.sharedFillTarget='';
- const palette=panel.querySelector('.equipment-outline-palette');
- if(palette)palette.after(section);else if(old)old.before(section);else panel.prepend(section);
+ const palette=panel.querySelector('.equipment-outline-palette')||panel.querySelector('.shared-property-color-heading')?.closest('.shared-property-color-card');
+ if(palette)palette.after(section);else panel.prepend(section);
  old?.remove();oldSettings?.remove();
  const targets=wall&&room?[['wall','Wall'],['room','Room']]:wall?[['wall','Wall']]:[['room','Room']];
  let target=sharedFillTargetByItem.get(wall||route)||targets[0][0];
