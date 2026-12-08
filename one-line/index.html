@@ -3905,11 +3905,10 @@ $('svg').addEventListener('pointerdown',e=>{
  const dx=p.x-planTwoPointStart.x,dy=p.y-planTwoPointStart.y,length=Math.hypot(dx,dy);
  if(length>=1){
   add('plandimension',(p.x+planTwoPointStart.x)/2,(p.y+planTwoPointStart.y)/2);
-  const n=nodes[nodes.length-1];n.dimensionLengthIn=Math.round(length/planUnitsPerInch()*100)/100;
+  const n=nodes[nodes.length-1];n.dimensionLengthIn=length/planUnitsPerInch();
   n.dimensionAngle=Math.atan2(dy,dx)*180/Math.PI;n.dimensionOffset=25;
-  // The default dimension is created before its measured length is known.
-  // Recheck its real extents once both endpoints have been captured.
-  clampEquipmentToSheet(n);
+  // Restore the exact picked midpoint after generic equipment placement.
+  n.x=(p.x+planTwoPointStart.x)/2;n.y=(p.y+planTwoPointStart.y)/2;
   delete n.dimensionWallId;
  }
  planTwoPointStart=null;mode='select';clearPlanDimensionSnap();$('status').textContent='Two-point dimension created.';render();
