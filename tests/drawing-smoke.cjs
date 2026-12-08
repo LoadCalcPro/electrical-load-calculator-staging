@@ -457,6 +457,11 @@ const fs = require('node:fs');
    await page.locator('[data-drawing-tab="'+tab+'"]').click();
    assert.equal(await page.locator('body').getAttribute('data-drawing-view'), tab);
    const add = page.locator('#library [data-add="'+type+'"]').first();
+   // Open the equipment category through its visible accordion control.
+   const category = page.locator('#library details.equipment-category').filter({has:page.locator('[data-add="'+type+'"]')}).first();
+   if (!(await add.isVisible()) && await category.count()) {
+     await category.locator(':scope > summary').click();
+   }
    await add.click();
    await page.locator('#svg [data-node]').first().waitFor();
    const props = page.locator('#properties');
