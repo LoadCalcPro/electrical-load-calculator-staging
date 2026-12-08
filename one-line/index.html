@@ -12247,7 +12247,7 @@ menu('Project',[title,logo]);
 const paper=document.getElementById('paper')?.closest('label'),old=paper?.closest('.compact-tool-menu');
 menu('Page Size',[paper]);
 const scale=document.getElementById('planScaleControl'),oldScale=scale?.closest('.compact-tool-menu');
-menu('Scale',[scale]);
+if(scale){const select=scale.querySelector('select');if(select){select.setAttribute('aria-label','Drawing scale');select.style.cssText+=';font:inherit;color:#111;background:white;border:1px solid #b9cce2;border-radius:7px;padding:7px 9px;max-width:100%;width:auto;';bar.insertBefore(select,nav);scale.remove();}}
 for(const previous of new Set([old,oldScale]))if(previous&&!previous.querySelector('div').children.length)previous.remove();
 document.addEventListener('pointerdown',e=>bar.querySelectorAll('.project-menu[open]').forEach(d=>{if(!d.contains(e.target))d.open=false;}));
 }
