@@ -399,6 +399,7 @@
  font-size:12px!important;font-weight:700!important;line-height:1.25!important;letter-spacing:normal!important;
 }
 </style>
+<script src="shared/lcpx-file.js"></script>
 </head>
 <body>
 <div class="app" id="app">
@@ -582,7 +583,7 @@
 
   <section class="panel active" id="panelcalc">
     <div class="card">
-      <h2>Panel Schedule</h2>
+      <h2>Panel Schedule</h2><div class="pc-report-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button type="button" id="pcFileOpen">Open</button><button type="button" id="pcFileSave">Save</button><button type="button" id="pcFileSaveAs">Save As</button><input type="file" id="pcFileInput" accept=".lcpx" hidden><span id="pcFileStatus" role="status"></span></div>
       <p class="note">Build a new panel or reproduce an existing panel. Physical panel spaces and the circuits contained in each breaker assembly are tracked separately.</p>
       <div class="panel-setup pc-primary">
         <div class="field"><label for="pcName">Panel name</label><input id="pcName" value="Panel A"></div>
@@ -1647,8 +1648,37 @@ function syncPcUseVisibility(){
 function syncPcMethodVisibility(){const dwelling=$('pcOccupancy').value==='dwelling',only=pcScheduleOnly();$('pcMethodRow').hidden=only||!dwelling;$('pcLargestMotorField').hidden=only||!dwelling||$('pcMethod').value!=='standard';}
 function syncPcOccupancyTypes(preferred){const el=$('pcOccupancyType');const choices=pcOccupancyTypes[$('pcOccupancy').value]||pcOccupancyTypes.commercial;const prior=preferred||el.value;el.replaceChildren(...choices.map(([value,label])=>new Option(label,value)));if(choices.some(([value])=>value===prior))el.value=prior;}
 function restorePanel(snapshot){try{const x=snapshot||JSON.parse(localStorage.getItem('loadcalcpro-panel-v2'));if(!x)return false;const saved=Array.isArray(x.assemblies)?x.assemblies:[];pcAssemblies=saved.filter(a=>a&&typeof a==='object'&&Array.isArray(a.parts)).map(a=>({...a,id:Number(a.id)||pcNextId++,start:Math.max(1,Number(a.start)||1),type:assemblyConfigs[a.type]?a.type:'standard1',parts:a.parts.filter(p=>p&&typeof p==='object').map(p=>({...p,description:String(p.description||''),detail:String(p.detail||''),label:String(p.label||''),category:String(p.category||'other'),wire:String(p.wire||''),poles:Math.max(1,Number(p.poles)||1),breaker:Math.max(0,Number(p.breaker)||0),load:Math.max(0,Number(p.load)||0),factor:Number.isFinite(Number(p.factor))?Number(p.factor):1,motorHp:p.motorHp??'',motorVoltage:Math.max(0,Number(p.motorVoltage)||0),motorPhase:String(p.motorPhase||''),motorProtection:String(p.motorProtection||'inverse-time'),hvacSystem:String(p.hvacSystem||''),hvacType:String(p.hvacType||''),hvacMca:Math.max(0,Number(p.hvacMca)||0),hvacMocp:Math.max(0,Number(p.hvacMocp)||0),hvacHeat:Math.max(0,Number(p.hvacHeat)||0),hvacAux:Math.max(0,Number(p.hvacAux)||0),hvacAuxWithCompressor:String(p.hvacAuxWithCompressor||'no'),evManagedMax:Math.max(0,Number(p.evManagedMax)||0)}))})).filter(a=>a.parts.length);pcNextId=Math.max(Number(x.next)||1,1,...pcAssemblies.map(a=>(Number(a.id)||0)+1));const s=x.settings||{};[['pcUse','use'],['pcFedFrom','fedFrom'],['pcMainType','mainType'],['pcUpstream','upstream'],['pcFeederMaterial','feederMaterial'],['pcFeederWire','feederWire'],['pcFeederSets','feederSets'],['pcFeederEGC','feederEGC'],['pcPhase','phase'],['pcVoltage','voltage'],['pcUnit','unit'],['pcOccupancy','occupancy'],['pcArea','area'],['pcMethod','method'],['pcIncludeLargestMotor','includeLargestMotor'],['pcSpaces','spaces'],['pcMain','main'],['pcName','name'],['pcLocation','location'],['pcFaultCurrent','faultCurrent'],['pcMode','mode'],['pcDemandMode','demand']].forEach(([id,k])=>{if(s[k]!=null)$(id).value=s[k]});pcCommercialFactors=s.commercialFactors&&typeof s.commercialFactors==='object'?s.commercialFactors:{};syncPcOccupancyTypes(s.occupancyType);syncPcMethodVisibility();syncPcUseVisibility();syncPcDescriptionChoices();return true}catch{return false}}
+let pcFileHandle=null,pcFileName='',pcFileBusy=false;
+const pcFileTypes=[{description:'LoadCalcPro X Panel Schedule',accept:{'application/x-loadcalcpro-project':['.lcpx']}}];
+async function pcSaveFile(as){
+ if(pcFileBusy)return;pcFileBusy=true;
+ try{
+  let handle=as?null:pcFileHandle;
+  const name=LCPXFile.filename(pcFileName||$('pcName').value);
+  if(!handle&&window.showSaveFilePicker)handle=await window.showSaveFilePicker({suggestedName:name,types:pcFileTypes,excludeAcceptAllOption:true});
+  if(handle&&!/\.lcpx$/i.test(handle.name))throw Error('Choose a .lcpx filename.');
+  const blob=new Blob([LCPXFile.encode('panel',pcSnapshot())],{type:'application/octet-stream'});
+  if(handle){const writer=await handle.createWritable();try{await writer.write(blob);await writer.close()}catch(e){await writer.abort().catch(()=>{});throw e}}
+  else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+  pcFileHandle=handle;pcFileName=handle?.name||name;$('pcFileStatus').textContent='Saved: '+pcFileName;
+ }catch(e){if(e.name!=='AbortError')$('pcFileStatus').textContent=e.message}finally{pcFileBusy=false}
+}
+async function pcOpenFile(file,handle=null){
+ const data=LCPXFile.decode(await file.text(),'panel');
+ if(!Array.isArray(data.assemblies)||!data.settings||typeof data.settings!=='object')throw Error('Invalid panel schedule data.');
+ if(!confirm('Replace the current panel schedule with '+file.name+'?'))return;
+ const previous=JSON.parse(JSON.stringify(pcSnapshot()));
+ try{if(!restorePanel(data))throw Error('Unable to restore panel schedule.');pcSelectedId=null;renderPanel();savePanel()}
+ catch(e){restorePanel(previous);renderPanel();throw e}
+ pcFileHandle=handle;pcFileName=file.name;$('pcFileStatus').textContent='Opened: '+file.name;
+}
+$('pcFileSave').onclick=()=>pcSaveFile(false);
+$('pcFileSaveAs').onclick=()=>pcSaveFile(true);
+$('pcFileOpen').onclick=async()=>{try{if(window.showOpenFilePicker){const [h]=await window.showOpenFilePicker({types:pcFileTypes,multiple:false});if(h)await pcOpenFile(await h.getFile(),h)}else $('pcFileInput').click()}catch(e){if(e.name!=='AbortError')$('pcFileStatus').textContent=e.message}};
+$('pcFileInput').onchange=async e=>{try{if(e.target.files[0])await pcOpenFile(e.target.files[0])}catch(err){$('pcFileStatus').textContent=err.message}finally{e.target.value=''}};
+
 function clearPanel(){if(!confirm('Clear the entire panel schedule?'))return;pcAssemblies=[];pcNextId=1;pcSelectedId=null;renderPanel()}
-function newPanelCalculation(){pcAssemblies=[];pcNextId=1;pcSelectedId=null;
+function newPanelCalculation(){pcFileHandle=null;pcFileName='';$('pcFileStatus').textContent='';pcAssemblies=[];pcNextId=1;pcSelectedId=null;
  ['pcName','pcLocation','pcFedFrom','pcFaultCurrent','pcUpstream','pcFeederMaterial','pcFeederWire','pcFeederSets','pcFeederEGC','pcArea','pcMain','pcSpaces'].forEach(id=>$(id).value='');
  ['pcUse','pcMainType','pcPhase','pcVoltage','pcOccupancy','pcUnit'].forEach(id=>$(id).value='');['pcMode','pcMethod','pcDemandMode','pcIncludeLargestMotor'].forEach(id=>$(id).selectedIndex=0);
  pcCommercialFactors={};syncPcOccupancyTypes();$('pcOccupancyType').innerHTML='<option value="">Select occupancy type</option>';$('pcOccupancyType').value='';syncPcMethodVisibility();syncPcDescriptionChoices();setPanelPrintPreset('full');renderPanel();savePanel()}
