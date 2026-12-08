@@ -5705,7 +5705,9 @@ function equipmentTextKeyForControl(el,defs){
  const raw=el.dataset.innerText||el.dataset.innerSize||el.dataset.innerX||el.dataset.innerY;
  if(el.hasAttribute('data-common-label'))return defs.some(def=>def[0]==='drawingLabel')?'drawingLabel':null;
  if(raw&&defs.some(def=>def[0]===raw))return raw;
- const field=el.dataset.prop||el.dataset.field||(el.hasAttribute('data-main-type')?'mainType':null);if(field==='name'&&selected?.kind==='node'&&['plandoor','planwindow'].includes(nodes.find(n=>n.id===selected.id)?.type))return 'drawingLabel';
+ const field=el.dataset.prop||el.dataset.field||(el.hasAttribute('data-main-type')?'mainType':null);
+ if(field==='name'&&defs.some(def=>def[0]==='planInsideLabel'))return 'planInsideLabel';
+ if(field==='name'&&selected?.kind==='node'&&['plandoor','planwindow'].includes(nodes.find(n=>n.id===selected.id)?.type))return 'drawingLabel';
  const fallback={name:'symbolDesignation',voltage:'voltage',phase:'phase',amps:'amps',rating:'rating',mainType:'panelMain',kaic:'panelKaic',interruptingRating:'interruptingRating',kva:'kva',kw:'kw',fuseAmps:'fuseAmps',fuseRating:'fuseRating'};
  return (field==='name'&&defs.some(def=>def[0]===(defs.some(d=>d[0]==='roomLabel')?'roomLabel':defs.some(d=>d[0]==='wallLabel')?'wallLabel':'symbolDesignation'))?(defs.some(d=>d[0]==='roomLabel')?'roomLabel':defs.some(d=>d[0]==='wallLabel')?'wallLabel':'symbolDesignation'):null)||(EQUIPMENT_TEXT_ALIASES[field]||[fallback[field]||field]).find(key=>defs.some(def=>def[0]===key))||(field==='name'?'drawingLabel':null);
 }
@@ -6333,7 +6335,7 @@ function organizeEquipmentProperties(){
    const field=document.createElement('label');field.className='field';field.textContent='Equipment designation';
    const input=document.createElement('input');input.type='text';input.dataset.prop='name';
    input.value=itemForInfo.innerText?.subtypeTitle??itemForInfo.name??itemForInfo.equipmentSubtype;
-   input.addEventListener('input',()=>{itemForInfo.name=input.value;itemForInfo.innerText??={};itemForInfo.innerText.subtypeTitle=input.value;renderCanvasOnly();});
+   input.addEventListener('input',()=>{itemForInfo.name=input.value;if(itemForInfo.equipmentSubtype){itemForInfo.innerText??={};itemForInfo.innerText.subtypeTitle=input.value;}renderCanvasOnly();});
    field.appendChild(input);info.appendChild(field);
   }
  }
