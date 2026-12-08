@@ -10446,7 +10446,7 @@ window.addEventListener('paste',e=>{
 window.addEventListener('keydown',e=>{if(e.key!=='Delete'&&e.key!=='Backspace')return;const el=document.activeElement;if(el&&(/INPUT|TEXTAREA|SELECT/.test(el.tagName)||el.isContentEditable))return;if(selected){e.preventDefault();deleteSelectedItem();}});
 const deleteSelectedItem=()=>{if(!selected){$('status').textContent='Select an item on the drawing first.';return;}if(selected.kind==='personalImage'){personalImages=personalImages.filter(im=>im.kind!==selected.id);}else if(selected.kind==='line'){drawnLines=drawnLines.filter(l=>!selectedLineIds.has(l.id)&&l.id!==selected.id);selectedLineIds.clear();}else if(selected.kind==='annotation'){annotations=annotations.filter(a=>a.id!==selected.id)}else if(selected.kind==='node'){nodes=nodes.filter(n=>n.id!==selected.id);wires=wires.filter(w=>w.from!==selected.id&&w.to!==selected.id);annotations.forEach(a=>{if(a.targetId===selected.id){a.targetId=null;a.endX=a.endX??a.x+80;a.endY=a.endY??a.y+30}})}else if(selected.kind==='polyroute'){polyRoutes=polyRoutes.filter(r=>r.id!==selected.id)}else wires=wires.filter(w=>w.id!==selected.id);selected=null;activeInnerKey=null;selectedLineIds.clear();selectedNodeIds.clear();render();$('status').textContent='Selected drawing item deleted. Select another item to edit its Properties.';};function resetDrawingProject(view='plan'){
  stopScanEraser();finishPropertyHistory();mode='select';clearPendingConnection();activePoly=null;lineStart=null;linePreview=null;polyPrevious=null;drag=null;window.creatingAboveConduit=false;selectedNodeIds.clear();selectedLineIds.clear();
- pdfSaveProjectId=null;projectFileName='';projectFileHandle=null;projectFileSession++;pdfSaveHandles.clear();rectangleUndo.length=rectangleRedo.length=ocrUndoHistory.length=ocrRedoHistory.length=0;rectangleTransaction=null;restoreRoundedToolSettings();viewState.one=null;viewState.plan=null;viewState.ladder=null;drawingView=view;document.body.dataset.drawingView=view;nodes=[];wires=[];annotations=[];drawnLines=[];polyRoutes=[];personalImages=[];try{const logo=localStorage.getItem('loadcalcprox-logo');if(logo)putImage('logo',logo,null,false);}catch{}selected=null;next=1;$('project').value='';$('projectNumber').value='';$('drawingTitle').value={plan:'ELECTRICAL PLAN VIEW',one:'LINE DIAGRAM',ladder:'LADDER DIAGRAM'}[view];$('sheetNumber').value='E-001';$('planScaleSelect').value='0.25';$('drawingScale').value='NTS';setDrawingPaper('letter');zoom=1;panX=panY=0;titleDividerSize=null;titleDividerLocked=false;activeTitleDivider=false;$('address').value='';viewState=emptySheetState();initializeSheets();activateDrawingView(view,true);
+ pdfSaveProjectId=null;projectFileName='';projectFileHandle=null;projectFileSession++;drawingFileSessions.clear();pdfSaveHandles.clear();rectangleUndo.length=rectangleRedo.length=ocrUndoHistory.length=ocrRedoHistory.length=0;rectangleTransaction=null;restoreRoundedToolSettings();viewState.one=null;viewState.plan=null;viewState.ladder=null;drawingView=view;document.body.dataset.drawingView=view;nodes=[];wires=[];annotations=[];drawnLines=[];polyRoutes=[];personalImages=[];try{const logo=localStorage.getItem('loadcalcprox-logo');if(logo)putImage('logo',logo,null,false);}catch{}selected=null;next=1;$('project').value='';$('projectNumber').value='';$('drawingTitle').value={plan:'ELECTRICAL PLAN VIEW',one:'LINE DIAGRAM',ladder:'LADDER DIAGRAM'}[view];$('sheetNumber').value='E-001';$('planScaleSelect').value='0.25';$('drawingScale').value='NTS';setDrawingPaper('letter');zoom=1;panX=panY=0;titleDividerSize=null;titleDividerLocked=false;activeTitleDivider=false;$('address').value='';viewState=emptySheetState();initializeSheets();activateDrawingView(view,true);
  updateDrawingFileTitle();$('status').textContent='Fresh drawing opened.';
  document.dispatchEvent(new Event('drawingprojectreset'));
 }
@@ -10490,6 +10490,7 @@ function updateDrawingFileTitle(){
  document.title=name?name+' | LoadCalcPro X':'LoadCalcPro X — Electrical Drawing Suite';
 }
 const drawingFileSessions=new Map();
+let drawingFallbackRequest=null;
 let drawingFileBusy=false;
 async function saveIndividualDrawing(as){
  if(drawingFileBusy)return;drawingFileBusy=true;
@@ -10503,7 +10504,7 @@ async function saveIndividualDrawing(as){
   const name=handle?.name||suggested;
   if(!/\.lcpx$/i.test(name))throw Error('Choose a .lcpx filename.');
   finishPropertyHistory();storeCurrentSheet();
-  const sheets=sheetsForView(type).map(sh=>({...sh,views:{...emptySheetState(),[type]:sh.views?.[type]||null}}));
+  const sheets=sheetsForView(type).map(sh=>({...sh,views:{...emptySheetState(),[type]:sh.views?.[type]||{nodes:[],wires:[],annotations:[],drawnLines:[],polyRoutes:[],personalImages:[],next:1}}}));
   const blob=new Blob([LCPXFile.encode(type,packPdfProject({sheets,activeSheetId:currentSheetId}))],{type:'application/octet-stream'});
   if(handle){const w=await handle.createWritable();try{await w.write(blob);await w.close()}catch(e){await w.abort().catch(()=>{});throw e}}
   else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
@@ -10529,10 +10530,10 @@ async function openIndividualDrawing(file,type,handle=null){
 }
 $('saveDrawingFile').onclick=()=>saveIndividualDrawing(false);
 $('saveDrawingFileAs').onclick=()=>saveIndividualDrawing(true);
-$('openDrawingFile').onclick=async()=>{const type=drawingView;try{const h=await LCPXFile.pickOpen(type);if(h)await openIndividualDrawing(await h.getFile(),type,h);else $('drawingFileInput').click()}catch(e){if(e.name!=='AbortError')alert(e.message)}};
-$('drawingFileInput').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(file)try{await openIndividualDrawing(file,drawingView)}catch(err){alert(err.message)}};
+$('openDrawingFile').onclick=async()=>{const type=drawingView;try{const h=await LCPXFile.pickOpen(type);if(h)await openIndividualDrawing(await h.getFile(),type,h);else {drawingFallbackRequest={type,session:projectFileSession};$('drawingFileInput').click()}}catch(e){if(e.name!=='AbortError')alert(e.message)}};
+$('drawingFileInput').onchange=async e=>{const file=e.target.files[0];e.target.value='';const request=drawingFallbackRequest;drawingFallbackRequest=null;if(file&&request)try{if(request.session!==projectFileSession||request.type!==drawingView)throw Error('The active drawing changed.');await openIndividualDrawing(file,request.type)}catch(err){alert(err.message)}};
 
-const lcpxFileTypes=[{description:'LoadCalcPro X Project',accept:{'application/x-loadcalcpro-project':['.lcpx']}}];
+const lcpxFileTypes=LCPXFile.pickerTypes('suite');
 let savingProjectFile=false;
 async function saveProjectFile(saveAs){
  const status=$('status'),session=projectFileSession;
