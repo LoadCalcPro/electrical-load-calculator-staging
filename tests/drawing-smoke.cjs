@@ -30,7 +30,7 @@ const fs = require('node:fs');
       const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
       const group=document.createElementNS(svg.namespaceURI,'g');
       svg.append(group);
-      group.setAttribute('transform',universalAssemblyTransform(item));
+      group.setAttribute('transform',window.drawingTestRotation.universalAssemblyTransform(item));
       const matrix=group.transform.baseVal.consolidate().matrix;
       const points=[{x:120,y:80},{x:160,y:80},{x:185,y:110}];
       const rotated=points.map(p=>new DOMPoint(p.x,p.y).matrixTransform(matrix));
@@ -41,7 +41,7 @@ const fs = require('node:fs');
         pivot:close(rotated[0].x,120)&&close(rotated[0].y,80),
         angle:close(Math.atan2(rotated[1].y-80,rotated[1].x-120)*180/Math.PI,45),
         spacing:close(distance(points[1],points[2]),distance(rotated[1],rotated[2])),
-        inverse:rotated.every((p,i)=>{const local=universalAssemblyLocalPoint(item,p);return close(local.x,points[i].x)&&close(local.y,points[i].y);})
+        inverse:rotated.every((p,i)=>{const local=window.drawingTestRotation.universalAssemblyLocalPoint(item,p);return close(local.x,points[i].x)&&close(local.y,points[i].y);})
       });
     }
     return results;
@@ -58,7 +58,7 @@ const fs = require('node:fs');
     const input=document.createElement('input');
     input.type='number';input.value='0';field.append(input);root.append(field);
     try{
-      universalRotationLayout();
+      window.drawingTestRotation.universalRotationLayout();
       const buttons=field.querySelectorAll('.rotation-stepper-buttons button');
       if(buttons.length!==2)throw Error('Missing shared rotation buttons');
       const values=[];
