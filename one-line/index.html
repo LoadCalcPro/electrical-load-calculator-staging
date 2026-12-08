@@ -1551,7 +1551,7 @@ function resizeEntireDrawing(factor,origin,coordinateConversion=false){
  }
  for(const image of personalImages){
   point(image);lengths(image,['w','h']);
-  if(image.calibrationReference)image.calibrationReference={...image.calibrationReference,unitsPerInch:planUnitsPerInch(),widthAtCalibration:image.w};
+  if(image.calibrationReference){const ref=image.calibrationReference;image.calibrationReference={...ref,unitsPerInch:coordinateConversion?ref.unitsPerInch*factor:planUnitsPerInch(),widthAtCalibration:coordinateConversion?ref.widthAtCalibration*factor:image.w};}
   delete image.calibrationVerification;
  }
 }
