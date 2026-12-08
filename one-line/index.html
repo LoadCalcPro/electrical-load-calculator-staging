@@ -12475,7 +12475,7 @@ const by=id=>document.getElementById(id);
 const label=id=>{const e=by(id);return e?.selectedOptions?.[0]?.textContent.trim()||'';};
 function update(){
 const picker=by('sheetPicker');const total=picker?.options.length||0;
-const values={sheet:total&&picker.selectedIndex>=0?'Sheet '+(picker.selectedIndex+1)+' of '+total:'Sheet —',scale:document.body.dataset.drawingView!=='plan'?'Scale: Not to Scale':label('planScaleSelect')?'Scale: '+label('planScaleSelect'):'',paper:label('paper')?'Paper: '+label('paper'):'',snap:by('snapToggle')?.textContent.trim()||'',grid:by('gridToggle')?.textContent.trim()||'',zoom:by('zoomPercent')?'Zoom: '+by('zoomPercent').textContent.trim():''};
+const values={sheet:total&&picker.selectedIndex>=0?'Sheet '+(picker.selectedIndex+1)+' of '+total:'Sheet —',scale:document.body.dataset.drawingView!=='plan'?'Scale: Not to Scale (NTS)':label('planScaleSelect')?'Scale: '+(label('planScaleSelect')==='Not to Scale'?'Not to Scale (NTS)':label('planScaleSelect')):'',paper:label('paper')?'Paper: '+label('paper'):'',snap:by('snapToggle')?.textContent.trim()||'',grid:by('gridToggle')?.textContent.trim()||'',zoom:by('zoomPercent')?'Zoom: '+by('zoomPercent').textContent.trim():''};
 for(const [key,value] of Object.entries(values)){const e=fields[key];if(e.textContent!==value)e.textContent=value;e.hidden=!value;if(key==='snap'||key==='grid')e.className=value.endsWith('On')?'status-on':'status-off';}
 }
 const observer=new MutationObserver(update);for(const id of ['sheetPicker','planScaleSelect','paper','snapToggle','gridToggle','zoomPercent']){const e=by(id);if(e)observer.observe(e,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['selected','class']});}
