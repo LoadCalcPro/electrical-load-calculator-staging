@@ -2014,6 +2014,34 @@ const fs = require('node:fs');
   });
   assert.deepEqual(partAudit,{label:'text',outline:'outline',all:'all',stored:'all'});
   checkErrors('universal direct component selection');
+  // Both note types use one rigid assembly transform and inverse hit coordinates.
+  const assemblyAudit=await page.evaluate(()=>{
+    const results=[];
+    for(const kind of ['numbered-note','text-leader']){
+      const item={kind,x:120,y:80,assemblyRotation:45};
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      const group=document.createElementNS(svg.namespaceURI,'g');
+      svg.append(group);
+      group.setAttribute('transform',universalAssemblyTransform(item));
+      const matrix=group.transform.baseVal.consolidate().matrix;
+      const points=[{x:120,y:80},{x:160,y:80},{x:185,y:110}];
+      const rotated=points.map(p=>new DOMPoint(p.x,p.y).matrixTransform(matrix));
+      const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+      const close=(a,b)=>Math.abs(a-b)<1e-6;
+      results.push({
+        kind,
+        pivot:close(rotated[0].x,120)&&close(rotated[0].y,80),
+        angle:close(Math.atan2(rotated[1].y-80,rotated[1].x-120)*180/Math.PI,45),
+        spacing:close(distance(points[1],points[2]),distance(rotated[1],rotated[2])),
+        inverse:rotated.every((p,i)=>{const local=universalAssemblyLocalPoint(item,p);return close(local.x,points[i].x)&&close(local.y,points[i].y);})
+      });
+    }
+    return results;
+  });
+  for(const result of assemblyAudit){
+    assert.ok(result.pivot&&result.angle&&result.spacing&&result.inverse,'Whole-note assembly transform failed: '+JSON.stringify(result));
+  }
+  checkErrors('universal whole-note rotation and inverse hit coordinates');
 
   console.log('PASS: all drawing tabs, equipment Properties, shared formatting controls, no JavaScript errors');
  } catch (error) {
