@@ -561,7 +561,9 @@ const fs = require('node:fs');
    console.log('LABEL SCALING DIAGNOSTICS',JSON.stringify({before:beforeScaling,after:await scalingSnapshot()}));
    assert.ok(textWidthAfterScale>0, 'Equipment text disappeared visually after resizing in '+tab);
    const widthRatio = textWidthAfterScale/textWidthBeforeScale;
-   assert.ok(Math.abs(widthRatio-0.75)<0.08, 'Equipment label did not scale proportionally in '+tab+'; measured ratio '+widthRatio);
+   const expectedRatio=0.75/Math.abs(beforeScaling.scaleX);
+   assert.ok(Number.isFinite(expectedRatio)&&expectedRatio>0, 'Invalid initial equipment scale in '+tab);
+   assert.ok(Math.abs(widthRatio/expectedRatio-1)<0.08, 'Equipment label did not scale proportionally in '+tab+'; expected ratio '+expectedRatio+'; measured ratio '+widthRatio);
    checkErrors(tab+' palette and font-size/style edits');
    checkErrors(tab+' equipment Properties');
    } else {
