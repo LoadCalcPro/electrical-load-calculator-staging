@@ -14,6 +14,17 @@
   return file.data;
  }
  function filename(name){return (String(name||'Untitled').replace(/\.lcpx$/i,'').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').trim().replace(/[. ]+$/g,'')||'Untitled')+'.lcpx';}
- const api=Object.freeze({types,encode,decode,filename});
+ const pickerTypes=type=>{assertType(type);return [{description:'LoadCalcPro X — '+types[type],accept:{'application/x-loadcalcpro-project':['.lcpx']}}];};
+ async function pickOpen(type){
+  if(typeof root.showOpenFilePicker!=='function')return null;
+  try{const [handle]=await root.showOpenFilePicker({types:pickerTypes(type),multiple:false,excludeAcceptAllOption:true});return handle||null;}
+  catch(e){if(['SecurityError','NotAllowedError','TypeError'].includes(e.name))return null;throw e;}
+ }
+ async function pickSave(type,name){
+  if(typeof root.showSaveFilePicker!=='function')return null;
+  try{return await root.showSaveFilePicker({types:pickerTypes(type),suggestedName:filename(name),excludeAcceptAllOption:true});}
+  catch(e){if(['SecurityError','NotAllowedError','TypeError'].includes(e.name))return null;throw e;}
+ }
+ const api=Object.freeze({types,encode,decode,filename,pickerTypes,pickOpen,pickSave});
  if(typeof module==='object'&&module.exports)module.exports=api;else root.LCPXFile=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
