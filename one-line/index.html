@@ -5142,14 +5142,19 @@ function drawingLineLabelAnchor(l,size=12){
  // Place the label beyond the arrow tip, on the same side as the example, without covering the arrow.
  return {x:x2+dx/len*12+6,y:y2+dy/len*12+size*.4,vertical:false};
 }
+function universalTextInkMetrics(value,size,family,weight='normal',style='normal',baseline='alphabetic',align='left'){
+ const ctx=(universalTextInkMetrics.canvas||(universalTextInkMetrics.canvas=document.createElement('canvas'))).getContext('2d');
+ ctx.font=style+' '+weight+' '+size+'px '+family;ctx.textBaseline=baseline;ctx.textAlign=align;
+ const m=ctx.measureText(value);return {left:-m.actualBoundingBoxLeft,right:m.actualBoundingBoxRight,top:-m.actualBoundingBoxAscent,bottom:m.actualBoundingBoxDescent};
+}
 function drawingLabelHighlightBox(item,anchor,x,y,defaultSize,minSize,maxSize,rotationPivot={x,y}){
  if(!item.highlight||!item.label)return '';
  const size=normalizeDrawingPropertyNumber(item.labelFontSize,defaultSize,minSize,maxSize);
+ const family=getComputedStyle($('nodes')).fontFamily||'sans-serif';
  const lines=String(item.label).split(/\r?\n/);
- const widths=lines.map(line=>Array.from(line).reduce((sum,ch)=>sum+(ch===' '?0.33:/[ilI1.,:;!|]/.test(ch)?0.29:/[MW@#%]/.test(ch)?0.88:0.59),0)*size);
- const width=Math.max(1,...widths)+8,height=lines.length*size*1.25+6;
- const left=anchor.vertical?x-4:x-width/2,top=y-size*.9-3;
- return '<rect x="'+left+'" y="'+top+'" width="'+width+'" height="'+height+'" rx="2" fill="'+esc(item.highlight)+'" fill-opacity="'+drawingOpacity(item.highlightOpacity)/100+'" transform="rotate('+normalizeDrawingPropertyNumber(item.labelAngle,0,-360,360)+' '+rotationPivot.x+' '+rotationPivot.y+')" pointer-events="none"/>';
+ const bounds=lines.map((line,i)=>{const m=universalTextInkMetrics(line,size,family,item.labelStyle==='bold'?'bold':'normal',item.labelStyle==='italic'?'italic':'normal','alphabetic',anchor.vertical?'left':'center');return {...m,top:m.top+i*size*1.25,bottom:m.bottom+i*size*1.25};});
+ const left=x+Math.min(...bounds.map(b=>b.left))-2,right=x+Math.max(...bounds.map(b=>b.right))+2,top=y+Math.min(...bounds.map(b=>b.top))-2,bottom=y+Math.max(...bounds.map(b=>b.bottom))+2;
+ return '<rect x="'+left+'" y="'+top+'" width="'+(right-left)+'" height="'+(bottom-top)+'" rx="2" fill="'+esc(item.highlight)+'" fill-opacity="'+drawingOpacity(item.highlightOpacity)/100+'" transform="rotate('+normalizeDrawingPropertyNumber(item.labelAngle,0,-360,360)+' '+rotationPivot.x+' '+rotationPivot.y+')" pointer-events="none"/>';
 }
 function conduitLengthText(route){if(!route.points||route.points.length<2)return '';const c=route.planConduit||{},label=String(route.label||c.designation||'').trim();const inches=aboveConduitLength(route.points)/planUnitsPerInch()+(Number(c.riseA)||0)+(Number(c.riseB)||0)+(Number(c.allowance)||0);let best=null;for(let i=1;i<route.points.length;i++){const a=route.points[i-1],b=route.points[i],len=Math.hypot(b.x-a.x,b.y-a.y);if(!best||len>best.len)best={a,b,len};}const size=normalizeDrawingPropertyNumber(route.labelFontSize,10,1,144),anchor=conductorLabelAnchor(best.a,best.b,label,size),x=anchor.x+(Number(route.labelDX)||0),y=anchor.y+(Number(route.labelDY)||0),gap=size*1.2,approxWidth=label.length*size*.6;const lx=x+(anchor.vertical?gap:approxWidth/2+gap),ly=y;return '<text x="'+lx+'" y="'+ly+'" transform="rotate('+normalizeDrawingPropertyNumber(route.labelAngle,0,-360,360)+' '+x+' '+y+')" text-anchor="start" font-size="'+size+'" fill="'+esc(route.labelColor||'#111111')+'" stroke="none" stroke-width="0" paint-order="stroke" pointer-events="none">'+esc(conduitFeetInches(inches))+'</text>';}
 function planLightCircuitLabel(n){const k=n.equipmentSubtype||n.name;if(!['Ceiling Light','Recessed Light','Square Recessed Light','Exit Light','Exit / Emergency Light','Emergency Light','Ceiling Fan','Bathroom Exhaust Fan','Wall-Mounted Light Fixture','Smoke Detector','Duct Smoke Detector','Dual-Action Manual Pull Station','Ceiling-Mounted Strobe','Wall-Mounted Strobe','Horn/Strobe','Security Camera'].includes(k)&&!String(k||'').startsWith('Basic ')||!String(n.panelCircuit||'').trim())return '';const off=n.textOffsets?.lightCircuit||{};return '<text data-inner-key="lightCircuit" x="0" y="0" transform="translate('+(Number(off.x)||0)+' '+(off.y==null?20:Number(off.y)||0)+') rotate('+(Number(n.textRotations?.lightCircuit)||0)+')" font-size="'+(Number(n.textSizes?.lightCircuit)||9)+'" text-anchor="middle" fill="'+esc(n.textColors?.lightCircuit||'#111111')+'" style="cursor:var(--drawing-move-cursor);pointer-events:all">'+esc(n.panelCircuit)+'</text>';}
