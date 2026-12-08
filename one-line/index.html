@@ -6327,7 +6327,7 @@ function organizeEquipmentProperties(){
  const designation=p.querySelector('[data-prop="name"]')?.closest('label')||p.querySelector('[data-prop="label"]')?.closest('label');
  if(designation)info.appendChild(designation);
  const itemForInfo=nodes.find(n=>n.id===selected.id);
- if(itemForInfo?.equipmentSubtype){
+ if(itemForInfo&&(itemForInfo.equipmentSubtype||['planpanel','plantransformer','plangenerator'].includes(itemForInfo.type))){
   const heading=document.createElement('h4');heading.textContent='Equipment Information';info.prepend(heading);
   if(!designation&&!['Pool Pump','Variable-Speed Pool Pump'].includes(itemForInfo.equipmentSubtype)){
    const field=document.createElement('label');field.className='field';field.textContent='Equipment designation';
