@@ -1,3 +1,5 @@
+require('./lcpx-file.cjs');
+const typedLCPX=require('../shared/lcpx-file.js');
 const { chromium } = require('playwright');
 const path = require('path');
 const assert = require('node:assert/strict');
@@ -480,7 +482,7 @@ const fs = require('node:fs');
   await page.locator('#save').waitFor({state:'visible'});
   const [clipboardDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#save').click()]);
   const clipboardPath=await clipboardDownload.path();
-  const clipboardProject=JSON.parse(fs.readFileSync(clipboardPath,'utf8'));
+  const clipboardProject=typedLCPX.decode(fs.readFileSync(clipboardPath,'utf8'),'suite');
   assert.equal(clipboardProject.drawingViews.one.personalImages.filter(im=>im.kind.startsWith('clipboard-')).length,1,'Saved One-Line image missing');
   assert.equal((clipboardProject.drawingViews.plan?.personalImages||[]).length,0,'Saved Plan View contains One-Line image');
   assert.ok(clipboardProject.drawingViews.one.annotations.some(a=>a.text==='PASTED CLIPBOARD NOTE'),'Saved clipboard note missing');
@@ -971,7 +973,7 @@ const fs = require('node:fs');
   ]);
   const projectPath = await projectDownload.path();
   assert.ok(projectPath,'Save Project did not produce a downloadable file');
-  const savedProject = JSON.parse(require('fs').readFileSync(projectPath,'utf8'));
+  const savedProject = typedLCPX.decode(require('fs').readFileSync(projectPath,'utf8'),'suite');
   assert.equal(savedProject.format,'LoadCalcProX-OneLine','Unexpected project file format');
   const savedWires = savedProject.drawingViews?.one?.wires || savedProject.wires;
   assert.ok(savedWires.length>=2,'Saved project omitted conductors');
@@ -1008,7 +1010,7 @@ const fs = require('node:fs');
     page.locator('#save').click()
   ]);
   const reopenedPath=await reopenedDownload.path();
-  const reopenedProject=JSON.parse(fs.readFileSync(reopenedPath,'utf8'));
+  const reopenedProject=typedLCPX.decode(fs.readFileSync(reopenedPath,'utf8'),'suite');
   const reopenedWires=reopenedProject.drawingViews?.one?.wires || reopenedProject.wires;
   const reopenedEdited=reopenedWires.find(w=>String(w.id)===String(savedLabelWire.id));
   assert.ok(reopenedEdited,'Reopened project lost edited conductor ID');
@@ -1126,7 +1128,7 @@ const fs = require('node:fs');
   });
   const [appearanceDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#save').click()]);
   const appearancePath=await appearanceDownload.path();
-  const appearanceProject=JSON.parse(fs.readFileSync(appearancePath,'utf8'));
+  const appearanceProject=typedLCPX.decode(fs.readFileSync(appearancePath,'utf8'),'suite');
   const savedState=appearanceProject.drawingViews?.[appearanceProject.activeDrawingView||'one']||appearanceProject;
   for(const [kind,key,status,pattern] of [
     ['node','nodes','existing','dotted'],['wire','wires','remove','dashdot'],
