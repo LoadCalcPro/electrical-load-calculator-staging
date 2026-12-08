@@ -1501,7 +1501,7 @@ body[data-drawing-view="plan"] #equipmentLibrary .plan-library-symbol.elongated-
 <script>
 (()=>{'use strict';const types=[['utility','Utility','⚡'],['meter','Meter','◉'],['meterbank','Meter Bank','▦'],['disconnect','Disconnect','⧄'],['panel','Panel','▤'],['switchboard','Switchboard','▦'],['junction','Junction Box','□'],['planroom','Room','▣'],['planwall','Wall','━'],['plandimension','Dimension','↔'],['plandoor','Door','◴'],['planwindow','Window','▥'],['planpanel','Panel Footprint','▤'],['plantransformer','Transformer Footprint','▣'],['plangenerator','Generator Footprint','▭'],['planclearance','Working Clearance','▧'],['plansymbol','Electrical Plan Symbol','⊗'],['gutter','Electrical Gutter / Wireway','▭'],['transformer','Transformer','◎'],['generator','Generator','Ⓖ'],['ats','ATS','⇄'],['ups','UPS','▣'],['motor','Motor','Ⓜ'],['solar','Solar PV','☀'],['ground','Ground','⏚'],['breaker','Breaker','⊗'],['fuse','Fuse','◇'],['battery','Battery','▥'],['load','Load','⬡'],['metercombo','Meter Combo','▣'],['surge','Surge Protection','▥'],['bond','Bonding Terminal','⏚'],['groundterminal','Ground Terminal (G)',''],['neutralterminal','Neutral Terminal (N)',''],['electrode','Ground Rod','⏚'],['ges','Grounding Electrode System (GES)','⏚'],['isbj','Intersystem Bonding Jumper','⏚']];let branchContactId=null;let gridOn=false;let annotations=[];let drawnLines=[];let polyRoutes=[];let activePoly=null;let lineStart=null;let polyPrevious=null;let linePreview=null;let activeInnerKey=null;let freeConnectStart=null;let selectedLineIds=new Set();let selectedNodeIds=new Set();let contactSizeDefaults={};try{contactSizeDefaults=JSON.parse(localStorage.getItem('loadcalcprox-contact-sizes')||'{}')||{}}catch(e){}let personalImages=[];let nodes=[],wires=[],selected=null,mode='select',start=null,drag=null,zoom=1,panX=0,panY=0,next=1;let drawingView='plan';let viewState={one:null,plan:null,ladder:null};let projectSheets=[];let pdfSaveProjectId=null,projectFileName='',projectFileHandle=null,projectFileSession=0;const pdfSaveHandles=new Map();let currentSheetId=1;let nextSheetId=2;
 // Scale sheet geometry around one point so the imported plan and drawing stay registered.
-function resizeEntireDrawing(factor,origin){
+function resizeEntireDrawing(factor,origin,coordinateConversion=false){
  const {x:cx,y:cy}=origin,scaled=new WeakSet();
  const number=(object,key,center)=>{if(Number.isFinite(object[key]))object[key]=center+(object[key]-center)*factor;};
  const point=(object,x='x',y='y')=>{number(object,x,cx);number(object,y,cy);};
@@ -1513,7 +1513,9 @@ function resizeEntireDrawing(factor,origin){
  };
  for(const n of nodes){
   point(n);lengths(n,['wallOffset','parentOffsetX','parentOffsetY']);
-  if(n.type==='planwall'){
+  if(coordinateConversion&&n.type.startsWith('plan')){
+   lengths(n,['dimensionOffset']);
+  }else if(n.type==='planwall'){
    n.wallLengthIn=(Number(n.wallLengthIn)||120)*factor;
    n.wallThicknessIn=(Number(n.wallThicknessIn)||6)*factor;
   }else{
@@ -1523,8 +1525,8 @@ function resizeEntireDrawing(factor,origin){
  for(const line of drawnLines){positions(line);lengths(line,['labelDX','labelDY','labelFontSize','parallelSpacing']);}
  for(const route of polyRoutes){
   positions(route);points(route.points);points(route.cloudPoints);
-  lengths(route,['spacing','w','h','width','height','labelDX','labelDY','labelFontSize','perimeterFeet']);
-  if(Number.isFinite(route.squareFeet))route.squareFeet*=factor*factor;
+  lengths(route,['spacing','w','h','width','height','labelDX','labelDY','labelFontSize']);
+  if(!coordinateConversion){lengths(route,['perimeterFeet']);if(Number.isFinite(route.squareFeet))route.squareFeet*=factor*factor;}
  }
  for(const wire of wires){
   positions(wire);points(wire.manualPoints);
@@ -4512,12 +4514,13 @@ function defaultLabelPosition(type,key,n){const measured=n?._labelDefs?.find(def
    The fallback 1/4-inch scale is used only while NTS is selected. */
 function planDimensionVisualFactor(){const width=(drawingPaperDimensions($('paper')?.value))[0];return Math.max(0.35,Math.min(1,11/width));}
 function planSymbolPaperUnits(role){return window.LoadCalcDrawingCapabilities?.symbolPaperUnits(role,drawingPaperDimensions($('paper').value)[0])??12*planUnitsPerInch();}
-function planUnitsPerInch(){
- const sheetWidthIn=(drawingPaperDimensions($('paper')?.value))[0];
- const architecturalScale=Number($('planScaleSelect')?.value)||0.25;
- return 1000*architecturalScale/(12*sheetWidthIn);
+function planUnitsPerInch(paper=$('paper')?.value,scale=$('planScaleSelect')?.value){
+ const sheetWidthIn=drawingPaperDimensions(paper)[0];
+ return 1000*(Number(scale)||0.25)/(12*sheetWidthIn);
 }
-$('planScaleSelect')?.addEventListener('change',()=>{render();});
+let previousPlanScale=$('planScaleSelect')?.value;
+$('planScaleSelect')?.addEventListener('focus',()=>{previousPlanScale=$('planScaleSelect').value;});
+$('planScaleSelect')?.addEventListener('change',()=>{const nextScale=$('planScaleSelect').value;if(drawingView==='plan'){const factor=planUnitsPerInch(undefined,nextScale)/planUnitsPerInch(undefined,previousPlanScale);if(Number.isFinite(factor)&&factor>0&&factor!==1)resizeEntireDrawing(factor,{x:18,y:16},true);}previousPlanScale=nextScale;render();});
 function linearLightGeometry(n){const px=planUnitsPerInch();return {halfLength:Math.max(1,Number(n.linearLengthIn??48))*px/2,halfWidth:Math.max(1,Number(n.linearWidthIn??6))*px/2};}
 function baseBounds(n){
  if(n.type==='utility'){const pad=weightFor(n)/2;return {l:26+pad,r:26+pad,t:7+pad,b:7+pad};}
@@ -9502,9 +9505,15 @@ $('paper').addEventListener('change',()=>{
   showCustomPaperDialog();
   return;
  }
- selectDrawingPaper(key);
- updateSheetProportions();
+ changeDrawingPaperPreservingGeometry(key);
 });
+function changeDrawingPaperPreservingGeometry(key){
+ const oldKey=selectedPaperKey;
+ const factor=drawingPaperDimensions(oldKey)[0]/drawingPaperDimensions(key)[0];
+ selectDrawingPaper(key);
+ if(drawingView==='plan'&&Number.isFinite(factor)&&factor>0&&factor!==1)resizeEntireDrawing(factor,{x:18,y:16},true);
+ updateSheetProportions();
+}
 function showCustomPaperDialog(){
  const dialog=document.createElement('dialog');
  dialog.setAttribute('aria-labelledby','customPaperHeading');
@@ -9530,8 +9539,7 @@ function showCustomPaperDialog(){
   }
   dialog.close();
   finishPropertyHistory();beginRectangleHistory();
-  selectDrawingPaper(key);
-  updateSheetProportions();
+  changeDrawingPaperPreservingGeometry(key);
   endRectangleHistory();storeCurrentSheet();
  };
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
