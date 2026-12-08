@@ -12247,7 +12247,7 @@ menu('Project',[title,logo,document.getElementById('openDrawingFile'),document.g
 const duplicate=document.getElementById('duplicateSheet');if(duplicate)nav.append(duplicate);
 const paper=document.getElementById('paper')?.closest('label'),old=paper?.closest('.compact-tool-menu');
 const scale=document.getElementById('planScaleControl'),oldScale=scale?.closest('.compact-tool-menu');
-function directSelect(field,label){const select=field?.querySelector('select');if(!select)return;select.setAttribute('aria-label',label);select.style.cssText+=';font:inherit;color:#111;background:white;border:1px solid #b9cce2;border-radius:7px;box-sizing:border-box;padding:3px 7px;height:26px;min-height:26px;font:13px Arial,sans-serif;line-height:18px;max-width:100%;width:auto;';bar.insertBefore(select,nav);field.remove();}
+function directSelect(field,label){const select=field?.querySelector('select');if(!select)return;select.setAttribute('aria-label',label);select.style.cssText+=';font:inherit;color:#111;background:white;border:1px solid #b9cce2;border-radius:7px;box-sizing:border-box;padding:3px 7px;height:26px;min-height:26px;font:13px Arial,sans-serif;line-height:18px;max-width:100%;width:auto;';select.style.setProperty('field-sizing','content');select.style.setProperty('min-width','0','important');select.style.setProperty('flex','0 0 auto');bar.insertBefore(select,nav);field.remove();}
 directSelect(paper,'Page size');
 directSelect(scale,'Drawing scale');
 for(const previous of new Set([old,oldScale]))if(previous&&!previous.querySelector('div').children.length)previous.remove();
