@@ -22,6 +22,56 @@ const fs = require('node:fs');
   assert.equal(await page.locator('#svg').count(),1,'The live drawing SVG must be present after startup');
   assert.equal(await page.locator('#textInspector').count(),1,'Properties formatting inspector must be present');
 
+  // Both note types use one rigid assembly transform and inverse hit coordinates.
+  const assemblyAudit=await page.evaluate(()=>{
+    const results=[];
+    for(const kind of ['numbered-note','text-leader']){
+      const item={kind,x:120,y:80,assemblyRotation:45};
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      const group=document.createElementNS(svg.namespaceURI,'g');
+      svg.append(group);
+      group.setAttribute('transform',universalAssemblyTransform(item));
+      const matrix=group.transform.baseVal.consolidate().matrix;
+      const points=[{x:120,y:80},{x:160,y:80},{x:185,y:110}];
+      const rotated=points.map(p=>new DOMPoint(p.x,p.y).matrixTransform(matrix));
+      const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+      const close=(a,b)=>Math.abs(a-b)<1e-6;
+      results.push({
+        kind,
+        pivot:close(rotated[0].x,120)&&close(rotated[0].y,80),
+        angle:close(Math.atan2(rotated[1].y-80,rotated[1].x-120)*180/Math.PI,45),
+        spacing:close(distance(points[1],points[2]),distance(rotated[1],rotated[2])),
+        inverse:rotated.every((p,i)=>{const local=universalAssemblyLocalPoint(item,p);return close(local.x,points[i].x)&&close(local.y,points[i].y);})
+      });
+    }
+    return results;
+  });
+  for(const result of assemblyAudit){
+    assert.ok(result.pivot&&result.angle&&result.spacing&&result.inverse,'Whole-note assembly transform failed: '+JSON.stringify(result));
+  }
+  checkErrors('universal whole-note rotation and inverse hit coordinates');
+  // Exercise the actual shared rotation buttons without changing drawing state.
+  const stepAudit=await page.evaluate(()=>{
+    const root=document.getElementById('properties');
+    const field=document.createElement('label');
+    field.textContent='Rotation (degrees)';
+    const input=document.createElement('input');
+    input.type='number';input.value='0';field.append(input);root.append(field);
+    try{
+      universalRotationLayout();
+      const buttons=field.querySelectorAll('.rotation-stepper-buttons button');
+      if(buttons.length!==2)throw Error('Missing shared rotation buttons');
+      const values=[];
+      for(const index of [1,1,0,0,0]){buttons[index].click();values.push(Number(input.value));}
+      input.disabled=true;buttons[1].click();values.push(Number(input.value));
+      return values;
+    }finally{field.remove();}
+  });
+  assert.deepEqual(stepAudit,[45,90,45,0,315,315],'Shared rotation buttons must step 45 degrees and respect disabled fields');
+  checkErrors('universal 45-degree rotation controls');
+
+  console.log('PASS: universal whole-note geometry and 45-degree rotation controls');
+
   // A tap must use each rendered parent lane, never a shared center point.
   const tapChecks=await page.evaluate(()=>{
     const a={id:90001,type:'utility',x:300,y:100},b={id:90002,type:'utility',x:300,y:400};
@@ -2007,53 +2057,6 @@ const fs = require('node:fs');
   });
   assert.deepEqual(partAudit,{label:'text',outline:'outline',all:'all',stored:'all'});
   checkErrors('universal direct component selection');
-  // Both note types use one rigid assembly transform and inverse hit coordinates.
-  const assemblyAudit=await page.evaluate(()=>{
-    const results=[];
-    for(const kind of ['numbered-note','text-leader']){
-      const item={kind,x:120,y:80,assemblyRotation:45};
-      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-      const group=document.createElementNS(svg.namespaceURI,'g');
-      svg.append(group);
-      group.setAttribute('transform',universalAssemblyTransform(item));
-      const matrix=group.transform.baseVal.consolidate().matrix;
-      const points=[{x:120,y:80},{x:160,y:80},{x:185,y:110}];
-      const rotated=points.map(p=>new DOMPoint(p.x,p.y).matrixTransform(matrix));
-      const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-      const close=(a,b)=>Math.abs(a-b)<1e-6;
-      results.push({
-        kind,
-        pivot:close(rotated[0].x,120)&&close(rotated[0].y,80),
-        angle:close(Math.atan2(rotated[1].y-80,rotated[1].x-120)*180/Math.PI,45),
-        spacing:close(distance(points[1],points[2]),distance(rotated[1],rotated[2])),
-        inverse:rotated.every((p,i)=>{const local=universalAssemblyLocalPoint(item,p);return close(local.x,points[i].x)&&close(local.y,points[i].y);})
-      });
-    }
-    return results;
-  });
-  for(const result of assemblyAudit){
-    assert.ok(result.pivot&&result.angle&&result.spacing&&result.inverse,'Whole-note assembly transform failed: '+JSON.stringify(result));
-  }
-  checkErrors('universal whole-note rotation and inverse hit coordinates');
-  // Exercise the actual shared rotation buttons without changing drawing state.
-  const stepAudit=await page.evaluate(()=>{
-    const root=document.getElementById('properties');
-    const field=document.createElement('label');
-    field.textContent='Rotation (degrees)';
-    const input=document.createElement('input');
-    input.type='number';input.value='0';field.append(input);root.append(field);
-    try{
-      universalRotationLayout();
-      const buttons=field.querySelectorAll('.rotation-stepper-buttons button');
-      if(buttons.length!==2)throw Error('Missing shared rotation buttons');
-      const values=[];
-      for(const index of [1,1,0,0,0]){buttons[index].click();values.push(Number(input.value));}
-      input.disabled=true;buttons[1].click();values.push(Number(input.value));
-      return values;
-    }finally{field.remove();}
-  });
-  assert.deepEqual(stepAudit,[45,90,45,0,315,315],'Shared rotation buttons must step 45 degrees and respect disabled fields');
-  checkErrors('universal 45-degree rotation controls');
 
   console.log('PASS: all drawing tabs, equipment Properties, shared formatting controls, no JavaScript errors');
  } catch (error) {
