@@ -2503,23 +2503,40 @@ function renderRoomFills(){
   const points=roomFloorPoints(route);
   if(!points)return '';
   const {fill,defs}=equipmentFillPaint(route.roomFill);
-  return defs+'<polygon points="'+points.map(point=>point.x+','+point.y).join(' ')+'" fill="'+fill+'" stroke="none"/>';
+  return defs+'<polygon points="'+points.map(point=>point.x+','+point.y).join(' ')+'" fill="'+fill+'" fill-opacity="'+equipmentPartOpacity(route.roomFill,'fill')/100+'" stroke="none"/>';
  }).join(''):'';
 }
+const sharedFillTargetByItem=new WeakMap();
 function mountRoomFillEditor(panel){
  if(drawingView!=='plan')return;
  const wall=selected?.kind==='node'?nodes.find(node=>node.id===selected.id&&node.type==='planwall'):null;
  const outlineId=wall?.wallOutlineId??wall?.exteriorOutlineId??(selected?.kind==='polyroute'||selected?.kind==='measured-area'?selected.id:null);
- if(outlineId==null)return;
  const route=polyRoutes.find(item=>item.id===outlineId);
- if(!roomFloorPoints(route))return;
- route.roomFill??={id:'room-'+route.id};
+ const room=route&&roomFloorPoints(route)?(route.roomFill??={id:'room-'+route.id}):null;
+ if(!wall&&!room)return;
+ const old=panel.querySelector('[data-equipment-fill]')?.closest('label');
+ const oldSettings=panel.querySelector('[data-equipment-hatch-settings]');
  const section=document.createElement('section');
- section.className='plan-area-calibration';
- section.innerHTML=equipmentFillEditor(route.roomFill,'Room Fill');
- const anchor=panel.querySelector('[data-equipment-hatch-settings], .plan-area-calibration');
- if(anchor)anchor.after(section);else panel.appendChild(section);
- bindEquipmentFillEditor(section,route.roomFill,renderRoomFills);
+ section.className='shared-property-fill-settings';
+ section.dataset.sharedFillTarget='';
+ const palette=panel.querySelector('.equipment-outline-palette');
+ if(palette)palette.after(section);else if(old)old.before(section);else panel.prepend(section);
+ old?.remove();oldSettings?.remove();
+ const targets=wall&&room?[['wall','Wall'],['room','Room']]:wall?[['wall','Wall']]:[['room','Room']];
+ let target=sharedFillTargetByItem.get(wall||route)||targets[0][0];
+ if(!targets.some(t=>t[0]===target))target=targets[0][0];
+ const row=document.createElement('div');row.style.cssText='display:flex;gap:4px';
+ const body=document.createElement('div');section.append(row,body);
+ const sync=()=>{
+  const item=target==='wall'?wall:room;
+  body.innerHTML=equipmentFillEditor(item,'Fill');
+  bindEquipmentFillEditor(body,item,renderCanvasOnly);
+  const opacity=universalDrawingProperties.opacity('Fill opacity',()=>equipmentPartOpacity(item,'fill'),v=>{setEquipmentPartOpacity(item,'fill',null,v);renderCanvasOnly();});
+  body.appendChild(opacity.row);
+  for(const button of row.children){const active=button.dataset.fillTarget===target;button.setAttribute('aria-pressed',String(active));button.style.background=active?'#d9edf5':'white';}
+ };
+ for(const [value,label] of targets){const button=document.createElement('button');button.type='button';button.dataset.fillTarget=value;button.textContent=label;button.style.cssText='flex:1;padding:3px 6px;border:1px solid #b8cbe3;border-radius:5px';button.onclick=()=>{target=value;sharedFillTargetByItem.set(wall||route,value);sync();};row.appendChild(button);}
+ sync();
 }
 function closedWallOutlineCandidate(route,points){
  if(route.kind!=='polyline'||route.curved||points.length<3)return null;
