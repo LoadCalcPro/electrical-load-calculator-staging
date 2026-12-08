@@ -572,25 +572,17 @@ const fs = require('node:fs');
    checkErrors(tab+' palette and font-size/style edits');
    checkErrors(tab+' equipment Properties');
    } else {
-    assert.ok(await props.locator('[data-plan-inside-label]').count(), 'Plan equipment inside-label field missing');
-    assert.ok(await props.locator('[data-plan-outside-label]').count(), 'Plan equipment designation field missing');
-    const insideLabel = props.locator('[data-plan-inside-label]');
-    const outsideLabel = props.locator('[data-plan-outside-label]');
-    await insideLabel.fill('PANEL TEST');
-    assert.ok(await page.locator('#svg [data-node]').last().locator('text').filter({hasText:'PANEL TEST'}).count(), 'Plan inside label did not update drawing');
-    await outsideLabel.fill('PLAN DESIGNATION');
-    assert.ok(await page.locator('#svg [data-node]').last().locator('text').filter({hasText:'PLAN DESIGNATION'}).count(), 'Plan designation did not update drawing');
-    const visibility = props.locator('[data-plan-outside-visible]');
-    assert.ok(await visibility.count(), 'Plan designation visibility toggle missing');
-    await visibility.uncheck();
-    assert.equal(await page.locator('#svg [data-node]').last().locator('text').filter({hasText:'PLAN DESIGNATION'}).count(), 0, 'Hidden Plan designation remains visible');
-    await visibility.check();
-    assert.ok(await page.locator('#svg [data-node]').last().locator('text').filter({hasText:'PLAN DESIGNATION'}).count(), 'Plan designation did not reappear');
+    // Plan footprints now use a single movable equipment designation.
+    const designation = props.locator('[data-prop="name"]');
+    assert.ok(await designation.count(), 'Plan equipment designation field missing');
+    await designation.fill('PANEL TEST');
+    const label = page.locator('#svg [data-node]').last().locator('[data-inner-key="planInsideLabel"]');
+    assert.ok((await label.textContent()).includes('PANEL TEST'), 'Plan designation did not update drawing');
     const planScale = props.locator('[data-equipment-size]');
     assert.ok(await planScale.count(), 'Plan equipment scale control missing');
     await planScale.fill('75');
-    const outsideSvg = page.locator('#svg [data-node]').last().locator('[data-plan-outside-text]');
-    assert.ok((await outsideSvg.getAttribute('transform'))?.includes('scale(0.75 0.75)'), 'Plan designation did not scale with equipment');
+    assert.ok((await page.locator('#svg [data-node]').last().locator('.equipment-symbol').getAttribute('transform'))?.includes('scale(0.75 0.75)'), 'Plan equipment did not scale');
+    assert.ok(await label.isVisible(), 'Plan designation disappeared after scaling');
     checkErrors('Plan View footprint properties');
    }
   }
