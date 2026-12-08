@@ -5400,7 +5400,7 @@ function applySharedPropertiesTextLayout(root){
   });
  });
 }
-function equipmentPartOpacity(item,part,key){const value=part==='label'||part==='highlight'?item.partOpacity?.[part]?.[key]:item.partOpacity?.[part];return drawingOpacity(value,100);}
+function equipmentPartOpacity(item,part,key){const value=part==='label'||part==='highlight'?item.partOpacity?.[part]?.[key]:item.partOpacity?.[part];const fallback=part==='fill'&&item.kind==='revision-shape'&&item.areaFillMode==='highlight'?25:100;return drawingOpacity(value,fallback);}
 function setEquipmentPartOpacity(item,part,key,value){item.partOpacity??={};const opacity=drawingOpacity(value);if(part==='label'||part==='highlight'){item.partOpacity[part]??={};item.partOpacity[part][key]=opacity;}else item.partOpacity[part]=opacity;}
 // Shared component opacity binding for equipment and revision shapes.
 function mountUniversalComponentOpacity(host,item,part,key,current){
