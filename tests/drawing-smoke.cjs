@@ -2034,6 +2034,25 @@ const fs = require('node:fs');
     assert.ok(result.pivot&&result.angle&&result.spacing&&result.inverse,'Whole-note assembly transform failed: '+JSON.stringify(result));
   }
   checkErrors('universal whole-note rotation and inverse hit coordinates');
+  // Exercise the actual shared rotation buttons without changing drawing state.
+  const stepAudit=await page.evaluate(()=>{
+    const root=document.getElementById('properties');
+    const field=document.createElement('label');
+    field.textContent='Rotation (degrees)';
+    const input=document.createElement('input');
+    input.type='number';input.value='0';field.append(input);root.append(field);
+    try{
+      universalRotationLayout();
+      const buttons=field.querySelectorAll('.rotation-stepper-buttons button');
+      if(buttons.length!==2)throw Error('Missing shared rotation buttons');
+      const values=[];
+      for(const index of [1,1,0,0,0]){buttons[index].click();values.push(Number(input.value));}
+      input.disabled=true;buttons[1].click();values.push(Number(input.value));
+      return values;
+    }finally{field.remove();}
+  });
+  assert.deepEqual(stepAudit,[45,90,45,0,315,315],'Shared rotation buttons must step 45 degrees and respect disabled fields');
+  checkErrors('universal 45-degree rotation controls');
 
   console.log('PASS: all drawing tabs, equipment Properties, shared formatting controls, no JavaScript errors');
  } catch (error) {
