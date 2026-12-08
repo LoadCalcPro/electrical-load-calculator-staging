@@ -623,8 +623,8 @@ const fs = require('node:fs');
    checkErrors(tab+' equipment Properties');
    } else {
     // Plan footprints now use a single movable equipment designation.
-    const designation = props.locator('[data-prop="name"]');
-    console.log('PLAN PROPERTY DIAGNOSTICS',JSON.stringify(await page.evaluate(()=>({view:document.body.dataset.drawingView,selected,items:nodes.map(n=>({id:n.id,type:n.type,name:n.name})),properties:document.getElementById('properties').innerText,controls:[...document.querySelectorAll('#properties input,#properties textarea')].map(e=>({dataset:{...e.dataset},value:e.value,aria:e.getAttribute('aria-label')}))}))));
+    const designation = page.locator('#properties [data-prop="name"], #textInspector [data-prop="name"], #drawingInspector [data-prop="name"]').filter({visible:true}).first();
+    console.log('PLAN PROPERTY DIAGNOSTICS',JSON.stringify(await page.evaluate(()=>({view:document.body.dataset.drawingView,selected,items:nodes.map(n=>({id:n.id,type:n.type,name:n.name})),properties:['properties','textInspector','drawingInspector'].map(id=>({id,text:document.getElementById(id)?.innerText})),controls:[...document.querySelectorAll('#properties input,#properties textarea,#textInspector input,#textInspector textarea,#drawingInspector input,#drawingInspector textarea')].map(e=>({dataset:{...e.dataset},value:e.value,aria:e.getAttribute('aria-label')}))}))));
     assert.ok(await designation.count(), 'Plan equipment designation field missing');
     await designation.fill('PANEL TEST');
     const label = page.locator('#svg [data-node]').last().locator('[data-inner-key="planInsideLabel"]');
