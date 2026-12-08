@@ -5145,7 +5145,7 @@ function drawingLineLabelAnchor(l,size=12){
 function universalTextInkMetrics(value,size,family,weight='normal',style='normal',baseline='alphabetic',align='left'){
  const ctx=(universalTextInkMetrics.canvas||(universalTextInkMetrics.canvas=document.createElement('canvas'))).getContext('2d');
  ctx.font=style+' '+weight+' '+size+'px '+family;ctx.textBaseline=baseline;ctx.textAlign=align;
- const m=ctx.measureText(value);return {left:-m.actualBoundingBoxLeft,right:m.actualBoundingBoxRight,top:-m.actualBoundingBoxAscent,bottom:m.actualBoundingBoxDescent};
+ const m=ctx.measureText(value);return {left:-m.actualBoundingBoxLeft,right:m.actualBoundingBoxRight,top:-m.actualBoundingBoxAscent,bottom:m.actualBoundingBoxDescent,fontAscent:m.fontBoundingBoxAscent};
 }
 function drawingLabelHighlightBox(item,anchor,x,y,defaultSize,minSize,maxSize,rotationPivot={x,y}){
  if(!item.highlight||!item.label)return '';
@@ -6943,13 +6943,12 @@ function showProjectTextEditor(key){
 }
 function basicShapeLabelUnscale(n){const x=Number(n.drawingLabelX)||0,y=Number(n.drawingLabelY == null || Number(n.drawingLabelY) === 0 ? -baseBounds(n).t-16 : n.drawingLabelY);return ' translate('+x+' '+y+') scale('+(1/(Number(n.scaleX)||1))+' '+(1/(Number(n.scaleY)||1))+') translate('+(-x)+' '+(-y)+')';}
 function universalGlyphBounds(t){
- const b=t.getBBox(),style=getComputedStyle(t),ctx=(universalGlyphBounds.canvas||(universalGlyphBounds.canvas=document.createElement('canvas'))).getContext('2d');
- ctx.font=style.fontStyle+' '+style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
- ctx.textBaseline='alphabetic';ctx.textAlign='left';
- const value=t.textContent||'',m=ctx.measureText(value);
- if(!value.trim()||!Number.isFinite(m.actualBoundingBoxAscent)||!Number.isFinite(m.fontBoundingBoxAscent))return b;
- const baseline=b.y+m.fontBoundingBoxAscent;
- const ink=universalTextInkMetrics(value,parseFloat(style.fontSize),style.fontFamily,style.fontWeight,style.fontStyle);return {x:b.x+ink.left,y:baseline+ink.top,width:ink.right-ink.left,height:ink.bottom-ink.top};
+ const b=t.getBBox(),style=getComputedStyle(t),size=parseFloat(style.fontSize);
+ const value=t.textContent||'';
+ if(!value.trim()||!Number.isFinite(size))return b;
+ const ink=universalTextInkMetrics(value,size,style.fontFamily,style.fontWeight,style.fontStyle);
+ if(!Number.isFinite(ink.fontAscent)||!(ink.bottom>ink.top))return b;
+ return {x:b.x+ink.left,y:b.y+ink.fontAscent+ink.top,width:ink.right-ink.left,height:ink.bottom-ink.top};
 }
 function drawEquipmentTextHighlights(){
  const ns='http://www.w3.org/2000/svg';
@@ -6964,7 +6963,7 @@ function drawEquipmentTextHighlights(){
    try{
     const b=universalGlyphBounds(t);if(!b.width||!b.height)continue;
     const r=document.createElementNS(ns,'rect');
-    // Keep the Wall text highlight identical to the compact Rectangle style.
+    // Use shared ink bounds and symmetric padding for equipment labels.
     r.setAttribute('x',b.x-2);r.setAttribute('y',b.y-2);
     r.setAttribute('width',b.width+4);r.setAttribute('height',b.height+4);
     r.setAttribute('rx','2');if(t.hasAttribute('transform'))r.setAttribute('transform',t.getAttribute('transform'));r.setAttribute('fill',color);
