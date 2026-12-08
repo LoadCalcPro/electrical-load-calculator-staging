@@ -12246,7 +12246,7 @@ function menu(name,items){const d=document.createElement('details'),h=document.c
 menu('Project',[title,logo]);
 const paper=document.getElementById('paper')?.closest('label'),old=paper?.closest('.compact-tool-menu');
 const scale=document.getElementById('planScaleControl'),oldScale=scale?.closest('.compact-tool-menu');
-function directSelect(field,label){const select=field?.querySelector('select');if(!select)return;select.setAttribute('aria-label',label);select.style.cssText+=';font:inherit;color:#111;background:white;border:1px solid #b9cce2;border-radius:7px;padding:7px 9px;max-width:100%;width:auto;';bar.insertBefore(select,nav);field.remove();}
+function directSelect(field,label){const select=field?.querySelector('select');if(!select)return;select.setAttribute('aria-label',label);select.style.cssText+=';font:inherit;color:#111;background:white;border:1px solid #b9cce2;border-radius:7px;box-sizing:border-box;padding:3px 7px;height:26px;min-height:26px;font:13px Arial,sans-serif;line-height:18px;max-width:100%;width:auto;';bar.insertBefore(select,nav);field.remove();}
 directSelect(paper,'Page size');
 directSelect(scale,'Drawing scale');
 for(const previous of new Set([old,oldScale]))if(previous&&!previous.querySelector('div').children.length)previous.remove();
@@ -12372,7 +12372,7 @@ enhance();new MutationObserver(enhance).observe(lib,{childList:true,subtree:true
 if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
 })();
 </script><style>
-:is(.compact-tool-menu,.project-menu)>summary,#printToggle,#drawingEditMenuButton{box-sizing:border-box!important;border:1px solid #b9cce2!important;border-radius:7px!important;background:#fff!important;color:#111!important;padding:7px 9px!important;font:13px Arial,sans-serif!important;line-height:18px!important;white-space:nowrap!important;cursor:pointer}
+:is(.compact-tool-menu,.project-menu)>summary,#printToggle,#drawingEditMenuButton{box-sizing:border-box!important;border:1px solid #b9cce2!important;border-radius:7px!important;background:#fff!important;color:#111!important;padding:3px 7px!important;min-height:26px!important;height:26px!important;font:13px Arial,sans-serif!important;line-height:18px!important;white-space:nowrap!important;cursor:pointer}
 :is(.compact-tool-menu,.project-menu)[open]>summary,#printToggle[aria-expanded="true"],#drawingEditMenuButton[aria-expanded="true"]{background:#e8f1ff!important;border-color:#729ac4!important}
 :is(.compact-tool-menu,.project-menu)[open]>summary:after{content:' ▴'!important}
 :is(.compact-tool-menu,.project-menu)>div,#printSavePanel,#drawingObjectMenu{box-sizing:border-box!important;background:white!important;color:#111!important;border:1px solid #b9cce2!important;border-radius:8px!important;padding:6px!important;min-width:200px!important;max-width:calc(100vw - 16px)!important;box-shadow:0 5px 18px #0002!important;font:13px Arial,sans-serif!important}
