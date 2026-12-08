@@ -2684,7 +2684,7 @@ function clearAreaMeasureOverlay(){
 }
 function finishAreaMeasurement(){
  if(areaMeasurePoints.length<3){$('status').textContent='Area requires at least three corners.';return;}
- const units=calibratedUnitsPerInch(calibrationTarget());
+ const units=planUnitsPerInch();
  if(!(units>0)){$('status').textContent='Calibrate the imported drawing before measuring area.';return;}
  let twiceArea=0,perimeter=0;
  for(let i=0;i<areaMeasurePoints.length;i++){
@@ -2738,7 +2738,7 @@ svgPrecision.addEventListener('pointerdown',e=>{
  const p=precisionPoint&&e.shiftKey?precisionPoint:xy(e);
  if(!precisionMeasure.start){precisionMeasure.start=p;drawStraightMeasurePreview(p);$('status').textContent='Measure: move crosshair to the second point and click to finish.';return}
  const distance=Math.hypot(p.x-precisionMeasure.start.x,p.y-precisionMeasure.start.y);
- const units=calibratedUnitsPerInch(calibrationTarget());
+ const units=planUnitsPerInch();
  if(!(units>0)){$('status').textContent='No valid Plan View scale. Calibrate the imported drawing first.'}
  else{
   const inches=distance/units;
