@@ -12246,7 +12246,9 @@ function menu(name,items){const d=document.createElement('details'),h=document.c
 menu('Project',[title,logo]);
 const paper=document.getElementById('paper')?.closest('label'),old=paper?.closest('.compact-tool-menu');
 menu('Page Size',[paper]);
-if(old&&!old.querySelector('div').children.length)old.remove();
+const scale=document.getElementById('planScaleControl'),oldScale=scale?.closest('.compact-tool-menu');
+menu('Scale',[scale]);
+for(const previous of new Set([old,oldScale]))if(previous&&!previous.querySelector('div').children.length)previous.remove();
 document.addEventListener('pointerdown',e=>bar.querySelectorAll('.project-menu[open]').forEach(d=>{if(!d.contains(e.target))d.open=false;}));
 }
 if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
