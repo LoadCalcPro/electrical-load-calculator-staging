@@ -6937,6 +6937,15 @@ function showProjectTextEditor(key){
 
 }
 function basicShapeLabelUnscale(n){const x=Number(n.drawingLabelX)||0,y=Number(n.drawingLabelY == null || Number(n.drawingLabelY) === 0 ? -baseBounds(n).t-16 : n.drawingLabelY);return ' translate('+x+' '+y+') scale('+(1/(Number(n.scaleX)||1))+' '+(1/(Number(n.scaleY)||1))+') translate('+(-x)+' '+(-y)+')';}
+function universalGlyphBounds(t){
+ const b=t.getBBox(),style=getComputedStyle(t),ctx=(universalGlyphBounds.canvas||(universalGlyphBounds.canvas=document.createElement('canvas'))).getContext('2d');
+ ctx.font=style.fontStyle+' '+style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+ ctx.textBaseline='alphabetic';ctx.textAlign='left';
+ const value=t.textContent||'',m=ctx.measureText(value),ref=ctx.measureText('Hg');
+ if(!value.trim()||!Number.isFinite(m.actualBoundingBoxAscent)||!Number.isFinite(m.fontBoundingBoxAscent))return b;
+ const baseline=b.y+m.fontBoundingBoxAscent;
+ return {x:b.x-m.actualBoundingBoxLeft,y:baseline-m.actualBoundingBoxAscent,width:m.actualBoundingBoxLeft+m.actualBoundingBoxRight,height:m.actualBoundingBoxAscent+m.actualBoundingBoxDescent};
+}
 function drawEquipmentTextHighlights(){
  const ns='http://www.w3.org/2000/svg';
  for(const n of nodes){
@@ -6948,7 +6957,7 @@ function drawEquipmentTextHighlights(){
    const color=key==='drawingLabel'?n.drawingLabelHighlight:n.textHighlights?.[key];
    if(!color)continue;
    try{
-    const b=t.getBBox();if(!b.width||!b.height)continue;
+    const b=universalGlyphBounds(t);if(!b.width||!b.height)continue;
     const r=document.createElementNS(ns,'rect');
     // Keep the Wall text highlight identical to the compact Rectangle style.
     r.setAttribute('x',b.x-2);r.setAttribute('y',b.y-1);
