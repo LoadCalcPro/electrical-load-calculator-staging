@@ -629,11 +629,14 @@ const fs = require('node:fs');
     await designation.fill('PANEL TEST');
     const label = page.locator('#svg [data-node]').last().locator('[data-inner-key="planInsideLabel"]');
     assert.ok((await label.textContent()).includes('PANEL TEST'), 'Plan designation did not update drawing');
-    const planScale = props.locator('[data-equipment-size]');
-    assert.ok(await planScale.count(), 'Plan equipment scale control missing');
-    await planScale.fill('75');
-    assert.ok((await page.locator('#svg [data-node]').last().locator('.equipment-symbol').getAttribute('transform'))?.includes('scale(0.75 0.75)'), 'Plan equipment did not scale');
-    assert.ok(await label.isVisible(), 'Plan designation disappeared after scaling');
+    const widthIn = page.locator('#drawingInspector [data-plan-measure="planWidthIn"][data-unit="in"]').first();
+    assert.ok(await widthIn.isVisible(), 'Plan equipment physical width control missing');
+    const beforeWidth=await page.evaluate(()=>nodes.find(n=>n.id===selected.id).planWidthIn);
+    await widthIn.fill('9');
+    await widthIn.dispatchEvent('change');
+    const afterWidth=await page.evaluate(()=>nodes.find(n=>n.id===selected.id).planWidthIn);
+    assert.notEqual(afterWidth,beforeWidth,'Plan footprint width did not update');
+    assert.ok(await label.isVisible(), 'Plan designation disappeared after footprint resizing');
     checkErrors('Plan View footprint properties');
    }
   }
