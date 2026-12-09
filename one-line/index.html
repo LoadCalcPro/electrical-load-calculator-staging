@@ -12466,7 +12466,7 @@ lib.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const b
 lib.addEventListener('pointerout',e=>{if(active&&!active.contains(e.relatedTarget))hide();});
 lib.addEventListener('pointerdown',hide);window.addEventListener('scroll',hide,true);window.addEventListener('resize',hide);document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
 }
-if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
+setup();
 })();
 </script><style>
 #equipmentLibrary #library button.library-vector-tile{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;min-height:82px;gap:3px!important;padding:5px 3px!important;line-height:1.2!important}
@@ -12579,7 +12579,7 @@ new MutationObserver(()=>{editing=false;render();}).observe(document.body,{attri
 new MutationObserver(()=>render()).observe(lib,{childList:true,subtree:true});
 render();
 }
-if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
+setup();
 })();
 </script><style>
 #drawingStatusBar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 0;flex-shrink:0;background:#f5f8fc;border:1px solid #b9cce2;border-radius:5px;padding:5px 8px;margin-top:4px;color:#111;font:12px Arial,sans-serif;box-sizing:border-box}
@@ -12605,7 +12605,7 @@ const observer=new MutationObserver(update);for(const id of ['sheetPicker','plan
 document.addEventListener('change',update);document.addEventListener('click',()=>requestAnimationFrame(update));new MutationObserver(update).observe(document.body,{attributes:true,attributeFilter:['data-drawing-view']});
 window.addEventListener('resize',update);update();
 }
-if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
+setup();
 })();
 </script><style>@media screen{#drawingStatusBar{flex:0 0 auto;align-self:stretch;min-height:28px;margin:0}body:has(.suite-header) main#drawingMain>.center>.workspace{flex:1 1 auto!important;min-height:0!important}}</style><style id="drawingStatusVisibleRow">@media screen{body:has(.suite-header) main#drawingMain{height:calc(100dvh - var(--drawing-status-main-top,155px))!important;min-height:0!important}body:has(.suite-header) main#drawingMain>.center>#drawingStatusBar{display:flex!important;visibility:visible!important;flex:0 0 auto!important;min-height:28px;position:relative;z-index:2}}</style><script>(function(){const main=document.getElementById("drawingMain");if(!main)return;const toggle=document.getElementById("workspaceViewToggle");function fit(){const drawingView=toggle?.getAttribute("aria-pressed")==="true";const top=drawingView?2:Math.max(0,main.getBoundingClientRect().top+window.scrollY);const value=top+"px";if(main.style.getPropertyValue("--drawing-status-main-top")!==value)main.style.setProperty("--drawing-status-main-top",value);}fit();window.addEventListener("load",fit);window.addEventListener("resize",fit);if(toggle)new MutationObserver(fit).observe(toggle,{attributes:true,attributeFilter:["aria-pressed"]});if(window.ResizeObserver){const observer=new ResizeObserver(fit);for(const el of document.querySelectorAll(".suite-header,.drawing-tabs"))observer.observe(el);}})();</script><style id="independentDrawingScrollBounds">@media screen{body:has(.suite-header) main#drawingMain>.center>.workspace>.viewport{flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow:auto!important;overscroll-behavior:contain!important}body:has(.suite-header) main#drawingMain>.panel{overscroll-behavior:contain!important}#viewportSheetPages{flex-shrink:0}}@media screen and (min-width:1000px){
  body:has(.suite-header) main#drawingMain>.center{min-height:0!important}
