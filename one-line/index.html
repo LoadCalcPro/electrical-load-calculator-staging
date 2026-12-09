@@ -5374,18 +5374,19 @@ function numberedAttachmentBoundary(target,u,v){
  for(let i=0;i<vertices.length;i++){const [x,y]=vertices[i],[bx,by]=vertices[(i+1)%vertices.length],dx=bx-x,dy=by-y,det=u*dy-v*dx;if(Math.abs(det)<1e-9)continue;const t=(x*dy-y*dx)/det,w=(x*v-y*u)/det;if(t>=0&&w>=-1e-8&&w<=1+1e-8)distance=Math.min(distance,t);}
  return Number.isFinite(distance)?{u:u*distance,v:v*distance}:{u,v};
 }
+function sharedAttachmentRotation(target){return Number(target.kind==='numbered-note'||target.assemblyRotation!=null?target.assemblyRotation:target.drawingRotation??target.rotation)||0;}
 function sharedAttachedEndpoint(source,which){
  const anchor=source.objectAttachments?.[which];if(!anchor)return null;
  const target=(anchor.kind==='annotation'?annotations:nodes).find(v=>v.id===anchor.id);
  if(!target)return null;
- const angle=(Number(target.rotation)||0)*Math.PI/180,scale=target.kind==='numbered-note'?Math.max(16,Math.min(100,Number(target.symbolSize)||30))/2:1;
+ const angle=sharedAttachmentRotation(target)*Math.PI/180,scale=target.kind==='numbered-note'?Math.max(16,Math.min(100,Number(target.symbolSize)||30))/2:1;
  const {u,v}=target.kind==='numbered-note'?numberedAttachmentBoundary(target,anchor.u,anchor.v):anchor;
  return {x:Number(target.x)+scale*(u*Math.cos(angle)-v*Math.sin(angle)),y:Number(target.y)+scale*(u*Math.sin(angle)+v*Math.cos(angle))};
 }
 function syncRigidObjectAttachment(source){
  const a=source.rigidObjectAttachment;if(!a)return;
  const target=(a.kind==='annotation'?annotations:nodes).find(v=>v.id===a.id);if(!target)return;
- const x=Number(target.x),y=Number(target.y),angle=Number(target.kind?target.rotation:target.drawingRotation)||0;
+ const x=Number(target.x),y=Number(target.y),angle=sharedAttachmentRotation(target);
  const previous=a.pose;if(!previous){a.pose={x,y,angle};return;}
  if(x===previous.x&&y===previous.y&&angle===previous.angle)return;
  const rad=(angle-previous.angle)*Math.PI/180,c=Math.cos(rad),q=Math.sin(rad);
@@ -10533,11 +10534,11 @@ $('svg').addEventListener('pointerdown',e=>{
  const kind=hit.hasAttribute('data-annotation')?'annotation':'node',id=Number(hit.getAttribute('data-'+kind));
  const target=(kind==='annotation'?annotations:nodes).find(v=>v.id===id);
  if(!source||!target){pendingObjectAttachment=null;return;}
- const p=xy(e),angle=(Number(target.rotation)||0)*Math.PI/180,scale=target.kind==='numbered-note'?Math.max(16,Math.min(100,Number(target.symbolSize)||30))/2:1;
+ const p=xy(e),angle=sharedAttachmentRotation(target)*Math.PI/180,scale=target.kind==='numbered-note'?Math.max(16,Math.min(100,Number(target.symbolSize)||30))/2:1;
  const dx=p.x-Number(target.x),dy=p.y-Number(target.y);
  if(!Number.isFinite(dx)||!Number.isFinite(dy))return;
  beginRectangleHistory();
- if(pending.which==='rigid'){delete source.objectAttachments;source.rigidObjectAttachment={kind,id,pose:{x:Number(target.x),y:Number(target.y),angle:Number(target.kind?target.rotation:target.drawingRotation)||0}};}else{delete source.rigidObjectAttachment;source.objectAttachments??={};source.objectAttachments[pending.which]={kind,id,u:(dx*Math.cos(angle)+dy*Math.sin(angle))/scale,v:(-dx*Math.sin(angle)+dy*Math.cos(angle))/scale};}
+ if(pending.which==='rigid'){delete source.objectAttachments;source.rigidObjectAttachment={kind,id,pose:{x:Number(target.x),y:Number(target.y),angle:sharedAttachmentRotation(target)}};}else{delete source.rigidObjectAttachment;source.objectAttachments??={};source.objectAttachments[pending.which]={kind,id,u:(dx*Math.cos(angle)+dy*Math.sin(angle))/scale,v:(-dx*Math.sin(angle)+dy*Math.cos(angle))/scale};}
  pendingObjectAttachment=null;selected=pending.selection;render();endRectangleHistory();
  $('status').textContent='Endpoint attached.';
 },true);
