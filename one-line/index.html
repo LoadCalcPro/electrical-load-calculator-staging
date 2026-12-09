@@ -2218,7 +2218,7 @@ const planSymbolPlacementNames=new Set([
  "Factory Mounted Disconnect",
  "Enclosed Circuit Breaker"
 ]);
-function hasActualPlanFootprint(node){return !!node&&(hasActualPlanFootprint(node)||(node.type==='plansymbol'&&['Meter','Electrical Panel Symbol'].includes(node.equipmentSubtype||node.name)));}
+function hasActualPlanFootprint(node){return !!node&&(['planpanel','plantransformer','plangenerator','planclearance'].includes(node.type)||(node.type==='plansymbol'&&['Meter','Electrical Panel Symbol'].includes(node.equipmentSubtype||node.name)));}
 function equipmentPlacementScale(node){
  const scale=Number(node.placementScale);
  return Number.isFinite(scale)&&scale>0?scale:1;
