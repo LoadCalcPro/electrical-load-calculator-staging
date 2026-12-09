@@ -92,7 +92,7 @@ body[data-drawing-view="plan"] #equipmentLibrary .equipment-category:first-child
 .equipment-category:not(.plan-category):not(.ladder-category) .category-items button span{font-size:22px;line-height:1.1}.hint{font-size:12px;color:#5b708c;padding:12px;line-height:1.5}.center{display:flex;flex-direction:column;gap:10px;min-width:0}.project-meta-collapse{background:white;border:1px solid #d7e0ed;border-radius:14px;overflow:hidden}.project-meta-collapse>summary{cursor:pointer;padding:13px 15px;font-size:13px;font-weight:700;color:#12253d;list-style:revert}.project-meta-collapse[open]>summary{border-bottom:1px solid #d7e0ed}.project-meta-collapse .meta{border:0;border-radius:0}.meta{background:white;border:1px solid #d7e0ed;border-radius:14px;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:9px}.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#506782;font-weight:bold;letter-spacing:.4px}.field input,.field select{width:100%;border:1px solid #d6e0ee;border-radius:8px;padding:10px;color:#12253d;background:white;font-weight:normal;letter-spacing:0}.workspace{background:#e9eef6;border:1px solid #d7e0ed;border-radius:14px;padding:12px;display:flex;flex-direction:column;min-height:350px;flex:1;min-width:0}.toolbar{display:flex;flex-direction:column;align-items:stretch;gap:7px;margin-bottom:9px}.toolbar-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}.toolbar-drawing{padding-bottom:6px}
 /* Compact drawing controls: preserve working area and keep Sheet on the zoom row. */
 .toolbar-row{gap:5px}
-.toolbar-row>button,.toolbar-row>details>summary{box-sizing:border-box;padding:6px 9px;font-size:13px;white-space:nowrap;min-height:var(--drawing-toolbar-height,32px);height:var(--drawing-toolbar-height,32px)}
+.toolbar-row>button,.toolbar-row>details>summary,#drawingStickyToolbar #snapToggle{box-sizing:border-box;padding:6px 9px;font-size:13px;white-space:nowrap;min-height:var(--drawing-toolbar-height);height:var(--drawing-toolbar-height);max-height:var(--drawing-toolbar-height);border-radius:6px}
 .toolbar-row .connect-route-toolbar select{width:140px;min-height:32px;font-size:13px}
 .toolbar-row #paper{width:100px;min-height:32px;padding:4px 6px;font-size:13px}
 .toolbar-view #planScaleControl{font-size:13px;gap:5px;color:inherit}
@@ -12261,7 +12261,7 @@ select.shared-pattern-original{display:none!important}
 :root{--drawing-toolbar-height:32px}
 #drawingStickyToolbar{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:5px}
 #drawingStickyToolbar>.toolbar-row{display:contents}
-#drawingStickyToolbar #snapToggle{box-sizing:border-box;height:var(--drawing-toolbar-height)!important;min-height:var(--drawing-toolbar-height)!important;max-height:var(--drawing-toolbar-height)!important;color:#000!important;display:inline-flex;align-items:center;justify-content:center;padding-block:0!important;border-radius:6px!important}
+#drawingStickyToolbar #snapToggle{color:#000!important;display:inline-flex;align-items:center;justify-content:center;padding-block:0!important}
 #drawingStickyToolbar .drawing-icon-tools{display:inline-flex;align-items:center;gap:4px;flex:none}
 #drawingStickyToolbar .drawing-icon-tools button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:var(--drawing-toolbar-height);height:var(--drawing-toolbar-height);padding:0}
 #drawingStickyToolbar .drawing-icon-tools svg{width:18px;height:18px;pointer-events:none}
