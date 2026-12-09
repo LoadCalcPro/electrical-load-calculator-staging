@@ -2647,10 +2647,7 @@ function renderMeasuredAreaProperties(){
   const el=$('svg')?.querySelector('[data-area-label="'+route.id+'"]');el?.setAttribute('font-size',String(value));
  });
  label.appendChild(size);section.appendChild(label);
- const thicknessLabel=document.createElement('label');thicknessLabel.className='field';thicknessLabel.textContent='Drawing line thickness';
- const shared=window.LoadCalcDrawingCapabilities;const thickness=createPhysicalWeightPicker(route.lineWeightMm??shared?.nominalSheetWeightMm(measurementThickness(route.lineWeight),drawingPaperDimensions($('paper').value)[0])??.25);
- if(thickness){thickness.onchange=()=>{route.lineWeightMm=Number(thickness.value);renderCanvasOnly();};thicknessLabel.appendChild(thickness);section.appendChild(thicknessLabel);}
- const note=document.createElement('div');note.textContent='Drag the measurement text to move it independently of the area outline.';note.style.cssText='font-size:12px;margin-top:6px';section.appendChild(note);
+ const weight=document.createElement('div');weight.innerHTML=universalDrawingProperties.lineWeight(route);section.append(weight);universalDrawingProperties.bindLineWeight(weight,route);
  host.appendChild(section);
  mountAreaCalibration(host,route);
 }
@@ -4263,7 +4260,7 @@ function mountUniversalWeightPresets(weight,item){
  if(!weight||!item||!shared?.nominalSheetWeightUnits||weight.dataset.universalPresets||weight.dataset.universalPhysicalWeight)return;
  // All supported targets share one selector; grouped conductors delegate to their active selection.
  const targetKind=selected?.kind;
- if(!['node','wire','line','polyroute','annotation'].includes(targetKind)||selected.id!==item.id||item.type==='planwall'||item.type==='room'||(targetKind==='annotation'&&(item.originalOCR||item.ocrExtracted||item.kind==='group-outline')))return;
+ if(!['node','wire','line','polyroute','annotation','measured-area'].includes(targetKind)||selected.id!==item.id||item.type==='planwall'||item.type==='room'||(targetKind==='annotation'&&(item.originalOCR||item.ocrExtracted||item.kind==='group-outline')))return;
  const label=weight.matches('label')?weight:weight.closest('label');if(!label)return;
  const width=()=>drawingPaperDimensions($('paper').value)[0];
  const current=shared.effectivePhysicalWeightMm(item)??shared.nominalSheetWeightMm(targetKind==='annotation'?(item.kind==='numbered-note'?1.1:Math.max(.5,Number(item.lineWidth)||1)):item.kind==='revision-shape'?(item.width||1):weightFor(item),width());
@@ -4280,7 +4277,7 @@ function mountUniversalWeightPresets(weight,item){
   if(equipmentDefault&&picker.value==='default'){item.lineWeightSource='default';item.lineWeightMm=shared.defaultPhysicalWeight(role);renderCanvasOnly();return;}
   const mm=Number(picker.value);
   if(!shared.PROFESSIONAL_LINE_WEIGHTS_MM.includes(mm))return;
-  if(targetKind==='line'||(targetKind==='polyroute'&&item.kind==='polyline'&&!item.planConduit)){$('textInspector').applySelectedPhysicalWeight?.(mm);return;}
+  if(targetKind==='line'||(targetKind==='polyroute'&&item.kind==='polyline'&&!item.planConduit)){if($('textInspector').applySelectedPhysicalWeight?.(mm))return;}
   item.lineWeightMm=mm;item.lineStyle='custom';if(equipmentDefault)item.lineWeightSource='custom';
   renderCanvasOnly();
  });
