@@ -5382,9 +5382,21 @@ function sharedAttachedEndpoint(source,which){
  const {u,v}=target.kind==='numbered-note'?numberedAttachmentBoundary(target,anchor.u,anchor.v):anchor;
  return {x:Number(target.x)+scale*(u*Math.cos(angle)-v*Math.sin(angle)),y:Number(target.y)+scale*(u*Math.sin(angle)+v*Math.cos(angle))};
 }
+function syncRigidObjectAttachment(source){
+ const a=source.rigidObjectAttachment;if(!a)return;
+ const target=(a.kind==='annotation'?annotations:nodes).find(v=>v.id===a.id);if(!target)return;
+ const x=Number(target.x),y=Number(target.y),angle=Number(target.kind?target.rotation:target.drawingRotation)||0;
+ const previous=a.pose;if(!previous){a.pose={x,y,angle};return;}
+ if(x===previous.x&&y===previous.y&&angle===previous.angle)return;
+ const rad=(angle-previous.angle)*Math.PI/180,c=Math.cos(rad),q=Math.sin(rad);
+ const move=(px,py)=>({x:x+(px-previous.x)*c-(py-previous.y)*q,y:y+(px-previous.x)*q+(py-previous.y)*c});
+ if(source.points){source.points=source.points.map(p=>({...p,...move(p.x,p.y)}));}
+ else{for(const n of [1,2]){const p=move(source['x'+n],source['y'+n]);source['x'+n]=p.x;source['y'+n]=p.y;}}
+ a.pose={x,y,angle};
+}
 function syncObjectAttachments(){
- for(const line of drawnLines){if(line.shapeConnection)continue;for(const [which,n] of [['start',1],['end',2]]){const p=sharedAttachedEndpoint(line,which);if(p){line['x'+n]=p.x;line['y'+n]=p.y;}}}
- for(const route of polyRoutes){if(route.kind!=='polyline'||!route.points?.length)continue;for(const [which,i] of [['start',0],['end',route.points.length-1]]){const p=sharedAttachedEndpoint(route,which);if(p)route.points[i]={...route.points[i],...p};}}
+ for(const line of drawnLines){if(line.shapeConnection)continue;syncRigidObjectAttachment(line);if(line.rigidObjectAttachment)continue;for(const [which,n] of [['start',1],['end',2]]){const p=sharedAttachedEndpoint(line,which);if(p){line['x'+n]=p.x;line['y'+n]=p.y;}}}
+ for(const route of polyRoutes){if(route.kind!=='polyline'||!route.points?.length)continue;syncRigidObjectAttachment(route);if(route.rigidObjectAttachment)continue;for(const [which,i] of [['start',0],['end',route.points.length-1]]){const p=sharedAttachedEndpoint(route,which);if(p)route.points[i]={...route.points[i],...p};}}
 }
 function syncShapeConnections(){
  syncObjectAttachments();
@@ -10510,7 +10522,7 @@ function beginObjectAttachment(which){
 }
 function detachObjectEndpoint(which){
  const source=attachmentSource();if(!source)return;
- syncObjectAttachments();if(source.objectAttachments)delete source.objectAttachments[which];render();
+ syncObjectAttachments();if(which==='rigid')delete source.rigidObjectAttachment;else if(source.objectAttachments)delete source.objectAttachments[which];render();
 }
 $('svg').addEventListener('pointerdown',e=>{
  if(!pendingObjectAttachment||e.button!==0)return;
@@ -10525,7 +10537,7 @@ $('svg').addEventListener('pointerdown',e=>{
  const dx=p.x-Number(target.x),dy=p.y-Number(target.y);
  if(!Number.isFinite(dx)||!Number.isFinite(dy))return;
  beginRectangleHistory();
- source.objectAttachments??={};source.objectAttachments[pending.which]={kind,id,u:(dx*Math.cos(angle)+dy*Math.sin(angle))/scale,v:(-dx*Math.sin(angle)+dy*Math.cos(angle))/scale};
+ if(pending.which==='rigid'){delete source.objectAttachments;source.rigidObjectAttachment={kind,id,pose:{x:Number(target.x),y:Number(target.y),angle:Number(target.kind?target.rotation:target.drawingRotation)||0}};}else{delete source.rigidObjectAttachment;source.objectAttachments??={};source.objectAttachments[pending.which]={kind,id,u:(dx*Math.cos(angle)+dy*Math.sin(angle))/scale,v:(-dx*Math.sin(angle)+dy*Math.cos(angle))/scale};}
  pendingObjectAttachment=null;selected=pending.selection;render();endRectangleHistory();
  $('status').textContent='Endpoint attached.';
 },true);
@@ -10534,7 +10546,7 @@ function openDrawingEditMenu(x,y){
  finishPropertyHistory();
  closeDrawingMenu();
  const entries=[['Undo','Ctrl+Z',()=>applyDrawingHistory(false),!hasDrawingHistory(false)],['Redo','Ctrl+Shift+Z',()=>applyDrawingHistory(true),!hasDrawingHistory(true)],['Cut','Ctrl+X',()=>{if(copyDrawingObject())deleteDrawingObject()},!selected],['Copy','Ctrl+C',()=>copyDrawingObject(),!selected&&!drawingSelectAllPending],['Paste','Ctrl+V',pasteFromDrawingContextMenu,false],['Duplicate','Ctrl+D',duplicateDrawingObject,!selected],['Group','',()=>{const members=nodes.filter(n=>selectedNodeIds.has(n.id)&&!n.locked);if(members.length<2)return;const groups=new Set(members.map(n=>n.objectGroup).filter(Boolean));const g='group-'+next++;for(const n of nodes)if(!n.locked&&(selectedNodeIds.has(n.id)||groups.has(n.objectGroup))){n.objectGroup=g;selectedNodeIds.add(n.id);}render();},selectedNodeIds.size<2],['Ungroup','',()=>{const groups=new Set(nodes.filter(n=>selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)).map(n=>n.objectGroup).filter(Boolean));for(const n of nodes)if(groups.has(n.objectGroup))delete n.objectGroup;render();},!nodes.some(n=>n.objectGroup&&(selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)))],['Save as Custom Symbol','',()=>{},true],['Delete','Delete',()=>deleteDrawingObject(),!selected]];
- const attachment=attachmentSource();if(attachment){entries.splice(entries.length-1,0,['Attach Start','',()=>beginObjectAttachment('start'),false],['Attach End','',()=>beginObjectAttachment('end'),false],['Detach Start','',()=>detachObjectEndpoint('start'),!attachment.objectAttachments?.start],['Detach End','',()=>detachObjectEndpoint('end'),!attachment.objectAttachments?.end]);}
+ const attachment=attachmentSource();if(attachment){entries.splice(entries.length-1,0,['Attach as Unit','',()=>beginObjectAttachment('rigid'),false],['Detach Unit','',()=>detachObjectEndpoint('rigid'),!attachment.rigidObjectAttachment],['Attach Start','',()=>beginObjectAttachment('start'),false],['Attach End','',()=>beginObjectAttachment('end'),false],['Detach Start','',()=>detachObjectEndpoint('start'),!attachment.objectAttachments?.start],['Detach End','',()=>detachObjectEndpoint('end'),!attachment.objectAttachments?.end]);}
  for(const [label,shortcut,action,disabled] of entries){const button=document.createElement('button');button.type='button';button.disabled=disabled;button.style.cssText='display:flex;justify-content:space-between;gap:18px;width:100%;text-align:left;padding:6px 8px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer';const name=document.createElement('span'),key=document.createElement('span');name.textContent=label;key.textContent=shortcut;key.style.opacity='.65';button.append(name,key);button.onclick=()=>{closeDrawingMenu();if(label==='Undo'||label==='Redo'){finishPropertyHistory();action();return;}beginRectangleHistory();try{action();}finally{setTimeout(endRectangleHistory,0);}};drawingMenu.appendChild(button);}
  drawingMenu.style.display='block';drawingMenu.style.left=Math.max(0,Math.min(x,window.innerWidth-drawingMenu.offsetWidth-5))+'px';drawingMenu.style.top=Math.max(0,Math.min(y,window.innerHeight-drawingMenu.offsetHeight-5))+'px';$('drawingEditMenuButton').setAttribute('aria-expanded','true');
 }
