@@ -5361,7 +5361,19 @@ function shapeConnectionRoute(line){
  const middle=Number.isFinite(c.middle)?c.middle:(horizontal?(x1+x2)/2:(y1+y2)/2);
  return horizontal?'M'+x1+' '+y1+' H'+middle+' V'+y2+' H'+x2:'M'+x1+' '+y1+' V'+middle+' H'+x2+' V'+y2;
 }
+function sharedAttachedEndpoint(source,which){
+ const anchor=source.objectAttachments?.[which];if(!anchor)return null;
+ const target=(anchor.kind==='annotation'?annotations:nodes).find(v=>v.id===anchor.id);
+ if(!target)return null;
+ const angle=(Number(target.rotation)||0)*Math.PI/180,scale=target.kind==='numbered-note'?Math.max(16,Math.min(100,Number(target.symbolSize)||30))/2:1;
+ return {x:Number(target.x)+scale*(anchor.u*Math.cos(angle)-anchor.v*Math.sin(angle)),y:Number(target.y)+scale*(anchor.u*Math.sin(angle)+anchor.v*Math.cos(angle))};
+}
+function syncObjectAttachments(){
+ for(const line of drawnLines){if(line.shapeConnection)continue;for(const [which,n] of [['start',1],['end',2]]){const p=sharedAttachedEndpoint(line,which);if(p){line['x'+n]=p.x;line['y'+n]=p.y;}}}
+ for(const route of polyRoutes){if(route.kind!=='polyline'||!route.points?.length)continue;for(const [which,i] of [['start',0],['end',route.points.length-1]]){const p=sharedAttachedEndpoint(route,which);if(p)route.points[i]={...route.points[i],...p};}}
+}
 function syncShapeConnections(){
+ syncObjectAttachments();
  for(const line of drawnLines){
   if(!line.shapeConnection)continue;
   const a=polyRoutes.find(v=>v.id===line.shapeConnection.from&&v.kind==='revision-shape');
