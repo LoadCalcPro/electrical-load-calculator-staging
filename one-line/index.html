@@ -6050,7 +6050,7 @@ function installDeveloperPropertyVisibility(panel,item){
    // Only move registered Properties rows. Never move color palettes,
    // highlight controls, hatch pickers, or selection-mode buttons: those
    // rely on their original wrappers for compact styling and interaction.
-   const movable=present.filter(entry=>entry.field&&
+   const movable=present.filter(entry=>entry.id!=='equipmentFill'&&entry.field&&
      (formatting.contains(entry.field)||entry.id==='planFootprint')&&
      !entry.field.matches('[data-equipment-hatch-settings]')&&
      !entry.field.querySelector('[data-equipment-hatch-settings]'));
@@ -6113,7 +6113,7 @@ function installDeveloperPropertyVisibility(panel,item){
    const groups=new Map();
    for(const entry of present){
     const field=entry.field,parent=field?.parentElement;
-    if(!parent||present.some(other=>other!==entry&&other.field?.contains(field)))continue;
+    if(!parent||entry.id==='equipmentFill'||present.some(other=>other!==entry&&other.field?.contains(field)))continue;
     if(!groups.has(parent))groups.set(parent,[]);
     groups.get(parent).push(field);
    }
@@ -12077,7 +12077,27 @@ if(location.protocol==='file:'){
     select.tabIndex=-1;select.setAttribute('aria-hidden','true');field.append(row);sync();
  }
  window.mountSharedFillButtons=mountSharedFillButtons;
+ // Shared appearance layout: primary color, highlight, then the intact fill unit.
+ function placeSharedFill(){
+  const inspector=document.getElementById('drawingInspector');if(!inspector)return;
+  const root=inspector.querySelector('#textInspector .shared-text-editor')||inspector.querySelector('#properties .equipment-text-editor')||inspector.querySelector('#properties');
+  if(!root)return;
+  const bars=Array.from(root.querySelectorAll('.shared-property-color-bar')).filter(b=>!b.closest('.shared-property-fill-settings,[data-equipment-hatch-settings]'));
+  const highlight=bars.find(b=>b.querySelector('[aria-label="Highlight Color HEX color"]'));
+  const anchor=highlight||bars[0];if(!anchor)return;
+  const card=anchor.closest('.shared-property-card')||anchor;
+  const select=inspector.querySelector('#properties [data-equipment-fill],#textInspector [data-equipment-fill],#textInspector [data-area-fill],#textInspector [data-note-fill-mode],#properties [data-note-fill-mode],#properties [data-area-fill]');
+  if(!select)return;
+  const field=select.closest('label');if(!field||field.contains(card))return;
+  const unit=field.closest('.revision-area-fill-controls')||field;
+  const settings=unit===field?field.nextElementSibling:null;
+  const dependent=settings?.matches('.shared-property-fill-settings,[data-equipment-hatch-settings],[data-note-fill-settings],[data-universal-fill-settings]')?settings:null;
+  if(unit.contains(card))return;
+  if(card.nextElementSibling!==unit)card.after(unit);
+  if(dependent&&unit.nextElementSibling!==dependent)unit.after(dependent);
+ }
  function enhance(){
+  placeSharedFill();
   for(const id of roots){const root=document.getElementById(id);if(!root)continue;for(const select of root.querySelectorAll('select[data-shared-style],select[data-pt-style],select[data-revision-style]')){const field=select.closest('label');if(!field)continue;const scope=field.closest('.shared-text-editor,.project-text-controls')||root;const toolbar=scope.querySelector('[data-universal-text-alignment]')||document.querySelector('#properties [data-universal-text-alignment],#textInspector [data-universal-text-alignment]');if(toolbar){field.hidden=true;field.style.setProperty('display','none','important');}}}
 
   for(const id of roots){
