@@ -5793,7 +5793,7 @@ function syncEquipmentTextHighlight(info,svg,item,key,defs){
 // Central registry: capability identifiers are independent of drawing item types.
 // Capability restrictions are applied to the shared editor, not separate tool panels.
 const universalPropertyRestrictions=Object.freeze({
- 'straight-measurement':Object.freeze(['#drawingLineCount','#lineGroupSpacing','[data-installation-status]','#lineStraighten'])
+ 'straight-measurement':Object.freeze(['#drawingLineCount','#lineGroupSpacing','[data-installation-status]','#lineStraighten','.shared-endpoint-buttons','[data-line-prop="arrow"]','[data-position-offset-group]'])
 });
 function universalPropertyProfile(item){return item?.measurementType==='straight'?'straight-measurement':item?.kind||item?.type||'';}
 function applyUniversalPropertyRestrictions(item){
