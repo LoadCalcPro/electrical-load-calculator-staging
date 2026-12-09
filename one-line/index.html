@@ -9623,7 +9623,7 @@ function changeDrawingPaperPreservingGeometry(key){
  const oldKey=selectedPaperKey;
  const factor=drawingPaperDimensions(oldKey)[0]/drawingPaperDimensions(key)[0];
  selectDrawingPaper(key);
- if(drawingView==='plan'&&Number.isFinite(factor)&&factor>0&&factor!==1)resizeEntireDrawing(factor,{x:18,y:16},true);
+ if(Number.isFinite(factor)&&factor>0&&factor!==1)resizeEntireDrawing(factor,{x:18,y:16},true);
  updateSheetProportions();
 }
 function showCustomPaperDialog(){
