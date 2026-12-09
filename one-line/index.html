@@ -2360,7 +2360,7 @@ const measureDropdown=document.createElement('span');measureDropdown.id='actualM
 measureDropdown.style.cssText='display:inline-flex;align-items:center;gap:4px;position:relative';
 const measureToggle=document.createElement('button');
 measureToggle.type='button';measureToggle.textContent='Measure';
-measureToggle.title='Choose straight distance or area measurement';
+measureToggle.title='Open Measure Properties';
 const measureOptions=document.createElement('span');
 measureOptions.hidden=true;
 const defaultMeasurementThickness=1.1;
@@ -2371,12 +2371,12 @@ function measurementThickness(value){
  const thickness=Number(value);
  return value!=null&&value!==''&&Number.isFinite(thickness)?Math.max(.4,Math.min(8,thickness)):defaultMeasurementThickness;
 }
-measureOptions.style.cssText='position:absolute;top:calc(100% + 5px);left:0;z-index:80;background:white;border:1px solid #b9cce2;border-radius:7px;padding:6px;box-shadow:0 6px 18px #0002;white-space:nowrap';
+measureOptions.style.setProperty('display','none','important');
 measureDropdown.appendChild(measureToggle);measureDropdown.appendChild(measureOptions);
 measureToolbarAnchor.parentNode.insertBefore(measureDropdown,measureToolbarAnchor);
 measureOptions.append(measureButton,areaMeasureButton);
 measureButton.style.margin='2px';areaMeasureButton.style.margin='2px';
-measureToggle.addEventListener('click',()=>{if(drawingView!=='plan')return;selected=null;selectedNodeIds.clear();measureButton.click();render();});
+measureToggle.addEventListener('click',()=>{if(drawingView!=='plan')return;selected=null;selectedNodeIds.clear();measureButton.click();render();props();});
 [measureButton,areaMeasureButton].forEach(button=>button.addEventListener('click',()=>{if(measureToggle.style.display!=='none')measureOptions.hidden=true;}));
 // Preserve the old measurementMenu as a container for existing per-area deletion controls.
 measureButton.parentNode.insertBefore(measurementMenu,measureButton.nextSibling);
@@ -12283,9 +12283,9 @@ body:not([data-drawing-view="plan"]) #drawingStickyToolbar #drawingCircuitSplit{
 function compactToolbar(){
 const root=document.getElementById('drawingStickyToolbar');if(!root||root.dataset.compactReady)return;root.dataset.compactReady='1';
 const by=id=>document.getElementById(id);
-const groups=[['Connect',['newConnectionStyle']],['Circuit',['homeRunMode']],['Measure',['actualMeasureDropdown']],['Import',['insertReport','fitImportedDrawing','calibrateBackground','recognizeWall','removeRecognizedWall','scanDrawingDimensions','editOriginalOCR','scanSelectedSheets','editOriginalSelectedSheets','recognizedDimensions']],['View',['zoomSelection','gridToggle','manageBackgrounds','guideControls']],['Page Size',['paper','planScaleControl']]];
+const groups=[['Connect',['newConnectionStyle']],['Circuit',['homeRunMode']],['Import',['insertReport','fitImportedDrawing','calibrateBackground','recognizeWall','removeRecognizedWall','scanDrawingDimensions','editOriginalOCR','scanSelectedSheets','editOriginalSelectedSheets','recognizedDimensions']],['View',['zoomSelection','gridToggle','manageBackgrounds','guideControls']],['Page Size',['paper','planScaleControl']]];
 for(const [name,ids] of groups){
-const els=ids.map(id=>{const e=by(id);if(!e)return null;if(id==='newConnectionStyle'||id==='paper')return e.closest('label');if(id==='calibrateBackground')return e.parentElement;if(id==='actualMeasureDropdown'){const options=e.lastElementChild;options.hidden=false;options.style.cssText='display:flex;flex-direction:column;gap:4px';e.firstElementChild.style.display='none';e.style.display='block';return e;}return e;}).filter(Boolean);
+const els=ids.map(id=>{const e=by(id);if(!e)return null;if(id==='newConnectionStyle'||id==='paper')return e.closest('label');if(id==='calibrateBackground')return e.parentElement;return e;}).filter(Boolean);
 if(!els.length)continue;
 const d=document.createElement('details');d.className='compact-tool-menu';
 const h=document.createElement('summary'),p=document.createElement('div');
