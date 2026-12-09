@@ -8247,13 +8247,16 @@ function finalizeSharedLineAppearance(){
  const pattern=inspector.querySelector(selected.kind==='line'?'#linePattern':'#polyPattern')?.closest('label.field');
  const weight=inspector.querySelector('[data-weight-value]')?.closest('label.field');
  const target=root.querySelector('[data-conductor-target]')?.parentElement;
- if(!pattern||!weight||!target)return;
+ if(!pattern||!weight)return;
+ const endpointBlock=inspector.querySelector('.shared-endpoint-buttons');
+ if(!target){if(endpointBlock){const arrowRow=endpointBlock.previousElementSibling;const before=arrowRow?.matches('label.field')?arrowRow:endpointBlock;before.before(pattern,weight);}return;}
  if(selected.kind==='line'){
  const count=inspector.querySelector('#drawingLineCount')?.closest('label');
  const start=count?.parentElement?.classList.contains('shared-text-grid')?count.parentElement:count||target;
  if(!root.querySelector('[data-shared-line-heading]')){const h=sharedLineSectionHeading('Line Properties');h.dataset.sharedLineHeading='1';start.before(h);}
  }
  target.after(pattern);pattern.after(weight);
+ if(selected.kind==='polyroute'&&endpointBlock){const arrowRow=endpointBlock.previousElementSibling;if(arrowRow?.matches('label.field')&&arrowRow.querySelector('select[data-endpoint-mounted]'))weight.after(arrowRow,endpointBlock);else weight.after(endpointBlock);}
  if(selected.kind==='line'){
  const arrow=inspector.querySelector('[data-line-prop="arrow"]')?.closest('label');
  const endpoint=arrow?.nextElementSibling?.matches('.shared-endpoint-buttons')?arrow.nextElementSibling:inspector.querySelector('.shared-endpoint-buttons');
