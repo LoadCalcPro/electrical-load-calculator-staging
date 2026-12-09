@@ -2637,8 +2637,8 @@ function renderMeasuredAreaProperties(){
  const heading=document.createElement('summary');heading.textContent='Area Properties';section.append(heading);
  const palette=document.createElement('div');section.append(palette);
  const highlightOpacity=universalDrawingProperties.opacity('Highlight opacity',()=>drawingOpacity(route.highlightOpacity,50),v=>{route.highlightOpacity=v;renderCanvasOnly();});
- universalDrawingProperties.colorRows(palette,()=>route.color||'#dc2626',v=>{route.color=route.labelColor=v;renderCanvasOnly();},()=>route.highlight||'',v=>{route.highlight=v;highlightOpacity.setEnabled(!!v);renderCanvasOnly();},{compactCard:true});
- const colorOpacity=universalDrawingProperties.opacity('Color opacity',()=>drawingOpacity(route.opacity),v=>{route.opacity=route.labelOpacity=v;renderCanvasOnly();});
+ const syncPalette=universalDrawingProperties.colorRows(palette,()=>route.areaTextTarget==='measurement'?(route.labelColor||route.color||'#dc2626'):route.color||'#dc2626',v=>{if(route.areaTextTarget==='measurement')route.labelColor=v;else route.color=v;renderCanvasOnly();},()=>route.highlight||'',v=>{route.highlight=v;highlightOpacity.setEnabled(!!v);renderCanvasOnly();},{compactCard:true});
+ const colorOpacity=universalDrawingProperties.opacity('Color opacity',()=>drawingOpacity(route.areaTextTarget==='measurement'?route.labelOpacity:route.opacity),v=>{if(route.areaTextTarget==='measurement')route.labelOpacity=v;else route.opacity=v;renderCanvasOnly();});
  universalDrawingProperties.compactOpacity(palette,colorOpacity,highlightOpacity);
  highlightOpacity.setEnabled(!!route.highlight);
  const fillHost=document.createElement('div');section.append(fillHost);
@@ -2652,9 +2652,12 @@ function renderMeasuredAreaProperties(){
  const pair=document.createElement('div');universalDrawingProperties.fontPair(pair,family.closest('label'),size.closest('label'));section.append(pair);
  family.value=route.labelFontFamily||'Arial';family.onchange=()=>{route.labelFontFamily=family.value;renderCanvasOnly();};
  size.value=route.labelFontSize||12;size.oninput=()=>{if(size.valueAsNumber>=1&&size.valueAsNumber<=144){route.labelFontSize=size.valueAsNumber;renderCanvasOnly();}};
- const measurement=document.createElement('div');measurement.className='field';measurement.innerHTML='<div class="shared-selected-label">Measurement</div><div style="display:flex;justify-content:space-between;gap:8px"><span>Area</span><output data-area-result></output></div><div style="display:flex;justify-content:space-between;gap:8px"><span>Perimeter</span><output data-perimeter-result></output></div>';measurement.querySelector('[data-area-result]').textContent=Number(route.squareFeet).toFixed(1)+' ft²';measurement.querySelector('[data-perimeter-result]').textContent=Number(route.perimeterFeet).toFixed(1)+' ft';section.append(measurement);
+ const measurement=document.createElement('label');measurement.className='field';measurement.textContent='Measurement';const result=document.createElement('input');result.type='text';result.readOnly=true;result.value=Number(route.squareFeet).toFixed(1)+' ft² | '+Number(route.perimeterFeet).toFixed(1)+' ft perimeter';result.setAttribute('aria-label','Measurement — select to format');measurement.append(result);section.append(measurement);
+ const selectMeasurement=()=>{route.areaTextTarget='measurement';result.style.outline='2px solid #168c9a';syncPalette();colorOpacity.sync();};
+ result.addEventListener('focus',selectMeasurement);result.addEventListener('click',selectMeasurement);
+
  const label=document.createElement('label');label.className='field';label.textContent='Drawing Label';
- const field=document.createElement('textarea');field.value=route.label||'';field.oninput=()=>{route.label=field.value;renderCanvasOnly();};label.append(field);section.append(label);
+ const field=document.createElement('textarea');field.value=route.label||'';field.oninput=()=>{route.label=field.value;renderCanvasOnly();};label.append(field);section.append(label);field.addEventListener('focus',()=>{route.areaTextTarget='label';result.style.outline='';syncPalette();colorOpacity.sync();});
  const rotation=document.createElement('label');rotation.className='field';rotation.innerHTML='Rotation (degrees)<input type="number" min="-360" max="360" step="1" data-area-label-rotation>';const angle=rotation.querySelector('input');angle.value=route.labelAngle||0;angle.oninput=()=>{if(Number.isFinite(angle.valueAsNumber)){route.labelAngle=angle.valueAsNumber;renderCanvasOnly();}};section.append(rotation);
  const pattern=document.createElement('div');pattern.innerHTML=universalDrawingProperties.linePattern(route).replace('Equipment outline pattern','Line pattern');section.append(pattern);universalDrawingProperties.bindLinePattern(pattern,route);
  const weight=document.createElement('div');weight.innerHTML=universalDrawingProperties.lineWeight(route).replace('Line Weight','Drawing line thickness');section.append(weight);universalDrawingProperties.bindLineWeight(weight,route);
