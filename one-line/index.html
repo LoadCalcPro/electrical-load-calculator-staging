@@ -4815,6 +4815,7 @@ function enforceSharedConductorEndpoints(attachedPath,alignedMeterPath,terminalG
  for(const [end,node,other] of [['from',a,b],['to',b,a]]){
  const portId=sharedConnectionTerminalId(w,end),group=sharedConnectionTerminalGroup(node,w,end);
  const explicit=sharedResolvedConnectionPort(node,parallel,end);
+ if(node.equipmentSubtype==='Bidirectional Utility Meter'&&!explicit&&!group)continue; // Preserve the circular boundary fitted by fitCircularMeterPorts.
  if(w.routeStyle!=='manual'&&!node.junctionPoints&&!explicit&&!(group&&portId===group.id&&i<group.points.length))continue;
  const target=wirePortHandle(node,other,parallel,end);
  if(!Number.isFinite(target?.x)||!Number.isFinite(target?.y))continue;
