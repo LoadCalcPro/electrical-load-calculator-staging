@@ -10475,16 +10475,49 @@ function deleteDrawingObject(){
 $('svg').addEventListener('contextmenu',e=>{
  // Right-click is always the familiar edit action, even after using Connect or Add.
  if(mode!=='select'){mode='select';start=null;connectStartSide=null;}
- const hit=e.target.closest('[data-node],[data-annotation],[data-personal-image],[data-wire],[data-drawn-line]');
- if(hit){const kind=hit.hasAttribute('data-node')?'node':hit.hasAttribute('data-annotation')?'annotation':hit.hasAttribute('data-wire')?'wire':hit.hasAttribute('data-drawn-line')?'line':'personalImage';const id=kind==='personalImage'?hit.dataset.personalImage:Number(kind==='line'?hit.dataset.drawnLine:hit.dataset[kind]);const item=kind==='node'?nodes.find(v=>v.id===id):kind==='annotation'?annotations.find(v=>v.id===id):kind==='wire'?wires.find(v=>v.id===id):kind==='line'?drawnLines.find(v=>v.id===id):personalImages.find(v=>v.kind===id);if(item?.locked){e.preventDefault();return;}if(!(kind==='node'&&selectedNodeIds.has(id)&&selectedNodeIds.size>1)&&!(kind==='line'&&selectedLineIds.has(id)&&selectedLineIds.size>1)){selected={kind,id};selectedLineIds.clear();selectedNodeIds.clear();if(kind==='line')selectedLineIds.add(id);}render(true);}else{selected=null;selectedLineIds.clear();selectedNodeIds.clear();render(true);}
+ const hit=e.target.closest('[data-node],[data-annotation],[data-personal-image],[data-wire],[data-drawn-line],[data-polyroute]');
+ if(hit){const kind=hit.hasAttribute('data-node')?'node':hit.hasAttribute('data-annotation')?'annotation':hit.hasAttribute('data-wire')?'wire':hit.hasAttribute('data-drawn-line')?'line':hit.hasAttribute('data-polyroute')?'polyroute':'personalImage';const id=kind==='personalImage'?hit.dataset.personalImage:Number(kind==='line'?hit.dataset.drawnLine:hit.dataset[kind]);const item=kind==='node'?nodes.find(v=>v.id===id):kind==='annotation'?annotations.find(v=>v.id===id):kind==='wire'?wires.find(v=>v.id===id):kind==='line'?drawnLines.find(v=>v.id===id):kind==='polyroute'?polyRoutes.find(v=>v.id===id):personalImages.find(v=>v.kind===id);if(item?.locked){e.preventDefault();return;}if(!(kind==='node'&&selectedNodeIds.has(id)&&selectedNodeIds.size>1)&&!(kind==='line'&&selectedLineIds.has(id)&&selectedLineIds.size>1)){selected={kind,id};selectedLineIds.clear();selectedNodeIds.clear();if(kind==='line')selectedLineIds.add(id);}render(true);}else{selected=null;selectedLineIds.clear();selectedNodeIds.clear();render(true);}
  e.preventDefault();closeDrawingMenu();
  openDrawingEditMenu(e.clientX,e.clientY);
 
 });
+let pendingObjectAttachment=null;
+function attachmentSource(selection=selected){
+ if(selection?.kind==='line')return drawnLines.find(v=>v.id===selection.id&&!v.shapeConnection&&!v.locked);
+ if(selection?.kind==='polyroute')return polyRoutes.find(v=>v.id===selection.id&&v.kind==='polyline'&&!v.locked);
+}
+function beginObjectAttachment(which){
+ if(!attachmentSource())return;
+ pendingObjectAttachment={selection:{...selected},which};
+ $('status').textContent='Click the attachment point on a numbered note or equipment.';
+}
+function detachObjectEndpoint(which){
+ const source=attachmentSource();if(!source)return;
+ syncObjectAttachments();if(source.objectAttachments)delete source.objectAttachments[which];render();
+}
+$('svg').addEventListener('pointerdown',e=>{
+ if(!pendingObjectAttachment||e.button!==0)return;
+ const hit=e.target.closest('[data-annotation],[data-node]');
+ if(!hit)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ const pending=pendingObjectAttachment,source=attachmentSource(pending.selection);
+ const kind=hit.hasAttribute('data-annotation')?'annotation':'node',id=Number(hit.getAttribute('data-'+kind));
+ const target=(kind==='annotation'?annotations:nodes).find(v=>v.id===id);
+ if(!source||!target){pendingObjectAttachment=null;return;}
+ const p=xy(e),angle=(Number(target.rotation)||0)*Math.PI/180,scale=target.kind==='numbered-note'?Math.max(16,Math.min(100,Number(target.symbolSize)||30))/2:1;
+ const dx=p.x-Number(target.x),dy=p.y-Number(target.y);
+ if(!Number.isFinite(dx)||!Number.isFinite(dy))return;
+ beginRectangleHistory();
+ source.objectAttachments??={};source.objectAttachments[pending.which]={kind,id,u:(dx*Math.cos(angle)+dy*Math.sin(angle))/scale,v:(-dx*Math.sin(angle)+dy*Math.cos(angle))/scale};
+ pendingObjectAttachment=null;selected=pending.selection;render();endRectangleHistory();
+ $('status').textContent='Endpoint attached.';
+},true);
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&pendingObjectAttachment){pendingObjectAttachment=null;$('status').textContent='Attachment cancelled.';}},true);
 function openDrawingEditMenu(x,y){
  finishPropertyHistory();
  closeDrawingMenu();
  const entries=[['Undo','Ctrl+Z',()=>applyDrawingHistory(false),!hasDrawingHistory(false)],['Redo','Ctrl+Shift+Z',()=>applyDrawingHistory(true),!hasDrawingHistory(true)],['Cut','Ctrl+X',()=>{if(copyDrawingObject())deleteDrawingObject()},!selected],['Copy','Ctrl+C',()=>copyDrawingObject(),!selected&&!drawingSelectAllPending],['Paste','Ctrl+V',pasteFromDrawingContextMenu,false],['Duplicate','Ctrl+D',duplicateDrawingObject,!selected],['Group','',()=>{const members=nodes.filter(n=>selectedNodeIds.has(n.id)&&!n.locked);if(members.length<2)return;const groups=new Set(members.map(n=>n.objectGroup).filter(Boolean));const g='group-'+next++;for(const n of nodes)if(!n.locked&&(selectedNodeIds.has(n.id)||groups.has(n.objectGroup))){n.objectGroup=g;selectedNodeIds.add(n.id);}render();},selectedNodeIds.size<2],['Ungroup','',()=>{const groups=new Set(nodes.filter(n=>selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)).map(n=>n.objectGroup).filter(Boolean));for(const n of nodes)if(groups.has(n.objectGroup))delete n.objectGroup;render();},!nodes.some(n=>n.objectGroup&&(selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)))],['Save as Custom Symbol','',()=>{},true],['Delete','Delete',()=>deleteDrawingObject(),!selected]];
+ const attachment=attachmentSource();if(attachment){entries.splice(entries.length-1,0,['Attach Start','',()=>beginObjectAttachment('start'),false],['Attach End','',()=>beginObjectAttachment('end'),false],['Detach Start','',()=>detachObjectEndpoint('start'),!attachment.objectAttachments?.start],['Detach End','',()=>detachObjectEndpoint('end'),!attachment.objectAttachments?.end]);}
  for(const [label,shortcut,action,disabled] of entries){const button=document.createElement('button');button.type='button';button.disabled=disabled;button.style.cssText='display:flex;justify-content:space-between;gap:18px;width:100%;text-align:left;padding:6px 8px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer';const name=document.createElement('span'),key=document.createElement('span');name.textContent=label;key.textContent=shortcut;key.style.opacity='.65';button.append(name,key);button.onclick=()=>{closeDrawingMenu();if(label==='Undo'||label==='Redo'){finishPropertyHistory();action();return;}beginRectangleHistory();try{action();}finally{setTimeout(endRectangleHistory,0);}};drawingMenu.appendChild(button);}
  drawingMenu.style.display='block';drawingMenu.style.left=Math.max(0,Math.min(x,window.innerWidth-drawingMenu.offsetWidth-5))+'px';drawingMenu.style.top=Math.max(0,Math.min(y,window.innerHeight-drawingMenu.offsetHeight-5))+'px';$('drawingEditMenuButton').setAttribute('aria-expanded','true');
 }
