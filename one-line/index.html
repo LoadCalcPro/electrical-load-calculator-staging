@@ -12441,7 +12441,7 @@ b.title=full;b.setAttribute('aria-label',full);
 }
 }
 function setup(){shorten();const lib=document.getElementById('library');if(lib)new MutationObserver(shorten).observe(lib,{childList:true,subtree:true});}
-if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
+setup();
 })();
 </script><style>
 #equipmentLibrary .solar-preview-category .category-items>button{min-height:58px;gap:4px;line-height:1.2}
@@ -12492,7 +12492,7 @@ b.classList.add('library-vector-tile');
 }}
 enhance();new MutationObserver(enhance).observe(lib,{childList:true,subtree:true});
 }
-if(document.readyState==='complete')setup();else window.addEventListener('load',setup,{once:true});
+setup();
 })();
 </script><style>
 :is(.compact-tool-menu,.project-menu)>summary,#printToggle,#drawingEditMenuButton{box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px;border:1px solid #b9cce2!important;border-radius:7px!important;background:#fff!important;color:#111!important;padding:3px 7px!important;min-height:var(--drawing-toolbar-height,32px)!important;height:var(--drawing-toolbar-height,32px)!important;font:13px Arial,sans-serif!important;line-height:18px!important;white-space:nowrap!important;cursor:pointer}
