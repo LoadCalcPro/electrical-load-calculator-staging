@@ -5361,12 +5361,25 @@ function shapeConnectionRoute(line){
  const middle=Number.isFinite(c.middle)?c.middle:(horizontal?(x1+x2)/2:(y1+y2)/2);
  return horizontal?'M'+x1+' '+y1+' H'+middle+' V'+y2+' H'+x2:'M'+x1+' '+y1+' V'+middle+' H'+x2+' V'+y2;
 }
+function numberedAttachmentBoundary(target,u,v){
+ const length=Math.hypot(u,v);if(length<1e-8){u=1;v=0;}else{u/=length;v/=length;}
+ let vertices=null;
+ if(target.shape==='square'){const angle=(Number.isFinite(target.symbolRotation)?target.symbolRotation:45)+45;vertices=Array.from({length:4},(_,i)=>{const t=(angle+90*i)*Math.PI/180;return [Math.cos(t),Math.sin(t)];});}
+ else if(target.shape==='triangle')vertices=[[0,-1],[1,1],[-1,1]];
+ else if(target.shape==='hexagon')vertices=Array.from({length:6},(_,i)=>{const t=(i*60-30)*Math.PI/180;return [Math.cos(t),Math.sin(t)];});
+ if(target.shape==='none')return {u:0,v:0};
+ if(!vertices)return {u,v};
+ let distance=Infinity;
+ for(let i=0;i<vertices.length;i++){const [x,y]=vertices[i],[bx,by]=vertices[(i+1)%vertices.length],dx=bx-x,dy=by-y,det=u*dy-v*dx;if(Math.abs(det)<1e-9)continue;const t=(x*dy-y*dx)/det,w=(x*v-y*u)/det;if(t>=0&&w>=-1e-8&&w<=1+1e-8)distance=Math.min(distance,t);}
+ return Number.isFinite(distance)?{u:u*distance,v:v*distance}:{u,v};
+}
 function sharedAttachedEndpoint(source,which){
  const anchor=source.objectAttachments?.[which];if(!anchor)return null;
  const target=(anchor.kind==='annotation'?annotations:nodes).find(v=>v.id===anchor.id);
  if(!target)return null;
  const angle=(Number(target.rotation)||0)*Math.PI/180,scale=target.kind==='numbered-note'?Math.max(16,Math.min(100,Number(target.symbolSize)||30))/2:1;
- return {x:Number(target.x)+scale*(anchor.u*Math.cos(angle)-anchor.v*Math.sin(angle)),y:Number(target.y)+scale*(anchor.u*Math.sin(angle)+anchor.v*Math.cos(angle))};
+ const {u,v}=target.kind==='numbered-note'?numberedAttachmentBoundary(target,anchor.u,anchor.v):anchor;
+ return {x:Number(target.x)+scale*(u*Math.cos(angle)-v*Math.sin(angle)),y:Number(target.y)+scale*(u*Math.sin(angle)+v*Math.cos(angle))};
 }
 function syncObjectAttachments(){
  for(const line of drawnLines){if(line.shapeConnection)continue;for(const [which,n] of [['start',1],['end',2]]){const p=sharedAttachedEndpoint(line,which);if(p){line['x'+n]=p.x;line['y'+n]=p.y;}}}
