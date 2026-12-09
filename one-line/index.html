@@ -5383,6 +5383,7 @@ function sharedAttachedEndpoint(source,which){
  const {u,v}=target.kind==='numbered-note'?numberedAttachmentBoundary(target,anchor.u,anchor.v):anchor;
  return {x:Number(target.x)+scale*(u*Math.cos(angle)-v*Math.sin(angle)),y:Number(target.y)+scale*(u*Math.sin(angle)+v*Math.cos(angle))};
 }
+function hasRigidObjectAttachments(target,kind){return [...drawnLines,...polyRoutes].some(source=>source.rigidObjectAttachment?.kind===kind&&source.rigidObjectAttachment.id===target.id);}
 function syncRigidObjectAttachment(source){
  const a=source.rigidObjectAttachment;if(!a)return;
  const target=(a.kind==='annotation'?annotations:nodes).find(v=>v.id===a.id);if(!target)return;
@@ -5393,6 +5394,7 @@ function syncRigidObjectAttachment(source){
  const move=(px,py)=>({x:x+(px-previous.x)*c-(py-previous.y)*q,y:y+(px-previous.x)*q+(py-previous.y)*c});
  if(source.points){source.points=source.points.map(p=>({...p,...move(p.x,p.y)}));}
  else{for(const n of [1,2]){const p=move(source['x'+n],source['y'+n]);source['x'+n]=p.x;source['y'+n]=p.y;}}
+ if(Number.isFinite(source.curveX)&&Number.isFinite(source.curveY)){const p=move(source.curveX,source.curveY);source.curveX=p.x;source.curveY=p.y;}
  a.pose={x,y,angle};
 }
 function syncObjectAttachments(){
@@ -8478,6 +8480,7 @@ return;} if(selected.kind==='line'){addDrawingLinePalette(item,'line');p.innerHT
  const syncShapes=()=>{const split=shape.value==='split-circle';symbolNumberLabel.firstChild.textContent=split?'Detail Number':'Number / Letter';sheetReferenceLabel.hidden=!split;if(split){if(!sheetReferenceLabel.isConnected)symbolNumberLabel.after(sheetReferenceLabel);sheetReferenceLabel.style.removeProperty('display');}else sheetReferenceLabel.remove();rotationLabel.hidden=false;rotationLabel.style.display=rotationLabel.hidden?'none':'';for(const b of shapeBar.children){const on=b.dataset.noteShapeChoice===shape.value;b.setAttribute('aria-pressed',String(on));b.style.background=on?'#d3e7ff':'white';universalShapeSelectionIndicator(b,on&&activeTarget==='symbol');}};syncShapes();
  const panel=p.querySelector('.numbered-note-panel');const noteWeightRow=document.createElement('label');noteWeightRow.className='field';noteWeightRow.innerHTML='Drawing line thickness<input type="number" value="1.1">';panel.append(noteWeightRow);mountUniversalWeightPresets(noteWeightRow.querySelector('input'),item);panel.style.cssText='display:contents!important';const shapeRow=shapeLabel.parentElement;shapeRow.before(shapeLabel,rotationLabel);shapeRow.style.gridTemplateColumns='1fr';panel.prepend(p.querySelector('[data-note-text]').closest('label'));p.querySelector('.numbered-note-heading')?.remove();for(const row of panel.querySelectorAll('.numbered-note-row'))if(!row.children.length)row.remove();
  editor.append(rotationLabel);
+ if(hasRigidObjectAttachments(item,'annotation')){const row=document.createElement('label');row.className='field';row.innerHTML='Assembly rotation (degrees)<input type="number" step="1" data-assembly-rotation>';const field=row.querySelector('input');field.value=String(sharedAttachmentRotation(item));field.addEventListener('input',()=>{if(!Number.isFinite(field.valueAsNumber))return;item.assemblyRotation=field.valueAsNumber;if(activeTarget==='all')rotationInput.value=field.value;renderCanvasOnly();});rotationInput.addEventListener('input',()=>{field.value=String(sharedAttachmentRotation(item));});rotationLabel.after(row);}
  let noteBoxControls;{const mount=universalCapabilityAdapter(item,'boxSizing','textBox');if(mount){noteBoxControls=mount(item,{active:()=>activeTarget,select:part=>selectPart(part)});editor.append(noteBoxControls);}}
  const offsetRow=document.createElement('div');offsetRow.className='numbered-note-row';offsetRow.innerHTML='<label class="field">Horizontal offset<input type="number" step="1"></label><label class="field">Vertical offset<input type="number" step="1"></label>';editor.append(offsetRow);
  const offsetInputs=Array.from(offsetRow.querySelectorAll('input'));const syncActiveNote=()=>{noteBoxControls?.syncSelection?.();const character=['number','reference'].includes(activeTarget);offsetRow.style.display=character?'':'none';offsetInputs.forEach((input,i)=>{input.value=Number(item[activeTarget+(i?'DY':'DX')])||0;});editor.style.removeProperty('background');for(const [selector,part] of [['[data-note-symbol]','number'],['[data-note-sheet-reference]','reference'],['[data-note-text]','text'],['[data-note-shape]','symbol']]){const label=(p.querySelector(selector)|| (part==='reference'?sheetReferenceLabel.querySelector('input'):null))?.closest('label');if(label){label.style.removeProperty('background');const field=label.querySelector('input,textarea,select');if(field){if(activeTarget===part&&part!=='symbol')field.style.setProperty('background','#d9efeb','important');else field.style.removeProperty('background');}}}};
@@ -10539,8 +10542,8 @@ $('svg').addEventListener('pointerdown',e=>{
  if(!Number.isFinite(dx)||!Number.isFinite(dy))return;
  beginRectangleHistory();
  if(pending.which==='rigid'){delete source.objectAttachments;source.rigidObjectAttachment={kind,id,pose:{x:Number(target.x),y:Number(target.y),angle:sharedAttachmentRotation(target)}};}else{delete source.rigidObjectAttachment;source.objectAttachments??={};source.objectAttachments[pending.which]={kind,id,u:(dx*Math.cos(angle)+dy*Math.sin(angle))/scale,v:(-dx*Math.sin(angle)+dy*Math.cos(angle))/scale};}
- pendingObjectAttachment=null;selected=pending.selection;render();endRectangleHistory();
- $('status').textContent='Endpoint attached.';
+ pendingObjectAttachment=null;if(pending.which==='rigid'){selected={kind,id};if(kind==='annotation')target.selectedNotePart='all';}else selected=pending.selection;render();endRectangleHistory();
+ $('status').textContent=pending.which==='rigid'?'Unit attached. Use Assembly rotation to rotate together.':'Endpoint attached.';
 },true);
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&pendingObjectAttachment){pendingObjectAttachment=null;$('status').textContent='Attachment cancelled.';}},true);
 function openDrawingEditMenu(x,y){
