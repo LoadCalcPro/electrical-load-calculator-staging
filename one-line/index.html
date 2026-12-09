@@ -5793,6 +5793,7 @@ function syncEquipmentTextHighlight(info,svg,item,key,defs){
 // Central registry: capability identifiers are independent of drawing item types.
 // Capability restrictions are applied to the shared editor, not separate tool panels.
 const universalPropertyRestrictions=Object.freeze({
+ 'plandimension':Object.freeze(['[data-installation-status]','[data-equipment-fill]','[data-equipment-hatch-settings]','[data-dimension-angle]','[data-position-offset-group]','.universal-offset-pair','[data-shared-x]','[data-shared-y]']),
  'straight-measurement':Object.freeze(['#drawingLineCount','#lineGroupSpacing','[data-installation-status]','#lineStraighten','.shared-endpoint-buttons','[data-line-prop="arrow"]','[data-position-offset-group]','[data-line-format="labelDX"]','[data-line-format="labelDY"]','[data-shared-x]','[data-shared-y]'])
 });
 function universalPropertyProfile(item){return item?.measurementType==='straight'?'straight-measurement':item?.kind||item?.type||'';}
@@ -7728,7 +7729,7 @@ if(selected?.kind==='polyroute')mountAreaCalibration($('properties'),polyRoutes.
 // Node equipment uses its existing subtype-specific registry unchanged.
 if(selected?.kind==='node'){
  const current=nodes.find(n=>n.id===selected.id);
- if(current)installDeveloperPropertyVisibility($('properties'),current);
+ if(current){applyUniversalPropertyRestrictions(current);installDeveloperPropertyVisibility($('properties'),current);}
 }else if(selected?.kind){
  const selectedCollections={
   line:drawnLines,
