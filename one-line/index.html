@@ -2646,15 +2646,9 @@ function renderMeasuredAreaProperties(){
   const el=$('svg')?.querySelector('[data-area-label="'+route.id+'"]');el?.setAttribute('font-size',String(value));
  });
  label.appendChild(size);section.appendChild(label);
- const thicknessLabel=document.createElement('label');thicknessLabel.className='field';thicknessLabel.textContent='Line Thickness';
- const thickness=document.createElement('input');thickness.type='number';thickness.min='.4';thickness.max='8';thickness.step='.1';thickness.value=String(measurementThickness(route.lineWeight));
- thickness.oninput=()=>{
-  if(!Number.isFinite(thickness.valueAsNumber))return;
-  route.lineWeight=measurementThickness(thickness.valueAsNumber);
-  $('svg').querySelector('[data-measured-area="'+route.id+'"] [data-area-outline]')?.setAttribute('stroke-width',route.lineWeight);
- };
- thickness.onchange=()=>{thickness.value=String(measurementThickness(route.lineWeight));};
- thicknessLabel.appendChild(thickness);section.appendChild(thicknessLabel);
+ const thicknessLabel=document.createElement('label');thicknessLabel.className='field';thicknessLabel.textContent='Drawing line thickness';
+ const shared=window.LoadCalcDrawingCapabilities;const thickness=createPhysicalWeightPicker(route.lineWeightMm??shared?.nominalSheetWeightMm(measurementThickness(route.lineWeight),drawingPaperDimensions($('paper').value)[0])??.25);
+ if(thickness){thickness.onchange=()=>{route.lineWeightMm=Number(thickness.value);renderCanvasOnly();};thicknessLabel.appendChild(thickness);section.appendChild(thicknessLabel);}
  const note=document.createElement('div');note.textContent='Drag the measurement text to move it independently of the area outline.';note.style.cssText='font-size:12px;margin-top:6px';section.appendChild(note);
  host.appendChild(section);
  mountAreaCalibration(host,route);
@@ -2692,7 +2686,7 @@ function finishAreaMeasurement(){
  const squareFeet=Math.abs(twiceArea)/2/(units*units*144);
  const perimeterFeet=perimeter/units/12;
  const id=next++;
- polyRoutes.push({id,kind:'measured-area',points:areaMeasurePoints.map(p=>({...p})),squareFeet,perimeterFeet,lineWeight:newMeasurementThickness});
+ polyRoutes.push({id,kind:'measured-area',points:areaMeasurePoints.map(p=>({...p})),squareFeet,perimeterFeet,lineWeight:newMeasurementThickness,lineWeightMm:newMeasurementWeightMm});
  selected={kind:'measured-area',id};
  $('status').textContent='Area: '+squareFeet.toFixed(1)+' ft²; perimeter: '+perimeterFeet.toFixed(1)+' ft. Saved with drawing; select outline and press Backspace to delete.';
  areaMeasurePoints=[];clearAreaMeasureOverlay();mode='select';svgPrecision.classList.remove('precision-pick');
@@ -2745,7 +2739,7 @@ svgPrecision.addEventListener('pointerdown',e=>{
   // rendering and project JSON serialization handle it consistently.
   const label=feet+' ft '+rem+' in';
   const measuredLine={id:next++,x1:precisionMeasure.start.x,y1:precisionMeasure.start.y,
-   x2:p.x,y2:p.y,width:newMeasurementThickness,lineWeight:newMeasurementThickness,lineStyle:'custom',
+   x2:p.x,y2:p.y,width:newMeasurementThickness,lineWeight:newMeasurementThickness,lineWeightMm:newMeasurementWeightMm,lineStyle:'custom',
    color:'#dc2626',arrow:'both',label,labelFontSize:11,
    labelColor:'#dc2626',strokePattern:'solid',dashed:false,
    measurementType:'straight',measuredInches:inches};
@@ -5409,7 +5403,7 @@ function renderPolyRoutes(){syncShapeConnections();const convertedOutlines=new S
  const active=selected?.kind==='measured-area'&&selected.id===route.id;
  const lx=Number.isFinite(Number(route.labelX))?Number(route.labelX):center.x,ly=Number.isFinite(Number(route.labelY))?Number(route.labelY):center.y;
  const fontSize=Math.max(1,Math.min(144,Number(route.labelFontSize)||12));
- return '<g data-measured-area="'+route.id+'"><polygon points="'+coordinates+'" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke" style="cursor:pointer"/><polygon points="'+coordinates+'" fill="none" stroke="'+(active?'#0d9488':'#dc2626')+'" data-area-outline stroke-width="'+measurementThickness(route.lineWeight)+'" pointer-events="none"/><text data-area-label="'+route.id+'" x="'+lx+'" y="'+ly+'" text-anchor="middle" font-size="'+fontSize+'" font-weight="bold" fill="#b91c1c" pointer-events="all" style="cursor:var(--drawing-move-cursor)">'+Number(route.squareFeet).toFixed(1)+' ft² | '+Number(route.perimeterFeet).toFixed(1)+' ft perimeter</text></g>';
+ return '<g data-measured-area="'+route.id+'"><polygon points="'+coordinates+'" fill="none" stroke="transparent" stroke-width="14" pointer-events="stroke" style="cursor:pointer"/><polygon points="'+coordinates+'" fill="none" stroke="'+(active?'#0d9488':'#dc2626')+'" data-area-outline stroke-width="'+(route.lineWeightMm!=null?weightFor(route):measurementThickness(route.lineWeight))+'" pointer-events="none"/><text data-area-label="'+route.id+'" x="'+lx+'" y="'+ly+'" text-anchor="middle" font-size="'+fontSize+'" font-weight="bold" fill="#b91c1c" pointer-events="all" style="cursor:var(--drawing-move-cursor)">'+Number(route.squareFeet).toFixed(1)+' ft² | '+Number(route.perimeterFeet).toFixed(1)+' ft perimeter</text></g>';
  }if(route.kind==='switch-control'&&Array.isArray(route.fixtureIds)){route.points=route.fixtureIds.map((id,i)=>{const n=nodes.find(n=>n.id===id);if(n)return {x:n.x,y:n.y};const shape=polyRoutes.find(v=>v.id===id&&v.kind==='revision-shape');if(shape){route.fixtureShapeAnchors??={};const anchor=route.fixtureShapeAnchors[i]??(route.fixtureShapeAnchors[i]=shapeSideAnchor(shape,route.points[i]));return shapeConnectionAnchor(shape,anchor);}return route.points[i];}).filter(Boolean);}if(route.kind==='revision-shape'){const points=revisionShapePoints(route),xs=points.map(p=>p.x),ys=points.map(p=>p.y),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y,active=selected?.kind==='polyroute'&&selected.id===route.id;const r=route.roundedCorners?Math.min(8,w/2,h/2):0;const path=route.shape==='cloud'?irregularCloudPath(points):r?`M${x+r} ${y} H${x+w-r} Q${x+w} ${y} ${x+w} ${y+r} V${y+h-r} Q${x+w} ${y+h} ${x+w-r} ${y+h} H${x+r} Q${x} ${y+h} ${x} ${y+h-r} V${y+r} Q${x} ${y} ${x+r} ${y} Z`:'M'+x+' '+y+'h'+w+'v'+h+'h'+(-w)+'Z';const fillMode=route.areaFillMode||'transparent',fillColor=/^#[0-9a-fA-F]{6}$/.test(route.areaFillColor||'')?route.areaFillColor:'#f5d84b',patternId='area-hatch-'+route.id;
  const spacing=Math.max(1,Math.min(60,Number(route.hatchSpacing)||12)),thickness=Math.max(.5,Math.min(8,Number(route.hatchThickness)||1.5)),angle=Number.isFinite(Number(route.hatchAngle))?Number(route.hatchAngle):45;
  const hatchDefs=fillMode==='hatch'?'<defs><pattern id="'+patternId+'" width="'+spacing+'" height="'+spacing+'" patternUnits="userSpaceOnUse" patternTransform="rotate('+angle+')"><path d="M0 0 V'+spacing+'" stroke="'+fillColor+'" stroke-width="'+thickness+'" fill="none"/></pattern></defs>':'';
