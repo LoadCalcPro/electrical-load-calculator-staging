@@ -2357,7 +2357,7 @@ const measureToolbarAnchor=$('fieldMeasureMode');
 measureToolbarAnchor.hidden=true;
 measureToolbarAnchor.style.display='none';
 const measureTools=document.createElement('span');measureTools.id='actualMeasureTools';
-measureTools.style.cssText='display:inline-flex;align-items:center;gap:4px';
+measureTools.style.cssText='display:inline-flex;align-items:center;gap:4px;flex:none;vertical-align:middle';
 const dimensionMeasureButton=document.createElement('button');
 dimensionMeasureButton.type='button';dimensionMeasureButton.textContent='Dimension';dimensionMeasureButton.title='Place an exact-length architectural dimension';
 const defaultMeasurementThickness=1.1;
@@ -2370,6 +2370,7 @@ function measurementThickness(value){
 }
 measureToolbarAnchor.parentNode.insertBefore(measureTools,measureToolbarAnchor);
 measureTools.append(measureButton,areaMeasureButton,dimensionMeasureButton);
+for(const button of [measureButton,areaMeasureButton,dimensionMeasureButton]){button.style.cssText='box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;align-self:center;height:32px;min-height:0;margin:0;padding:0 8px;font-size:13px;line-height:1;white-space:nowrap;';}
 for(const button of [measureButton,areaMeasureButton]){
  button.addEventListener('click',()=>{if(drawingView!=='plan')return;selected=null;selectedNodeIds.clear();clearStraightMeasurePreview();clearAreaMeasureOverlay();},true);
  button.addEventListener('click',()=>{if(drawingView==='plan')queueMicrotask(()=>{render();props();});});
