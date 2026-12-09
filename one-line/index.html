@@ -2581,7 +2581,7 @@ function mountWallConversion(host,route,outline){
    $('status').textContent=walls.length+' '+use+' wall'+(walls.length===1?'':'s')+' created.';
   });
  }
- host.prepend(section);
+ if(route.kind==='measured-area'){const calibration=host.querySelector('[data-calibrate-area]')?.closest('section');if(calibration)calibration.before(section);else host.append(section);}else host.prepend(section);
 }
 function mountAreaCalibration(host,route){
  if(drawingView!=='plan')return;
@@ -2633,10 +2633,12 @@ function renderMeasuredAreaProperties(){
  const route=polyRoutes.find(v=>v.id===selected.id&&v.kind==='measured-area');
  if(!route)return;
  const host=$('properties');if(!host)return;
- const section=document.createElement('div');section.className='plan-area-label-properties';
- section.style.cssText='padding:10px 12px;margin:8px 0;background:#e8f1ff;border-radius:8px';
- const heading=document.createElement('div');heading.textContent='Area Measurement Label';heading.style.cssText='font-weight:600;margin-bottom:8px';section.appendChild(heading);const palette=document.createElement('div');section.append(palette);universalDrawingProperties.colorRows(palette,()=>route.color||'#dc2626',v=>{route.color=v;renderCanvasOnly();},()=>'',()=>{},{colorLabel:'Line Color',noHighlight:true,compactCard:true});
- palette.append(universalDrawingProperties.opacity('Color opacity',()=>drawingOpacity(route.opacity),v=>{route.opacity=v;renderCanvasOnly();}).row);const labelPalette=document.createElement('div');section.append(labelPalette);universalDrawingProperties.colorRows(labelPalette,()=>route.labelColor||'#b91c1c',v=>{route.labelColor=v;renderCanvasOnly();},()=>'',()=>{},{colorLabel:'Text Color',noHighlight:true,compactCard:true});labelPalette.append(universalDrawingProperties.opacity('Text opacity',()=>drawingOpacity(route.labelOpacity),v=>{route.labelOpacity=v;renderCanvasOnly();}).row);
+ const section=document.createElement('details');section.className='equipment-category properties-common plan-area-label-properties';section.open=true;
+ const heading=document.createElement('summary');heading.textContent='Area Properties';section.append(heading);
+ const targets=document.createElement('div');targets.style.cssText='display:flex;gap:4px';section.append(targets);
+ const palette=document.createElement('div');section.append(palette);
+ const sync=()=>{const text=route.selectedNotePart==='text';palette.replaceChildren();universalDrawingProperties.colorRows(palette,()=>text?(route.labelColor||'#b91c1c'):(route.color||'#dc2626'),v=>{route[text?'labelColor':'color']=v;renderCanvasOnly();},()=>'',()=>{},{colorLabel:'Color',noHighlight:true,compactCard:true});palette.append(universalDrawingProperties.opacity('Color opacity',()=>drawingOpacity(route[text?'labelOpacity':'opacity']),v=>{route[text?'labelOpacity':'opacity']=v;renderCanvasOnly();}).row);for(const b of targets.children){const active=b.dataset.part===(text?'text':'outline');b.setAttribute('aria-pressed',String(active));b.style.background=active?'#99e1da':'';}};
+ for(const [part,name] of [['outline','Outline'],['text','Text']]){const b=document.createElement('button');b.type='button';b.dataset.part=part;b.textContent=name;b.style.flex='1';b.onclick=()=>{universalDrawingProperties.setPart(route,part);sync();};targets.append(b);}sync();
  const label=document.createElement('label');label.className='field';label.textContent='Font Size';
  const size=document.createElement('input');size.type='number';size.min='6';size.max='48';size.step='1';size.value=String(route.labelFontSize||12);
  size.addEventListener('input',()=>{
