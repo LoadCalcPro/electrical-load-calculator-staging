@@ -8264,9 +8264,32 @@ let newDrawingPolylineArrow='none';
 function drawingGroupObjects(){
  return Object.entries({node:nodes,line:drawnLines,polyroute:polyRoutes,annotation:annotations,personalImage:personalImages,wire:wires}).flatMap(([kind,items])=>items.map(item=>({kind,item,id:kind==='personalImage'?item.kind:item.id})));
 }
+// Mixed selection is scoped to the active sheet and primary selection.
+let mixedDrawingSelection=[],mixedDrawingPrimary=null,mixedDrawingSheet=null;
+function mixedDrawingActive(){return selected===mixedDrawingPrimary&&mixedDrawingSheet===currentSheetId?mixedDrawingSelection:[];}
+function mixedDrawingPointer(e){
+ if(mode!=='select'||e.button!==0||!(e.ctrlKey||e.metaKey||e.shiftKey))return;
+ const target=e.target.closest('[data-node],[data-drawn-line],[data-annotation],[data-polyroute],[data-personal-image],[data-wire]');
+ if(!target)return;
+ const keys={node:'node',drawnLine:'line',annotation:'annotation',polyroute:'polyroute',personalImage:'personalImage',wire:'wire'};
+ const key=Object.keys(keys).find(k=>target.dataset[k]!==undefined);
+ if(!key)return;
+ const hit=drawingGroupObjects().find(o=>o.kind===keys[key]&&String(o.id)===target.dataset[key]);
+ if(!hit||hit.item.locked)return;
+ const prior=drawingGroupSelection(),exists=prior.some(o=>o.kind===hit.kind&&o.id===hit.id);
+ const members=prior.filter(o=>!(o.kind===hit.kind&&o.id===hit.id)&&!(exists&&hit.item.objectGroup&&o.item.objectGroup===hit.item.objectGroup));
+ if(!exists)members.push(hit);
+ selectedNodeIds.clear();selectedLineIds.clear();
+ for(const o of members){if(o.kind==='node')selectedNodeIds.add(o.id);if(o.kind==='line')selectedLineIds.add(o.id);}
+ const primary=members.at(-1);selected=primary?{kind:primary.kind,id:primary.id}:null;
+ mixedDrawingSelection=members.map(o=>({kind:o.kind,id:o.id}));mixedDrawingPrimary=selected;mixedDrawingSheet=currentSheetId;
+ activeInnerKey=null;drag=null;e.preventDefault();e.stopImmediatePropagation();render();
+}
+$('svg').addEventListener('pointerdown',mixedDrawingPointer,true);
+$('svg').addEventListener('pointerdown',e=>{if(!(e.ctrlKey||e.metaKey||e.shiftKey)){mixedDrawingSelection=[];mixedDrawingPrimary=null;}},true);
 function drawingGroupSelection(){
  const objects=drawingGroupObjects().filter(o=>!o.item.locked);
- const chosen=objects.filter(o=>(o.kind==='node'&&selectedNodeIds.has(o.id))||(o.kind==='line'&&selectedLineIds.has(o.id))||(selected?.id===o.id&&(selected.kind===o.kind||(selected.kind==='measured-area'&&o.kind==='polyroute'))));
+ const chosen=objects.filter(o=>mixedDrawingActive().some(m=>m.kind===o.kind&&m.id===o.id)||(o.kind==='node'&&selectedNodeIds.has(o.id))||(o.kind==='line'&&selectedLineIds.has(o.id))||(selected?.id===o.id&&(selected.kind===o.kind||(selected.kind==='measured-area'&&o.kind==='polyroute'))));
  const groups=new Set(chosen.map(o=>o.item.objectGroup).filter(Boolean));
  return objects.filter(o=>chosen.includes(o)||groups.has(o.item.objectGroup));
 }
