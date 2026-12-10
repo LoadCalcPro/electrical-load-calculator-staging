@@ -4360,7 +4360,7 @@ function preserveEquipmentCircles(markup,n){
 }
 
 function receptacleFaceMarkup(kind){
- if(kind==='Single-gang Decora'||kind==='Two-gang Decora'){const two=kind==='Two-gang Decora',xs=two?[14,46]:[30],w=two?58:36;return '<rect x="'+(30-w/2)+'" y="3" width="'+w+'" height="70" rx="2" fill="none" stroke="currentColor" stroke-width="2.3"/>'+xs.map(x=>'<rect x="'+(x-11)+'" y="13" width="22" height="50" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/>'+[8,68].map(y=>'<circle cx="'+x+'" cy="'+y+'" r="1.4" fill="currentColor"/>').join('')+[23,48].map(y=>'<path d="M'+(x-5)+' '+y+'v8 M'+(x+5)+' '+y+'v8" stroke="currentColor" stroke-width="2.5"/><path d="M'+(x-3)+' '+(y+14)+'q3 -7 6 0v2h-6z" fill="currentColor"/>').join('')).join('');}
+ if(kind==='Single-gang Decora'||kind==='Two-gang Decora'){const two=kind==='Two-gang Decora',xs=two?[14,46]:[30],w=two?68:36;return '<rect x="'+(30-w/2)+'" y="3" width="'+w+'" height="70" rx="2" fill="none" stroke="currentColor" stroke-width="2.3"/>'+xs.map(x=>'<rect x="'+(x-11)+'" y="13" width="22" height="50" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/>'+[8,68].map(y=>'<circle cx="'+x+'" cy="'+y+'" r="1.4" fill="currentColor"/>').join('')+[23,48].map(y=>'<path d="M'+(x-5)+' '+y+'v8 M'+(x+5)+' '+y+'v8" stroke="currentColor" stroke-width="2.5"/><path d="M'+(x-3)+' '+(y+14)+'q3 -7 6 0v2h-6z" fill="currentColor"/>').join('')).join('');}
 
  const o='stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"';
  const outlet=y=>'<circle cx="30" cy="'+y+'" r="12.5" '+o+'/>'+'<path d="M25 '+(y-5)+'v8 M35 '+(y-5)+'v8" '+o+'/>'+'<path d="M27 '+(y+8)+'q3 -6 6 0v2h-6z" fill="currentColor"/>';
@@ -4368,7 +4368,7 @@ function receptacleFaceMarkup(kind){
  const dryer=kind==='30A Twist-Lock Face';return '<circle cx="30" cy="38" r="26" '+o+'/>'+'<path d="M15 31v14 M45 31v14 '+(dryer?'M30 49v10h7':'M30 49v10')+'" stroke="currentColor" stroke-width="4" fill="none"/><path d="M25 24v-4a5 5 0 0 1 10 0v4Z" fill="currentColor"/>';
 }
 function receptacleFaceLibraryButtons(){
- return TEMP_RECEPTACLE_TYPES.map(kind=>'<button type="button" class="receptacle-face-library-button" data-add="plansymbol" data-name="'+kind+'" title="'+(kind==='30A Twist-Lock Face'?'30A Dryer – NEMA 14-30R':kind==='50A Receptacle Face'?'50A Range – NEMA 14-50R':kind)+'" aria-label="'+(kind==='30A Twist-Lock Face'?'30A Dryer Receptacle':kind)+'"><svg viewBox="-4 -4 68 84" aria-hidden="true">'+receptacleFaceMarkup(kind)+'</svg></button>').join('');
+ return TEMP_RECEPTACLE_TYPES.map(kind=>'<button type="button" class="receptacle-face-library-button" data-add="plansymbol" data-name="'+kind+'" title="'+(kind==='30A Twist-Lock Face'?'30A Dryer – NEMA 14-30R':kind==='50A Receptacle Face'?'50A Range – NEMA 14-50R':kind)+'" aria-label="'+(kind==='30A Twist-Lock Face'?'30A Dryer Receptacle':kind)+'"><svg viewBox="-8 -4 76 84" aria-hidden="true">'+receptacleFaceMarkup(kind)+'</svg></button>').join('');
 }
 const shortEquipmentNames={
  "Main Breaker Panel with Feed-Through Lugs": "Main Breaker Panel",
