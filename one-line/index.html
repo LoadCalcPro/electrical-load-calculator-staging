@@ -8261,7 +8261,17 @@ let newConnectRounded=initialRoundedToolSettings.connectDefaultVersion===2&&init
 function restoreRoundedToolSettings(v=rememberedRoundedToolSettings()){newConnectRounded=v.connectDefaultVersion===2&&v.connect===true;newDrawingPolylineCurved=v.polylineDefaultVersion===2&&v.polyline===true;const c=window.newAboveConduitSettings||(window.newAboveConduitSettings={diameter:'',material:'EMT',riseA:0,riseB:0,allowance:0});c.rounded=v.aboveConduitDefaultVersion===2&&v.aboveConduit===true;rememberRoundedToolSettings();}
 let newDrawingPolylineArrow='none';
 // Shared group membership actions. Selection and transforms are expanded separately.
-function drawingGroupMembers(){return nodes.filter(n=>!n.locked&&(selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)));}
+function drawingGroupObjects(){
+ return Object.entries({node:nodes,line:drawnLines,polyroute:polyRoutes,annotation:annotations,personalImage:personalImages,wire:wires}).flatMap(([kind,items])=>items.map(item=>({kind,item,id:kind==='personalImage'?item.kind:item.id})));
+}
+function drawingGroupSelection(){
+ const objects=drawingGroupObjects().filter(o=>!o.item.locked);
+ const chosen=objects.filter(o=>(o.kind==='node'&&selectedNodeIds.has(o.id))||(o.kind==='line'&&selectedLineIds.has(o.id))||(selected?.id===o.id&&(selected.kind===o.kind||(selected.kind==='measured-area'&&o.kind==='polyroute'))));
+ const groups=new Set(chosen.map(o=>o.item.objectGroup).filter(Boolean));
+ return objects.filter(o=>chosen.includes(o)||groups.has(o.item.objectGroup));
+}
+// Existing node transforms remain node-only until mixed-object transforms are ready.
+function drawingGroupMembers(){return drawingGroupSelection().filter(o=>o.kind==='node').map(o=>o.item);}
 function drawingGroupAction(action){
  const members=drawingGroupMembers();
  const groups=new Set(members.map(n=>n.objectGroup).filter(Boolean));
@@ -9985,10 +9995,16 @@ function copyDrawingObject({clipboardData=null,publish=true}={}){
   for(const a of annotations)if(!a.locked)objects.push({kind:'annotation',data:structuredClone(a)});
   for(const im of personalImages)if(!im.locked)objects.push({kind:'personalImage',data:structuredClone(im)});
  }
+ if(!copyAll){
+  for(const o of drawingGroupSelection()){
+   if(!o.item.objectGroup||objects.some(v=>v.kind===o.kind&&(o.kind==='personalImage'?v.data.kind:v.data.id)===o.id))continue;
+   objects.push({kind:o.kind,data:structuredClone(o.item)});
+  }
+ }
  if(objects.length>1){
   // Include only connections whose two endpoints are copied.
   const copiedIds=new Set(objects.filter(o=>o.kind==='node').map(o=>o.data.id));
-  for(const w of wires)if(copiedIds.has(w.from)&&copiedIds.has(w.to))objects.push({kind:'wire',data:structuredClone(w)});
+  for(const w of wires)if(copiedIds.has(w.from)&&copiedIds.has(w.to)&&!objects.some(o=>o.kind==='wire'&&o.data.id===w.id))objects.push({kind:'wire',data:structuredClone(w)});
  }else if(!objects.length&&selected){
   const collections={node:nodes,annotation:annotations,personalImage:personalImages,wire:wires,line:drawnLines,polyroute:polyRoutes,'measured-area':polyRoutes};
   const collection=collections[selected.kind];
