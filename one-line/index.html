@@ -2184,7 +2184,9 @@ function planReceptacleMark([count,mount,shade],line,ink){
  const fill=shade==='center'?'<path d="M-3 -8.485 A9 9 0 0 1 3 -8.485 V8.485 A9 9 0 0 1 -3 8.485 Z" fill="'+ink+'"/>':shade==='right'?'<path d="M3 -8.485 A9 9 0 0 1 3 8.485 Z" fill="'+ink+'"/>':'';
  return fill+(floor?box+circle:emergency?box:circle)+'<path d="'+stems+cross+'" '+line+'/>';
 }
+const planLowVoltageSymbols=new Set(["Security Camera","TV","Data Outlet","Telephone / Data Outlet","Telephone Outlet","Floor Data Outlet","Floor Telephone Outlet","Lighting Control Zone","Lighting Control Panel"]);
 const planSymbolPlacementNames=new Set([
+ ...planLowVoltageSymbols,
  ...Object.keys(additionalPlanReceptacles),
  ...TEMP_RECEPTACLE_TYPES,
  "Basic Square with Split Circle",
@@ -2259,6 +2261,7 @@ function defaultPlanSymbolScale(node){
  const extent=Math.max(box?.width||0,box?.height||0)||Math.max(bounds.l+bounds.r,bounds.t+bounds.b);
  const kind=node.equipmentSubtype||node.name||'';
  const height=box?.height||bounds.t+bounds.b;
+ if(planLowVoltageSymbols.has(kind))return height>0?planSymbolPaperUnits('switch')/height:1;
  const width=box?.width||bounds.l+bounds.r;
  const floor=kind==='Floor Receptacle'||kind.startsWith('Floor Box –')||additionalPlanReceptacles[kind]?.[1]==='floor';
  if(kind==='Receptacle Raceway / Plug Mold'||floor||kind==='Power Pole'||TEMP_RECEPTACLE_TYPES.includes(kind)){
