@@ -8260,6 +8260,21 @@ let newDrawingPolylineCurved=initialRoundedToolSettings.polylineDefaultVersion==
 let newConnectRounded=initialRoundedToolSettings.connectDefaultVersion===2&&initialRoundedToolSettings.connect===true;
 function restoreRoundedToolSettings(v=rememberedRoundedToolSettings()){newConnectRounded=v.connectDefaultVersion===2&&v.connect===true;newDrawingPolylineCurved=v.polylineDefaultVersion===2&&v.polyline===true;const c=window.newAboveConduitSettings||(window.newAboveConduitSettings={diameter:'',material:'EMT',riseA:0,riseB:0,allowance:0});c.rounded=v.aboveConduitDefaultVersion===2&&v.aboveConduit===true;rememberRoundedToolSettings();}
 let newDrawingPolylineArrow='none';
+// Shared group membership actions. Selection and transforms are expanded separately.
+function drawingGroupMembers(){return nodes.filter(n=>!n.locked&&(selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)));}
+function drawingGroupAction(action){
+ const members=drawingGroupMembers();
+ const groups=new Set(members.map(n=>n.objectGroup).filter(Boolean));
+ if(action==='group'&&members.length<2)return;
+ if(action==='ungroup'&&!groups.size)return;
+ if(action==='clear'){selectedNodeIds.clear();selectedLineIds.clear();selected=null;activeInnerKey=null;render();return;}
+ beginRectangleHistory();
+ try{
+  if(action==='group'){const g='group-'+next++;for(const n of nodes)if(!n.locked&&(members.includes(n)||groups.has(n.objectGroup))){n.objectGroup=g;selectedNodeIds.add(n.id);}}
+  else if(action==='ungroup'){for(const n of nodes)if(groups.has(n.objectGroup))delete n.objectGroup;}
+  render();
+ }finally{setTimeout(endRectangleHistory,0);}
+}
 function renderGroupProperties(p){
  const group=nodes.filter(n=>selectedNodeIds.has(n.id)&&!n.locked);
  const header=t=>'<div class="shared-selected-label" style="margin:6px 0 2px">'+t+'</div>';
@@ -8274,7 +8289,7 @@ function renderGroupProperties(p){
  size.disabled=!supported;size.oninput=()=>{const v=Number(size.value);if(!supported||v<25||v>200)return;const f=v/lastSize,o=center();for(const n of group){n.x=o.x+(n.x-o.x)*f;n.y=o.y+(n.y-o.y)*f;n.scaleX=clampEquipmentScale(n,(Number(n.scaleX)||1)*f);n.scaleY=clampEquipmentScale(n,(Number(n.scaleY)||1)*f);}lastSize=v;renderCanvasOnly();};
  p.querySelectorAll('[data-align-edge]').forEach(b=>b.onclick=()=>{const first=group[0],fb=bounds(first),e=b.dataset.alignEdge;for(const n of group){const z=bounds(n);if(e==='left')n.x=first.x-fb.l+z.l;else if(e==='right')n.x=first.x+fb.r-z.r;else if(e==='top')n.y=first.y-fb.t+z.t;else if(e==='bottom')n.y=first.y+fb.b-z.b;else if(e==='center')n.x=first.x;else n.y=first.y;}renderCanvasOnly();});
  p.querySelectorAll('[data-distribute]').forEach(b=>{b.disabled=group.length<3;b.onclick=()=>{const h=b.dataset.distribute==='horizontal',start=n=>h?n.x-bounds(n).l:n.y-bounds(n).t,end=n=>h?n.x+bounds(n).r:n.y+bounds(n).b,ordered=[...group].sort((a,b)=>start(a)-start(b)),gap=(end(ordered.at(-1))-start(ordered[0])-ordered.reduce((sum,n)=>sum+end(n)-start(n),0))/(ordered.length-1);let cursor=end(ordered[0])+gap;for(const n of ordered.slice(1,-1)){const z=bounds(n);if(h)n.x=cursor+z.l;else n.y=cursor+z.t;cursor=end(n)+gap;}renderCanvasOnly();};});
- p.querySelectorAll('[data-group-action]').forEach(b=>b.onclick=()=>{const action=b.dataset.groupAction;if(action==='group'){const ids=new Set(group.map(n=>n.objectGroup).filter(Boolean)),g='group-'+next++;for(const n of nodes)if(!n.locked&&(selectedNodeIds.has(n.id)||ids.has(n.objectGroup))){n.objectGroup=g;selectedNodeIds.add(n.id);}}else if(action==='ungroup'){const ids=new Set(group.map(n=>n.objectGroup).filter(Boolean));for(const n of nodes)if(ids.has(n.objectGroup))delete n.objectGroup;}else{selectedNodeIds.clear();selected=null;activeInnerKey=null;}render();});
+ p.querySelectorAll('[data-group-action]').forEach(b=>b.onclick=()=>drawingGroupAction(b.dataset.groupAction));
 }
 function mountDrawingLineCountButtons(){
  for(const select of document.querySelectorAll('#conductorCount,#drawingLineCount,#polyLineCount,select[data-parallel-count]')){
@@ -10580,7 +10595,7 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&pendingObjectAttachme
 function openDrawingEditMenu(x,y){
  finishPropertyHistory();
  closeDrawingMenu();
- const entries=[['Undo','Ctrl+Z',()=>applyDrawingHistory(false),!hasDrawingHistory(false)],['Redo','Ctrl+Shift+Z',()=>applyDrawingHistory(true),!hasDrawingHistory(true)],['Cut','Ctrl+X',()=>{if(copyDrawingObject())deleteDrawingObject()},!selected],['Copy','Ctrl+C',()=>copyDrawingObject(),!selected&&!drawingSelectAllPending],['Paste','Ctrl+V',pasteFromDrawingContextMenu,false],['Duplicate','Ctrl+D',duplicateDrawingObject,!selected],['Group','',()=>{const members=nodes.filter(n=>selectedNodeIds.has(n.id)&&!n.locked);if(members.length<2)return;const groups=new Set(members.map(n=>n.objectGroup).filter(Boolean));const g='group-'+next++;for(const n of nodes)if(!n.locked&&(selectedNodeIds.has(n.id)||groups.has(n.objectGroup))){n.objectGroup=g;selectedNodeIds.add(n.id);}render();},selectedNodeIds.size<2],['Ungroup','',()=>{const groups=new Set(nodes.filter(n=>selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)).map(n=>n.objectGroup).filter(Boolean));for(const n of nodes)if(groups.has(n.objectGroup))delete n.objectGroup;render();},!nodes.some(n=>n.objectGroup&&(selectedNodeIds.has(n.id)||(selected?.kind==='node'&&selected.id===n.id)))],['Save as Custom Symbol','',()=>{},true],['Delete','Delete',()=>deleteDrawingObject(),!selected]];
+ const entries=[['Undo','Ctrl+Z',()=>applyDrawingHistory(false),!hasDrawingHistory(false)],['Redo','Ctrl+Shift+Z',()=>applyDrawingHistory(true),!hasDrawingHistory(true)],['Cut','Ctrl+X',()=>{if(copyDrawingObject())deleteDrawingObject()},!selected],['Copy','Ctrl+C',()=>copyDrawingObject(),!selected&&!drawingSelectAllPending],['Paste','Ctrl+V',pasteFromDrawingContextMenu,false],['Duplicate','Ctrl+D',duplicateDrawingObject,!selected],['Group','',()=>drawingGroupAction('group'),drawingGroupMembers().length<2],['Ungroup','',()=>drawingGroupAction('ungroup'),!drawingGroupMembers().some(n=>n.objectGroup)],['Save as Custom Symbol','',()=>{},true],['Delete','Delete',()=>deleteDrawingObject(),!selected]];
  const attachment=attachmentSource();if(attachment){entries.splice(entries.length-1,0,['Attach as Unit','',()=>beginObjectAttachment('rigid'),false],['Detach Unit','',()=>detachObjectEndpoint('rigid'),!attachment.rigidObjectAttachment],['Attach Start','',()=>beginObjectAttachment('start'),false],['Attach End','',()=>beginObjectAttachment('end'),false],['Detach Start','',()=>detachObjectEndpoint('start'),!attachment.objectAttachments?.start],['Detach End','',()=>detachObjectEndpoint('end'),!attachment.objectAttachments?.end]);}
  for(const [label,shortcut,action,disabled] of entries){const button=document.createElement('button');button.type='button';button.disabled=disabled;button.style.cssText='display:flex;justify-content:space-between;gap:18px;width:100%;text-align:left;padding:6px 8px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer';const name=document.createElement('span'),key=document.createElement('span');name.textContent=label;key.textContent=shortcut;key.style.opacity='.65';button.append(name,key);button.onclick=()=>{closeDrawingMenu();if(label==='Undo'||label==='Redo'){finishPropertyHistory();action();return;}beginRectangleHistory();try{action();}finally{setTimeout(endRectangleHistory,0);}};drawingMenu.appendChild(button);}
  drawingMenu.style.display='block';drawingMenu.style.left=Math.max(0,Math.min(x,window.innerWidth-drawingMenu.offsetWidth-5))+'px';drawingMenu.style.top=Math.max(0,Math.min(y,window.innerHeight-drawingMenu.offsetHeight-5))+'px';$('drawingEditMenuButton').setAttribute('aria-expanded','true');
