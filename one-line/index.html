@@ -1486,7 +1486,7 @@ body[data-drawing-view="plan"] #equipmentLibrary .plan-library-symbol.elongated-
  window.__drawingStartupError=showEditorError;
 })();
 </script>
-<script src="drawing-capabilities.js?v=plan-switch-mm"></script>
+<script src="drawing-capabilities.js?v=plan-device-height-mm"></script>
 <script>
 (()=>{'use strict';const types=[['utility','Utility','⚡'],['meter','Meter','◉'],['meterbank','Meter Bank','▦'],['disconnect','Disconnect','⧄'],['panel','Panel','▤'],['switchboard','Switchboard','▦'],['junction','Junction Box','□'],['planroom','Room','▣'],['planwall','Wall','━'],['plandimension','Dimension','↔'],['plandoor','Door','◴'],['planwindow','Window','▥'],['planpanel','Panel Footprint','▤'],['plantransformer','Transformer Footprint','▣'],['plangenerator','Generator Footprint','▭'],['planclearance','Working Clearance','▧'],['plansymbol','Electrical Plan Symbol','⊗'],['gutter','Electrical Gutter / Wireway','▭'],['transformer','Transformer','◎'],['generator','Generator','Ⓖ'],['ats','ATS','⇄'],['ups','UPS','▣'],['motor','Motor','Ⓜ'],['solar','Solar PV','☀'],['ground','Ground','⏚'],['breaker','Breaker','⊗'],['fuse','Fuse','◇'],['battery','Battery','▥'],['load','Load','⬡'],['metercombo','Meter Combo','▣'],['surge','Surge Protection','▥'],['bond','Bonding Terminal','⏚'],['groundterminal','Ground Terminal (G)',''],['neutralterminal','Neutral Terminal (N)',''],['electrode','Ground Rod','⏚'],['ges','Grounding Electrode System (GES)','⏚'],['isbj','Intersystem Bonding Jumper','⏚']];let branchContactId=null;let gridOn=false;let annotations=[];let drawnLines=[];let polyRoutes=[];let activePoly=null;let lineStart=null;let polyPrevious=null;let linePreview=null;let activeInnerKey=null;let freeConnectStart=null;let selectedLineIds=new Set();let selectedNodeIds=new Set();let contactSizeDefaults={};try{contactSizeDefaults=JSON.parse(localStorage.getItem('loadcalcprox-contact-sizes')||'{}')||{}}catch(e){}let personalImages=[];let nodes=[],wires=[],selected=null,mode='select',start=null,drag=null,zoom=1,panX=0,panY=0,next=1;let drawingView='plan';let viewState={one:null,plan:null,ladder:null};let projectSheets=[];let pdfSaveProjectId=null,projectFileName='',projectFileHandle=null,projectFileSession=0;const pdfSaveHandles=new Map();let currentSheetId=1;let nextSheetId=2;
 // Scale sheet geometry around one point so the imported plan and drawing stay registered.
@@ -2257,6 +2257,14 @@ function defaultPlanSymbolScale(node){
  const box=measureEquipmentSymbol(node);
  const bounds=baseBounds(node);
  const extent=Math.max(box?.width||0,box?.height||0)||Math.max(bounds.l+bounds.r,bounds.t+bounds.b);
+ const kind=node.equipmentSubtype||node.name||'';
+ const height=box?.height||bounds.t+bounds.b;
+ const width=box?.width||bounds.l+bounds.r;
+ const floor=kind==='Floor Receptacle'||kind.startsWith('Floor Box –')||additionalPlanReceptacles[kind]?.[1]==='floor';
+ if(kind==='Receptacle Raceway / Plug Mold'||floor||kind==='Power Pole'||TEMP_RECEPTACLE_TYPES.includes(kind)){
+  const role=kind==='Receptacle Raceway / Plug Mold'?'plugMoldHeight':floor?'floorBox':kind==='Power Pole'?'powerPole':'receptacle';
+  return height>0?planSymbolPaperUnits(role)/height:1;
+ }
  const longerSymbol=additionalPlanReceptacles[node.equipmentSubtype]?.[1]==='raceway'||['Under-Counter Light','Track Light'].includes(node.equipmentSubtype);
  const receptacle=TEMP_RECEPTACLE_TYPES.includes(node.equipmentSubtype)||Object.hasOwn(additionalPlanReceptacles,node.equipmentSubtype)||/Receptacle/.test(node.equipmentSubtype||'');
  const targetExtent=receptacle?planSymbolPaperUnits(TEMP_RECEPTACLE_TYPES.includes(node.equipmentSubtype)?'receptacleFace':longerSymbol?'receptacleRaceway':'receptacle'):['Single-Pole Switch','Three-Way Switch','Four-Way Switch'].includes(node.equipmentSubtype)?planSymbolPaperUnits('switch'):longerSymbol?48:node.equipmentSubtype==='Pool Light (2 Fixtures)'?44:30;
