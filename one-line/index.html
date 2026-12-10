@@ -2176,7 +2176,7 @@ function markPoolLight(two,ink){
 function planReceptacleMark([count,mount,shade],line,ink){
  if(mount==='raceway')return '<rect x="-27" y="-2.7" width="54" height="5.4" '+line+'/>'+[-18,0,18].map(x=>'<rect x="'+(x-2.2)+'" y="-2.7" width="4.4" height="5.4" fill="'+ink+'" stroke="none"/>').join('');
  const floor=mount==='floor',emergency=mount==='emergency';
- const r=9,stemTop=floor?-8:-15,stemBottom=emergency?9:Math.sqrt(r*r-9);
+ const r=9,stemTop=floor?-8:-13,stemBottom=emergency?9:Math.sqrt(r*r-9);
  const box='<rect x="-9" y="-9" width="18" height="18" '+line+'/>';
  const circle='<circle r="'+(floor?8:r)+'" '+line+'/>';
  const stems=count===1?'M0 '+stemTop+'V'+(floor?8:9):'M-3 '+stemTop+'V'+(floor?7.4:stemBottom)+' M3 '+stemTop+'V'+(floor?7.4:stemBottom);
@@ -2186,6 +2186,7 @@ function planReceptacleMark([count,mount,shade],line,ink){
 }
 const planSymbolPlacementNames=new Set([
  ...Object.keys(additionalPlanReceptacles),
+ ...TEMP_RECEPTACLE_TYPES,
  "Basic Square with Split Circle",
  "Wall-Mounted Light Fixture",
  "Ceiling Light",
@@ -2257,7 +2258,8 @@ function defaultPlanSymbolScale(node){
  const bounds=baseBounds(node);
  const extent=Math.max(box?.width||0,box?.height||0)||Math.max(bounds.l+bounds.r,bounds.t+bounds.b);
  const longerSymbol=additionalPlanReceptacles[node.equipmentSubtype]?.[1]==='raceway'||['Under-Counter Light','Track Light'].includes(node.equipmentSubtype);
- const targetExtent=longerSymbol?48:node.equipmentSubtype==='Pool Light (2 Fixtures)'?44:30;
+ const receptacle=TEMP_RECEPTACLE_TYPES.includes(node.equipmentSubtype)||Object.hasOwn(additionalPlanReceptacles,node.equipmentSubtype)||/Receptacle/.test(node.equipmentSubtype||'');
+ const targetExtent=longerSymbol?48:node.equipmentSubtype==='Pool Light (2 Fixtures)'?44:receptacle?36:30;
  return extent>0?targetExtent/extent:1;
 }
 function add(type,x,y,symbolName){if(x==null&&y==null)syncPlacementSheet();const t=types.find(t=>t[0]===type),n={id:next++,type,x:x??(type==='planroom'?500:180+(nodes.length%4)*190),y:y??(type==='planroom'?350:110+Math.floor(nodes.length/4)*145),name:(type==='groundterminal'||type==='neutralterminal'||type==='meter'?'':t[1]),voltage:'',amps:'',kaic:'',kva:'',notes:''};if(['planpanel','plantransformer','plangenerator','planclearance'].includes(type)){n.planWidthIn=type==='planpanel'?20:36;n.planDepthIn=type==='planpanel'?6:type==='planclearance'?42:24;}if(type==='planwall'){n.name='';n.wallLengthIn=120;n.wallThicknessIn=6;n.wallAngle=0;}if(type==='plandimension'){n.name='';n.lineWeightMm=.25;n.dimensionLengthIn=120;n.dimensionAngle=0;n.dimensionOffset=25;}if(type==='plandoor'){n.name='';n.notes='';n.doorWidthIn=36;n.doorAngle=0;n.doorHand='left';n.doorStyle='swing';n.slideConfig='single';}if(type==='planwindow'){n.name='';n.notes='';n.windowStyle='Fixed Window';n.windowWidthIn=48;n.windowAngle=0;}if(type==='plansymbol'){n.symbolAngle=0;n.panelCircuit='';n.symbolDescription='';}if((type==='plansymbol'||type==='solar')&&symbolName){n.name=type==='solar'?'':symbolName;n.equipmentSubtype=symbolName;if(symbolName===feedThroughPanelName)n.amps='200';}if(type==='planroom'){n.name='';n.roomLengthIn=240;n.roomWidthIn=144;n.wallInches=6;}if(type==='planpanel'){n.name='Panel A';n.planInsideLabel='Panel A';n.planOutsideLabel='Panel A';n.showPlanOutsideLabel=false;}if(type==='plantransformer'){n.name='Transformer';n.showPlanOutsideLabel=false;}if(type==='plangenerator'){n.name='Generator';n.showPlanOutsideLabel=false;}if(type==='transformer'){n.primaryVoltage='480V, 3Ø';n.secondaryVoltage='208Y/120V, 3Ø';}if(x==null&&y==null){const sizeSetting=$('newEquipmentSize').value,requestedScale=sizeSetting==='custom'?Number($('customEquipmentSize').value):Number(sizeSetting);const placementScale=Math.max(.1,Math.min(8,(Number.isFinite(requestedScale)&&requestedScale>0?requestedScale:100)/100));const guided=activeGuideEquipmentPlacement(type,placementScale);if(guided){n.x=guided.x;n.y=guided.y;}else {const visible=visibleEquipmentPlacement(type,lastVisiblePlacementCount++);if(visible){n.x=visible.x;n.y=visible.y;}}}const chosen=$('newEquipmentSize').value;const requested=chosen==='custom'?Number($('customEquipmentSize').value):Number(chosen);const size=drawingView==='plan'?1:Math.max(10,Math.min(800,Number.isFinite(requested)&&requested>0?requested:100))/100;if(drawingView==='plan'&&type==='plansymbol'&&['Meter','Electrical Panel Symbol'].includes(symbolName)){n.planWidthIn=symbolName==='Meter'?12:20;n.planDepthIn=symbolName==='Meter'?8:6;n.placementScale=1;n.scaleX=1;n.scaleY=1;}else if(drawingView==='plan'&&type==='plansymbol'&&planSymbolPlacementNames.has(symbolName)){n.placementScale=defaultPlanSymbolScale(n);n.scaleX=n.placementScale;n.scaleY=n.placementScale;}else{n.placementScale=type.startsWith('plan')?1:11/drawingPaperDimensions($('paper').value)[0];n.scaleX=n.placementScale*size;n.scaleY=n.placementScale*size;}n.appearanceMode=$('newEquipmentAppearance').value==='proportional'?'proportional':'consistent';clampEquipmentToSheet(n);if(x==null&&y==null&&drawingView==='plan'&&type==='plansymbol'){
@@ -4360,8 +4362,8 @@ function preserveEquipmentCircles(markup,n){
 function receptacleFaceMarkup(kind){
  if(kind==='Single-gang Decora'||kind==='Two-gang Decora'){const two=kind==='Two-gang Decora',xs=two?[14,46]:[30],w=two?58:36;return '<rect x="'+(30-w/2)+'" y="3" width="'+w+'" height="70" rx="2" fill="none" stroke="currentColor" stroke-width="2.3"/>'+xs.map(x=>'<rect x="'+(x-11)+'" y="13" width="22" height="50" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/>'+[8,68].map(y=>'<circle cx="'+x+'" cy="'+y+'" r="1.4" fill="currentColor"/>').join('')+[23,48].map(y=>'<path d="M'+(x-5)+' '+y+'v8 M'+(x+5)+' '+y+'v8" stroke="currentColor" stroke-width="2.5"/><path d="M'+(x-3)+' '+(y+14)+'q3 -7 6 0v2h-6z" fill="currentColor"/>').join('')).join('');}
 
- const o='stroke="currentColor" stroke-width="2.3" fill="none" stroke-linejoin="round" stroke-linecap="round"';
- const outlet=y=>'<circle cx="30" cy="'+y+'" r="12" '+o+'/>'+'<path d="M25 '+(y-5)+'v8 M35 '+(y-5)+'v8" '+o+'/>'+'<path d="M27 '+(y+8)+'q3 -6 6 0v2h-6z" fill="currentColor"/>';
+ const o='stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"';
+ const outlet=y=>'<circle cx="30" cy="'+y+'" r="12.5" '+o+'/>'+'<path d="M25 '+(y-5)+'v8 M35 '+(y-5)+'v8" '+o+'/>'+'<path d="M27 '+(y+8)+'q3 -6 6 0v2h-6z" fill="currentColor"/>';
  if(kind==='Duplex Face'||kind==='GFCI Face')return '<rect x="12" y="3" width="36" height="70" rx="1" '+o+'/>'+outlet(22)+outlet(54)+(kind==='GFCI Face'?'<rect x="21" y="36" width="18" height="9" fill="white" stroke="currentColor" stroke-width="1.3"/><text x="30" y="42.7" text-anchor="middle" font-size="6.8" font-family="Arial" font-weight="bold" fill="currentColor">GFCI</text>':'<rect x="27" y="36" width="6" height="6" fill="currentColor"/>');
  const dryer=kind==='30A Twist-Lock Face';return '<circle cx="30" cy="38" r="26" '+o+'/>'+'<path d="M15 31v14 M45 31v14 '+(dryer?'M30 49v10h7':'M30 49v10')+'" stroke="currentColor" stroke-width="4" fill="none"/><path d="M25 24v-4a5 5 0 0 1 10 0v4Z" fill="currentColor"/>';
 }
