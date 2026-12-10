@@ -1083,6 +1083,9 @@ body[data-drawing-view="plan"] #equipmentLibrary .plan-door-subcategory{width:10
 
 #drawingMain #drawingInspector .shared-endpoint-buttons>.endpoint-sizing-controls{display:flex;flex-direction:column;gap:var(--property-field-gap);margin:0;padding:0;min-width:0;}
 #drawingMain #drawingInspector .endpoint-sizing-controls label.field{margin:0;gap:var(--property-label-gap);}
+
+#drawingMain #drawingInspector .shared-endpoint-buttons>.endpoint-dropdown-menu{position:absolute;left:0;right:0;z-index:100;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px!important;padding:8px!important;background:#fff;border:1px solid var(--prop-border,#b7c8da);border-radius:8px;box-shadow:0 8px 20px #0002;box-sizing:border-box;}
+#drawingMain #drawingInspector .endpoint-dropdown-menu>button{width:100%;}
 </style><style>
 /* Shared always-visible number steppers. */
 input[type="number"][data-universal-stepper]{appearance:textfield!important;-moz-appearance:textfield!important;padding-right:24px!important;box-sizing:border-box!important}
@@ -8253,12 +8256,12 @@ function mountLineEndpointButtons(select){
  function refresh(){syncPicker();container.querySelectorAll('button[data-endpoint-value]').forEach(btn=>{const configured=shapeFor(Number(btn.dataset.side))===btn.dataset.endpointValue;btn.setAttribute('aria-pressed',String(configured));universalShapeSelectionIndicator(btn,configured&&Number(btn.dataset.side)===activeSide&&btn.dataset.endpointValue!=='none');});if(sizing){sizing.hidden=false;sizing.querySelectorAll('input,button').forEach(input=>{input.disabled=shapeFor(activeSide)==='none';});const d=owner()?.endpointDimensions?.[activeSide]||{},shape=shapeFor(activeSide);for(const input of sizing.querySelectorAll('input')){const k=input.dataset.endpointDimension;input.value=d[k]??(k==='rotation'?0:k==='width'?({arrow:8,circle:10,semicircle:10,dot:6}[shape]||10):({semicircle:7,dot:6}[shape]||10));}}}
  const caption=document.createElement('span');caption.textContent='Endpoints';container.append(caption);
  const sideRow=document.createElement('div');sideRow.className='shared-property-row';container.append(sideRow);
- const library=document.createElement('div');library.className='shared-property-row';library.style.flexWrap='wrap';library.style.display='none';container.append(library);
+ const library=document.createElement('div');library.className='shared-property-row endpoint-dropdown-menu';library.style.display='none';container.append(library);container.style.position='relative';
  let openSide=null;
  const preview=shape=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+shape+'</svg>';
  const syncPicker=()=>{
   for(const btn of sideRow.children){const side=Number(btn.dataset.endpointPickerSide),choice=choices.find(c=>c[0]===shapeFor(side))||choices.at(-1);btn.innerHTML=(side?'End':'Start')+' '+preview(choice[2])+' <span aria-hidden="true">⌄</span>';btn.setAttribute('aria-expanded',String(openSide===side));btn.setAttribute('aria-pressed',String(openSide===side||(openSide===null&&activeSide===side&&shapeFor(side)!=='none')));}
-  library.style.display=openSide===null?'none':'flex';
+  library.style.display=openSide===null?'none':'grid';library.style.top=(sideRow.offsetTop+sideRow.offsetHeight+4)+'px';
   for(const btn of library.children){btn.dataset.side=String(openSide??activeSide);btn.setAttribute('aria-pressed',String(shapeFor(openSide??activeSide)===btn.dataset.endpointValue));}
  };
  for(const side of [0,1]){const btn=document.createElement('button');btn.type='button';btn.className='shared-property-choice';btn.dataset.endpointPickerSide=side;btn.style.gap='4px';btn.onclick=()=>{openSide=openSide===side?null:side;activeSide=side;refresh();if(selected&&shapeFor(side)!=='none')$('textInspector').selectEndpointFormatting?.(side);};sideRow.append(btn);}
