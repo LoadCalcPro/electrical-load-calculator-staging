@@ -4855,7 +4855,29 @@ function enforceSharedConductorEndpoints(attachedPath,alignedMeterPath,terminalG
  }
  return attachedPath;
 }
-function finalizeSharedConductorPath(d,alignedMeterPath,terminalGroup,w,a,b,parallel,i){return enforceSharedConductorEndpoints(alignedMeterPath||fitCircularMeterPorts(d,a,b,parallel),alignedMeterPath,terminalGroup,w,a,b,parallel,i);}
+function removeSharedConductorBacktracking(points){
+ const out=[],epsilon=.001;
+ for(const p of points){
+  if(out.length&&Math.hypot(p.x-out.at(-1).x,p.y-out.at(-1).y)<=epsilon)continue;
+  while(out.length>=2){
+   const a=out.at(-2),b=out.at(-1);
+   const horizontal=Math.abs(a.y-b.y)<=epsilon&&Math.abs(b.y-p.y)<=epsilon;
+   const vertical=Math.abs(a.x-b.x)<=epsilon&&Math.abs(b.x-p.x)<=epsilon;
+   if(!horizontal&&!vertical)break;
+   const axis=horizontal?'x':'y';
+   if((b[axis]-a[axis])*(p[axis]-b[axis])>=0)break;
+   out.pop();
+  }
+  if(!out.length||Math.hypot(p.x-out.at(-1).x,p.y-out.at(-1).y)>epsilon)out.push(p);
+ }
+ return out.length>=2?out:points;
+}
+function finalizeSharedConductorPath(d,alignedMeterPath,terminalGroup,w,a,b,parallel,i){
+ const attached=enforceSharedConductorEndpoints(alignedMeterPath||fitCircularMeterPorts(d,a,b,parallel),alignedMeterPath,terminalGroup,w,a,b,parallel,i);
+ if(!attached||/[^MLHV\d\s.,+\-]/.test(attached))return attached;
+ const points=sharedConnectPathPoints(attached,true,true),clean=removeSharedConductorBacktracking(points);
+ return clean.length<points.length?sharedFixedConductorPath(clean):attached;
+}
 function sharedParallelConductorPath(w,a,b,route,i,n,gap,offset){const resolved=resolveSharedConductorTerminals(w,a,b,i,n,offset);w=resolved.w;const {parallel,uShape,terminalGroup,solarGroup}=resolved;const parallelRoute=terminalGroup&&n>1?{d:pairedSolarRoute(route.d,a,b,w,parallel,i,gap)}:solarGroup?feederPath(a,b,parallel):(w.freeEnd&&w.routeStyle==='manual'||uShape)?{d:offsetConnectRoute(route.d,offset)}:feederPath(a,b,parallel);const alignedMeterPath=alignedMeterConductorPath(a,b,w,parallel,n);const attachedPath=finalizeSharedConductorPath(parallelRoute.d,alignedMeterPath,terminalGroup,w,a,b,parallel,i);
  return {attachedPath,solarGroup,parallel};}
 function sharedTapPointAtFraction(p,q,t){return {x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t};}
