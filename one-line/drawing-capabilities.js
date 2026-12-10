@@ -48,7 +48,7 @@
   const PROFESSIONAL_LINE_WEIGHTS_MM=Object.freeze([0.13,0.18,0.25,0.35,0.50,0.70,1.00,1.40,2.00]);
   const LINE_WEIGHT_ROLES_MM=Object.freeze({detail:0.13,dimension:0.18,annotation:0.25,symbol:0.35,conductor:0.35,equipment:0.35,revision:0.50,emphasis:0.70});
   // Nominal paper dimensions, independent of architectural drawing scale.
-  const SYMBOL_DIMENSIONS_MM=Object.freeze({standard:5,basicShape:10,receptacle:7.5,receptacleFace:12,receptacleRaceway:15,ceilingLight:6,recessedLight:5,switchLetter:3.5,label:2.5});
+  const SYMBOL_DIMENSIONS_MM=Object.freeze({standard:5,receptacle:5,receptacleFace:8,receptacleRaceway:10,ceilingLight:6,recessedLight:5,switchLetter:3.5,label:2.5});
   function symbolPaperUnits(role,paperWidthIn){
     return nominalSheetWeightUnits(SYMBOL_DIMENSIONS_MM[role]??SYMBOL_DIMENSIONS_MM.standard,paperWidthIn);
   }
