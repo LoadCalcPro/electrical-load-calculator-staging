@@ -8360,6 +8360,41 @@ function drawingGroupSelection(){
 }
 // Existing node transforms remain node-only until mixed-object transforms are ready.
 function drawingGroupMembers(){return drawingGroupSelection().filter(o=>o.kind==='node').map(o=>o.item);}
+// Persistent groups intercept member drags before individual object handlers.
+let sharedGroupMove=null;
+function sharedGroupTranslate(item,original,dx,dy,kind){
+ const shift=(target,source,x,y)=>{if(Number.isFinite(source[x]))target[x]=source[x]+dx;if(Number.isFinite(source[y]))target[y]=source[y]+dy;};
+ for(const [x,y] of [['x','y'],['x1','y1'],['x2','y2'],['curveX','curveY'],['endX','endY'],['startX','startY'],['bendX','bendY']])shift(item,original,x,y);
+ for(const key of ['points','cloudPoints','manualPoints'])if(Array.isArray(original[key]))item[key]=original[key].map(p=>{const q={...p};shift(q,p,'x','y');return q;});
+ if(kind==='annotation'&&Array.isArray(original.leaders))item.leaders=original.leaders.map(l=>{const q={...l};for(const [x,y] of [['startX','startY'],['endX','endY'],['bendX','bendY']])shift(q,l,x,y);return q;});
+}
+window.addEventListener('pointerdown',e=>{
+ if(mode!=='select'||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||!$('svg').contains(e.target))return;
+ const target=e.target.closest('[data-node],[data-drawn-line],[data-annotation],[data-polyroute],[data-personal-image],[data-wire]');
+ if(!target)return;
+ const keys={node:'node',drawnLine:'line',annotation:'annotation',polyroute:'polyroute',personalImage:'personalImage',wire:'wire'};
+ const key=Object.keys(keys).find(k=>target.dataset[k]!==undefined);
+ const objects=drawingGroupObjects(),hit=objects.find(o=>o.kind===keys[key]&&String(o.id)===target.dataset[key]);
+ if(!hit?.item.objectGroup)return;
+ const members=objects.filter(o=>o.item.objectGroup===hit.item.objectGroup);
+ if(members.length<2||members.some(o=>o.item.locked))return;
+ e.preventDefault();e.stopImmediatePropagation();
+ selectedNodeIds.clear();selectedLineIds.clear();mixedDrawingSelection=[];mixedDrawingPrimary=null;activeInnerKey=null;drag=null;
+ selected={kind:hit.kind,id:hit.id};
+ beginRectangleHistory();
+ sharedGroupMove={pointer:e.pointerId,pt:xy(e),members:members.map(o=>({...o,original:JSON.parse(JSON.stringify(o.item))}))};
+ $('svg').setPointerCapture(e.pointerId);render();
+},true);
+window.addEventListener('pointermove',e=>{
+ const g=sharedGroupMove;if(!g||g.pointer!==e.pointerId)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ const pt=xy(e),dx=pt.x-g.pt.x,dy=pt.y-g.pt.y;
+ for(const o of g.members)sharedGroupTranslate(o.item,o.original,dx,dy,o.kind);
+ renderCanvasOnly();
+},true);
+function finishSharedGroupMove(e){if(!sharedGroupMove||sharedGroupMove.pointer!==e.pointerId)return;sharedGroupMove=null;e.stopImmediatePropagation();endRectangleHistory();render();}
+window.addEventListener('pointerup',finishSharedGroupMove,true);
+window.addEventListener('pointercancel',finishSharedGroupMove,true);
 function drawingGroupAction(action){
  const members=drawingGroupSelection();
  const groups=new Set(members.map(o=>o.item.objectGroup).filter(Boolean));
