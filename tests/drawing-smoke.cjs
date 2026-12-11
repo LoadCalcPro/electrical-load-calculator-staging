@@ -683,8 +683,13 @@ const fs = require('node:fs');
 
   // Verify the One-Line conductor's middle handle responds to real mouse dragging.
   await page.locator('[data-drawing-tab="one"]').click();
-  await page.locator('#library [data-add="panel"]').first().click();
-  await page.locator('#library [data-add="panel"]').first().click();
+  const conductorPanel = page.locator('#library [data-add="panel"]').first();
+  const conductorCategory = page.locator('#library details.equipment-category').filter({has:page.locator('[data-add="panel"]')}).first();
+  if (!(await conductorPanel.isVisible()) && await conductorCategory.count()) {
+    await conductorCategory.locator(':scope > summary').click();
+  }
+  await conductorPanel.click();
+  await conductorPanel.click();
   const conductorNodes = page.locator('#svg [data-node]');
   assert.ok(await conductorNodes.count() >= 2, 'Need two equipment items for conductor drag test');
   await page.locator('#connectMode').click();
