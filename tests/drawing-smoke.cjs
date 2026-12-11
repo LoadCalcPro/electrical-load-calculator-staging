@@ -489,9 +489,11 @@ const fs = require('node:fs');
   assert.ok(clipboardProject.drawingViews.one.annotations.some(a=>a.text==='PASTED CLIPBOARD NOTE'),'Saved clipboard note missing');
   // Individual file must contain only the active drawing, and reopening it
   // must leave the other drawing tabs intact.
-  if(!(await page.locator('#saveDrawingFile').isVisible()))await page.locator('#printToggle').click();
-  const [individualDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#saveDrawingFile').click()]).catch(async error=>{
-    const diagnostic=await page.evaluate(()=>({status:document.querySelector('#status')?.textContent,activeTab:document.querySelector('[data-drawing-tab].active')?.dataset.drawingTab,saveDisabled:document.querySelector('#saveDrawingFile')?.disabled}));
+  const projectMenu=page.locator('.project-menu').filter({has:page.locator('#saveDrawingFileAs')});
+  const openProjectMenu=async()=>{if(!(await projectMenu.evaluate(el=>el.open)))await projectMenu.locator('summary').click();};
+  await openProjectMenu();
+  const [individualDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#saveDrawingFileAs').click()]).catch(async error=>{
+    const diagnostic=await page.evaluate(()=>({status:document.querySelector('#status')?.textContent,activeTab:document.querySelector('[data-drawing-tab].active')?.dataset.drawingTab,saveDisabled:document.querySelector('#saveDrawingFileAs')?.disabled}));
     throw new Error('Individual drawing save failed: '+JSON.stringify(diagnostic)+'; browser errors: '+JSON.stringify(errors),{cause:error});
   });
   const individualPath=await individualDownload.path();
@@ -501,14 +503,14 @@ const fs = require('node:fs');
   assert.ok(individual.sheets.some(sh=>sh.views.one.personalImages.some(im=>im.kind.startsWith('clipboard-'))));
   await page.locator('[data-drawing-tab="plan"]').click();
   await page.evaluate(()=>{window.showOpenFilePicker=undefined;});
-  if(!(await page.locator('#openDrawingFile').isVisible()))await page.locator('#printToggle').click();
+  await openProjectMenu();
   await page.locator('#openDrawingFile').click();
   const rejected=page.waitForEvent('dialog');
   const rejectedUpload=page.locator('#drawingFileInput').setInputFiles(individualPath);
   const mismatch=await rejected;assert.match(mismatch.message(),/This file contains Line Diagram/);await mismatch.accept();await rejectedUpload;
   assert.equal(await page.locator('#svg [data-personal-image^="clipboard-"]').count(),0);
   await page.locator('[data-drawing-tab="one"]').click();
-  if(!(await page.locator('#openDrawingFile').isVisible()))await page.locator('#printToggle').click();
+  await openProjectMenu();
   await page.locator('#openDrawingFile').click();
   page.once('dialog',dialog=>dialog.accept());
   await page.locator('#drawingFileInput').setInputFiles(individualPath);
