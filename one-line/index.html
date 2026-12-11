@@ -8351,7 +8351,7 @@ function mixedDrawingPointer(e){
  activeInnerKey=null;drag=null;e.preventDefault();e.stopImmediatePropagation();render();
 }
 $('svg').addEventListener('pointerdown',mixedDrawingPointer,true);
-$('svg').addEventListener('pointerdown',e=>{if(!(e.ctrlKey||e.metaKey||e.shiftKey)){mixedDrawingSelection=[];mixedDrawingPrimary=null;}},true);
+$('svg').addEventListener('pointerdown',e=>{if(mode==='select'&&e.button===0&&!(e.ctrlKey||e.metaKey||e.shiftKey)){mixedDrawingSelection=[];mixedDrawingPrimary=null;selectedNodeIds.clear();selectedLineIds.clear();}},true);
 function drawingGroupSelection(){
  const objects=drawingGroupObjects().filter(o=>!o.item.locked);
  const chosen=objects.filter(o=>mixedDrawingActive().some(m=>m.kind===o.kind&&m.id===o.id)||(o.kind==='node'&&selectedNodeIds.has(o.id))||(o.kind==='line'&&selectedLineIds.has(o.id))||(selected?.id===o.id&&(selected.kind===o.kind||(selected.kind==='measured-area'&&o.kind==='polyroute'))));
