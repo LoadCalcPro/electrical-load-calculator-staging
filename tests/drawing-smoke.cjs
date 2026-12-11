@@ -490,7 +490,10 @@ const fs = require('node:fs');
   // Individual file must contain only the active drawing, and reopening it
   // must leave the other drawing tabs intact.
   if(!(await page.locator('#saveDrawingFile').isVisible()))await page.locator('#printToggle').click();
-  const [individualDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#saveDrawingFile').click()]);
+  const [individualDownload]=await Promise.all([page.waitForEvent('download'),page.locator('#saveDrawingFile').click()]).catch(async error=>{
+    const diagnostic=await page.evaluate(()=>({status:document.querySelector('#status')?.textContent,activeTab:document.querySelector('[data-drawing-tab].active')?.dataset.drawingTab,saveDisabled:document.querySelector('#saveDrawingFile')?.disabled}));
+    throw new Error('Individual drawing save failed: '+JSON.stringify(diagnostic)+'; browser errors: '+JSON.stringify(errors),{cause:error});
+  });
   const individualPath=await individualDownload.path();
   const individual=typedLCPX.decode(fs.readFileSync(individualPath,'utf8'),'one');
   assert.ok(individual.sheets.length);
