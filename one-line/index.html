@@ -12349,7 +12349,7 @@ if(location.protocol==='file:'){
    const unit=field.closest('.revision-area-fill-controls')||field;
    const settings=unit===field?field.nextElementSibling:null;
    const dependent=settings?.matches('.shared-property-fill-settings,[data-equipment-hatch-settings],[data-note-fill-settings],[data-universal-fill-settings]')?settings:null;
-   if(unit.contains(card))continue;
+   if(unit.contains(card)||card.contains(unit))continue;
    if(card.nextElementSibling!==unit)card.after(unit);
    if(dependent&&unit.nextElementSibling!==dependent)unit.after(dependent);
   }
