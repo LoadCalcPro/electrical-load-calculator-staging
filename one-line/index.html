@@ -2256,6 +2256,44 @@ const planSymbolPlacementNames=new Set([
  "Enclosed Circuit Breaker"
 ]);
 function hasActualPlanFootprint(node){return !!node&&(['planpanel','plantransformer','plangenerator','planclearance'].includes(node.type)||(node.type==='plansymbol'&&['Meter','Electrical Panel Symbol'].includes(node.equipmentSubtype||node.name)));}
+// Nominal printed artwork dimensions, excluding external labels and selection overlays.
+function syncEquipmentPrintedDimensions(){
+ if(selected?.kind!=='node'||drawingGroupSelection().length>1)return;
+ const n=nodes.find(v=>String(v.id)===String(selected.id));
+ if(!n)return;
+ const fields=document.querySelectorAll('#properties [data-equipment-size],#textInspector [data-equipment-size]');
+ if(!fields.length)return;
+ const art=$('nodes')?.querySelector('[data-node="'+n.id+'"] > .equipment-symbol');
+ let value='—';
+ try{
+  const b=art?.getBBox();
+  if(b&&Number.isFinite(b.width)&&Number.isFinite(b.height)){
+   const w=projectUnitsToMm(b.width*Math.abs(Number(n.scaleX)||1));
+   const h=projectUnitsToMm(b.height*Math.abs(Number(n.scaleY)||1));
+   if(Number.isFinite(w)&&Number.isFinite(h))value=w.toFixed(2)+' × '+h.toFixed(2)+' mm';
+  }
+ }catch{}
+ for(const field of fields){
+  const label=field.closest('label');if(!label)continue;
+  let output=label.querySelector('[data-equipment-printed-size]');
+  if(!output){
+   const caption=Array.from(label.childNodes).find(v=>v.nodeType===3&&v.textContent.trim());
+   if(caption)caption.textContent='Object size (%)';
+   label.style.setProperty('display','flex','important');
+   label.style.setProperty('flex-direction','row','important');
+   label.style.setProperty('align-items','center','important');
+   label.style.setProperty('gap','5px','important');
+   label.style.setProperty('white-space','nowrap');
+   field.style.setProperty('width','60px','important');
+   field.style.setProperty('min-width','0','important');
+   field.style.setProperty('flex','0 0 60px','important');
+   output=document.createElement('span');output.dataset.equipmentPrintedSize='';
+   output.style.cssText='font-size:11px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#111';
+   label.append(output);
+  }
+  output.textContent=value;output.title='Nominal printed artwork width × height: '+value+' (before rotation; excludes stroke thickness and external labels)';
+ }
+}
 function equipmentPlacementScale(node){
  const scale=Number(node.placementScale);
  return Number.isFinite(scale)&&scale>0?scale:1;
@@ -7839,7 +7877,7 @@ universalDrawingProperties.placeOffsetsLast();
 for(const root of [$('properties'),$('textInspector')]){universalDrawingProperties.checkboxLayout(root);universalDrawingProperties.textLayout(root);}
 installSelectedItemHeading();
 mountRoomFillEditor($('properties'));
-}} else if(!(['Solar Load Center','Solar Automatic Transfer Switch'].includes(editingSolarNode?.equipmentSubtype)&&editingSolarField?.matches('[data-prop="amps"],[data-prop="voltage"],[data-prop="kaic"]')&&editingSolarField.closest('#properties,#textInspector'))&&selected?.kind==='node'&&drawingGroupSelection().length<=1&&!roomPropertiesUpdateInProgress&&!['plandimension','plandoor','planwindow','planpanel','plantransformer','plangenerator','planclearance'].includes(nodes.find(n=>n.id===selected.id)?.type)&&!(nodes.find(n=>n.id===selected.id)?.type==='plansymbol'&&(nodes.find(n=>n.id===selected.id)?.equipmentSubtype||nodes.find(n=>n.id===selected.id)?.name)==='Linear Light')){$('textInspector').syncSelectedText?.();}$('selectMode').classList.toggle('active',mode==='select');$('connectMode').setAttribute('aria-pressed',String($('connectMode').classList.toggle('active',mode==='connect')));$('lineMode').setAttribute('aria-pressed',String($('lineMode').classList.toggle('active',mode==='line')));$('fieldMeasureMode').classList.toggle('active',mode==='field-measure');$('polyMode').setAttribute('aria-pressed',String($('polyMode').classList.toggle('active',mode==='polyline'&&!window.creatingAboveConduit)));const aboveButton=$('planAboveConduitTool');if(aboveButton)aboveButton.classList.toggle('active',drawingView==='plan'&&mode==='polyline'&&!!window.creatingAboveConduit);$('shapeMode').setAttribute('aria-pressed',String($('shapeMode').classList.toggle('active',mode==='revision-shape'&&revisionShapeChoice==='rectangle')));$('cloudMode').setAttribute('aria-pressed',String($('cloudMode').classList.toggle('active',mode==='revision-shape'&&revisionShapeChoice==='cloud')));$('switchLegMode').setAttribute('aria-pressed',String($('switchLegMode').classList.toggle('active',mode==='switch-control')));$('homeRunMode').setAttribute('aria-pressed',String($('homeRunMode').classList.toggle('active',mode==='home-run')));const conduitOverlay=$('conduitEndpointOverlay');if(conduitOverlay)conduitOverlay.innerHTML=polyRoutes.filter(route=>route.planConduit?.location==='Above Ground'&&route.points?.length>1).map(route=>[route.points[0],route.points[route.points.length-1]].map(p=>conduitEndpointCircle(route.planConduit,p.x,p.y,installationStroke(route,route.colors?.[0]||'#087f99'))).join('')).join('');$('modeLabel').textContent='Mode: '+(mode==='connect'?'Connect Equipment':mode==='switch-control'?'Circuit Connect':mode==='home-run'?'Home Run':mode==='polyline'?'Polyline':mode==='plan-conduit'?'Underground Conduit (select two points)':'Select / Move')}
+}} else if(!(['Solar Load Center','Solar Automatic Transfer Switch'].includes(editingSolarNode?.equipmentSubtype)&&editingSolarField?.matches('[data-prop="amps"],[data-prop="voltage"],[data-prop="kaic"]')&&editingSolarField.closest('#properties,#textInspector'))&&selected?.kind==='node'&&drawingGroupSelection().length<=1&&!roomPropertiesUpdateInProgress&&!['plandimension','plandoor','planwindow','planpanel','plantransformer','plangenerator','planclearance'].includes(nodes.find(n=>n.id===selected.id)?.type)&&!(nodes.find(n=>n.id===selected.id)?.type==='plansymbol'&&(nodes.find(n=>n.id===selected.id)?.equipmentSubtype||nodes.find(n=>n.id===selected.id)?.name)==='Linear Light')){$('textInspector').syncSelectedText?.();}syncEquipmentPrintedDimensions();$('selectMode').classList.toggle('active',mode==='select');$('connectMode').setAttribute('aria-pressed',String($('connectMode').classList.toggle('active',mode==='connect')));$('lineMode').setAttribute('aria-pressed',String($('lineMode').classList.toggle('active',mode==='line')));$('fieldMeasureMode').classList.toggle('active',mode==='field-measure');$('polyMode').setAttribute('aria-pressed',String($('polyMode').classList.toggle('active',mode==='polyline'&&!window.creatingAboveConduit)));const aboveButton=$('planAboveConduitTool');if(aboveButton)aboveButton.classList.toggle('active',drawingView==='plan'&&mode==='polyline'&&!!window.creatingAboveConduit);$('shapeMode').setAttribute('aria-pressed',String($('shapeMode').classList.toggle('active',mode==='revision-shape'&&revisionShapeChoice==='rectangle')));$('cloudMode').setAttribute('aria-pressed',String($('cloudMode').classList.toggle('active',mode==='revision-shape'&&revisionShapeChoice==='cloud')));$('switchLegMode').setAttribute('aria-pressed',String($('switchLegMode').classList.toggle('active',mode==='switch-control')));$('homeRunMode').setAttribute('aria-pressed',String($('homeRunMode').classList.toggle('active',mode==='home-run')));const conduitOverlay=$('conduitEndpointOverlay');if(conduitOverlay)conduitOverlay.innerHTML=polyRoutes.filter(route=>route.planConduit?.location==='Above Ground'&&route.points?.length>1).map(route=>[route.points[0],route.points[route.points.length-1]].map(p=>conduitEndpointCircle(route.planConduit,p.x,p.y,installationStroke(route,route.colors?.[0]||'#087f99'))).join('')).join('');$('modeLabel').textContent='Mode: '+(mode==='connect'?'Connect Equipment':mode==='switch-control'?'Circuit Connect':mode==='home-run'?'Home Run':mode==='polyline'?'Polyline':mode==='plan-conduit'?'Underground Conduit (select two points)':'Select / Move')}
 function noteLeaders(a){if(!Array.isArray(a.leaders)){a.leaders=[{id:0,endX:a.endX??a.x+95,endY:a.endY??a.y+30,targetId:a.targetId??null,offsetX:a.offsetX||0,offsetY:a.offsetY||0}]}return a.leaders;}
 function leaderStartPoint(l,left,top,width,height,autoX,autoY){
  if(l.detached&&Number.isFinite(Number(l.startX))&&Number.isFinite(Number(l.startY)))return {x:Number(l.startX),y:Number(l.startY)};
