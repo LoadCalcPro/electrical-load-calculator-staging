@@ -8427,7 +8427,8 @@ function renderGroupProperties(p){
  p.querySelectorAll('[data-align-edge]').forEach(b=>{b.disabled=!nodeOnly;});
  p.querySelectorAll('[data-align-edge]').forEach(b=>b.onclick=()=>{if(!nodeOnly)return;const first=group[0],fb=bounds(first),e=b.dataset.alignEdge;for(const n of group){const z=bounds(n);if(e==='left')n.x=first.x-fb.l+z.l;else if(e==='right')n.x=first.x+fb.r-z.r;else if(e==='top')n.y=first.y-fb.t+z.t;else if(e==='bottom')n.y=first.y+fb.b-z.b;else if(e==='center')n.x=first.x;else n.y=first.y;}renderCanvasOnly();});
  p.querySelectorAll('[data-distribute]').forEach(b=>{b.disabled=!nodeOnly||group.length<3;b.onclick=()=>{if(!nodeOnly)return;const h=b.dataset.distribute==='horizontal',start=n=>h?n.x-bounds(n).l:n.y-bounds(n).t,end=n=>h?n.x+bounds(n).r:n.y+bounds(n).b,ordered=[...group].sort((a,b)=>start(a)-start(b)),gap=(end(ordered.at(-1))-start(ordered[0])-ordered.reduce((sum,n)=>sum+end(n)-start(n),0))/(ordered.length-1);let cursor=end(ordered[0])+gap;for(const n of ordered.slice(1,-1)){const z=bounds(n);if(h)n.x=cursor+z.l;else n.y=cursor+z.t;cursor=end(n)+gap;}renderCanvasOnly();};});
- p.querySelectorAll('[data-group-action]').forEach(b=>b.onclick=()=>drawingGroupAction(b.dataset.groupAction));
+ const grouped=members.length>1&&!!members[0].item.objectGroup&&members.every(o=>o.item.objectGroup===members[0].item.objectGroup);
+ p.querySelectorAll('[data-group-action]').forEach(b=>{if(b.dataset.groupAction==='group'){b.setAttribute('aria-pressed',String(grouped));b.style.background=grouped?'#d3e7ff':'white';b.style.borderColor=grouped?'#1769c2':'';}b.onclick=()=>{if(b.dataset.groupAction==='group'&&grouped)return;drawingGroupAction(b.dataset.groupAction);};});
 }
 function mountDrawingLineCountButtons(){
  for(const select of document.querySelectorAll('#conductorCount,#drawingLineCount,#polyLineCount,select[data-parallel-count]')){
