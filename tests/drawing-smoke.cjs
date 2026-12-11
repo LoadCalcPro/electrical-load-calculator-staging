@@ -750,7 +750,7 @@ const fs = require('node:fs');
   checkErrors('One-Line endpoint mouse dragging');
   // Selected conductor route controls must remain available after editing both endpoints.
   // U-shaped routes expose the middle and side grips; automatic/straight routes may not.
-  await page.locator('#newConnectionStyle').selectOption('up');
+  await page.locator('#properties [data-route-style]').selectOption('up');
   const routeControls = page.locator('#svg [data-route-handle], #svg [data-wire-side-handle]');
   assert.ok(await routeControls.count() > 0, 'No middle or side routing handles appeared for selected conductor');
   assert.ok(await page.locator('#svg [data-route-handle]').count() > 0, 'U-shaped conductor is missing its middle routing grip');
@@ -944,7 +944,7 @@ const fs = require('node:fs');
 
   // Regression: moving the middle U-route grip must not change either
   // equipment attachment point. Read actual rendered endpoint coordinates.
-  await page.locator('#newConnectionStyle').selectOption('up');
+  await page.locator('#properties [data-route-style]').selectOption('up');
   const attachment = async end => {
     const p=page.locator('#svg [data-port-handle][data-port-end="'+end+'"]').last();
     assert.ok(await p.count(), 'Missing '+end+' endpoint before route adjustment');
