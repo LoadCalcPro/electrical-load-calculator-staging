@@ -689,12 +689,20 @@ const fs = require('node:fs');
     await conductorCategory.locator(':scope > summary').click();
   }
   await conductorPanel.click();
+  const firstPanelId = await page.evaluate(()=>selected.id);
   await conductorPanel.click();
+  const secondPanelId = await page.evaluate(()=>selected.id);
+  assert.notEqual(firstPanelId,secondPanelId,'Two distinct panels must be created');
+  // Separate the new panels from each other and earlier fixtures before real pointer interaction.
+  await page.evaluate(({firstPanelId,secondPanelId})=>{
+    const a=nodes.find(n=>n.id===firstPanelId),b=nodes.find(n=>n.id===secondPanelId);
+    a.x=180;a.y=180;b.x=420;b.y=180;render();
+  },{firstPanelId,secondPanelId});
   const conductorNodes = page.locator('#svg [data-node]');
   assert.ok(await conductorNodes.count() >= 2, 'Need two equipment items for conductor drag test');
   await page.locator('#connectMode').click();
-  await conductorNodes.nth(0).click();
-  await conductorNodes.nth(1).click();
+  await page.locator('#svg [data-node="'+firstPanelId+'"]').click();
+  await page.locator('#svg [data-node="'+secondPanelId+'"]').click();
   const wire = page.locator('#svg [data-wire]').last();
   assert.ok(await wire.count(), 'Connect tool did not create a conductor');
   await page.locator('#selectMode').click();
