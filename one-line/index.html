@@ -6507,8 +6507,12 @@ document.addEventListener('input',e=>{
  const value=Number(input.value);
  if(!n||!Number.isFinite(value)||value<10||value>800)return;
  if(n.type==='plansymbol'&&(n.equipmentSubtype||n.name)==='Linear Light')return;
- const scale=equipmentPlacementScale(n)*value/100;
- n.scaleX=scale;n.scaleY=scale;
+ // Resize the existing proportions rather than resetting independent axes.
+ const sx=Number(n.scaleX)||1,sy=Number(n.scaleY)||1;
+ const current=(sx+sy)/2;
+ const factor=equipmentPlacementScale(n)*value/100/current;
+ if(!Number.isFinite(factor)||factor<=0)return;
+ n.scaleX=sx*factor;n.scaleY=sy*factor;
  clampEquipmentToSheet(n);
  renderCanvasOnly();
 },true);
