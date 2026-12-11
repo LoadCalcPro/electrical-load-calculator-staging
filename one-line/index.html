@@ -12292,7 +12292,7 @@ if(location.protocol==='file:'){
  const a=family.closest('label');if(!a||a.closest('.font-family-size-row'))continue;
  const b=a.parentElement.querySelector(sizeSelector)?.closest('label');
  if(!b||b.parentElement!==a.parentElement||b.closest('.font-family-size-row'))continue;
- const row=document.createElement('div');row.className='font-family-size-row';a.before(row);row.append(a,b);
+ const row=document.createElement('div');a.before(row);window.universalDrawingProperties.fontPair(row,a,b);
  }
  }
  }
@@ -12327,7 +12327,7 @@ if(location.protocol==='file:'){
      button.addEventListener('click',()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));sync();});
      row.append(button);buttons.push([button,option.value]);
     }
-    const sync=()=>{for(const [button,value] of buttons)button.setAttribute('aria-pressed',String(select.value===value));};
+    const sync=()=>{for(const [button,value] of buttons){const pressed=String(select.value===value);if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);}};
     select.addEventListener('change',sync);
     select.tabIndex=-1;select.setAttribute('aria-hidden','true');field.append(row);sync();
  }
