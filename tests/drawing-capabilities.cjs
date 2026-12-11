@@ -93,3 +93,12 @@ test('physical weight resolves against current paper width',()=>{
  assert.equal(c.physicalLineWeightFor({lineWeight:2},11),null);
  assert.equal(c.physicalLineWeightFor({lineWeightMm:-1},11),null);
 });
+
+test('professional symbol dimensions preserve physical size at different paper widths and percentages',()=>{
+ for(const [role,mm] of Object.entries(c.SYMBOL_DIMENSIONS_MM)){
+  for(const width of [11,17,18,24,36])for(const percent of [50,100,125,150]){
+   const units=c.symbolPaperUnits(role,width)*percent/100;
+   assert.ok(Math.abs(c.nominalSheetWeightMm(units,width)-mm*percent/100)<1e-10,role+' '+width+' '+percent);
+  }
+ }
+});
