@@ -8305,7 +8305,8 @@ function mountLineEndpointButtons(select){
  const choices=[['arrow','Arrow','<path d="M3 12 H21 M14 5 L21 12 L14 19"/>'],['circle','Open circle','<circle cx="12" cy="12" r="8"/>'],['semicircle','Semicircle','<path d="M2 18 H22 M8 18 A7 9 0 0 1 22 18"/>'],['dot','Solid dot','<circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none"/>'],['twisted','Twisted pair','<path d="M8 3 Q21 5 12 12 Q5 18 16 22"/>'],['none','None','<path d="M3 12 H21"/>']];
  choices.push(...sharedAdditionalEndpointShapes.map(([id,title,path,solid])=>[id,title,'<path d="M1 12 H15"/><path transform="translate(15 12) scale(.8)" d="'+path+'" fill="'+(solid?'currentColor':'none')+'"/>']));
 
- for(const [a] of choices)for(const [b] of choices){const v=a+':'+b;if(!Array.from(select.options).some(o=>o.value===v))select.add(new Option(v,v));}
+ const existingValues=new Set(Array.from(select.options,o=>o.value));
+ for(const [a] of choices)for(const [b] of choices){const v=a+':'+b;if(!existingValues.has(v)){select.add(new Option(v,v));existingValues.add(v);}}
  const container=document.createElement('div');container.className='field shared-endpoint-buttons';container.style.background='var(--drawing-properties-surface,#F2F5FA)';
  container.setAttribute('aria-label','Line endpoints');
  let activeSide=0;let sizing=null;const shapeFor=side=>side===2?(owner()?.intermediateEndpoint||'none'):endpointPair(select.value)[side];
@@ -8316,7 +8317,7 @@ function mountLineEndpointButtons(select){
  let openSide=null;
  const preview=shape=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+shape+'</svg>';
  const syncPicker=()=>{
-  for(const group of sideRow.children){const side=Number(group.dataset.endpointPickerSide),choice=choices.find(c=>c[0]===shapeFor(side))||choices.find(c=>c[0]==='none'),btn=group.firstElementChild,arrow=group.lastElementChild;btn.innerHTML=(side?'End':'Start')+' '+preview(choice[2]);btn.setAttribute('aria-pressed',String(activeSide===side));arrow.setAttribute('aria-expanded',String(openSide===side));arrow.setAttribute('aria-pressed',String(openSide===side));}
+  for(const group of sideRow.children){const side=Number(group.dataset.endpointPickerSide),choice=choices.find(c=>c[0]===shapeFor(side))||choices.find(c=>c[0]==='none'),btn=group.firstElementChild,arrow=group.lastElementChild;if(btn.dataset.previewShape!==choice[0]){btn.innerHTML=(side?'End':'Start')+' '+preview(choice[2]);btn.dataset.previewShape=choice[0];}btn.setAttribute('aria-pressed',String(activeSide===side));arrow.setAttribute('aria-expanded',String(openSide===side));arrow.setAttribute('aria-pressed',String(openSide===side));}
   library.style.display=openSide===null?'none':'grid';library.style.top=(sideRow.offsetTop+sideRow.offsetHeight+4)+'px';
   for(const btn of library.querySelectorAll('button')){btn.dataset.side=String(openSide??activeSide);btn.setAttribute('aria-pressed',String(shapeFor(openSide??activeSide)===btn.dataset.endpointValue));}
  };
