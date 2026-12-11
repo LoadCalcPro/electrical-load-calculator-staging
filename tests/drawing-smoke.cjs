@@ -128,11 +128,12 @@ const fs = require('node:fs');
   await page.locator('#library [data-add="panel"]').first().waitFor({state:'attached'});
 
   // Exercise the same physical-weight selector and actual SVG strokes for both annotation tools.
-  for(const [button,strokeSelector] of [['addNumberedNote','circle[stroke-width]'],['addNote','[data-leader-path]']]){
+  for(const [button,strokeSelector] of [['addNumberedNote','ellipse[stroke-width]'],['addNote','[data-leader-path]']]){
     const result=await page.evaluate(({button,strokeSelector})=>{
       document.getElementById(button).click();
       const id=selected.id;
       const item=annotations.find(a=>a.id===id);
+      if(button==='addNote'){item.leader=true;render();}
       const picker=document.querySelector('#properties [data-universal-physical-weight]');
       const stroke=()=>document.querySelector('#svg [data-annotation="'+id+'"] '+strokeSelector);
       const before=Number(stroke()?.getAttribute('stroke-width'));
