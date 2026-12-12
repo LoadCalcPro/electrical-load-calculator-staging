@@ -759,12 +759,12 @@ const fs = require('node:fs');
   // nearby invisible endpoint hit area.
   const gripHitPriority=await page.evaluate(()=>{
     const grip=document.querySelector('#svg [data-route-handle]');
-    if(!grip)return false;
+    if(!grip)return {ok:false,reason:'missing grip'};
     const rect=grip.getBoundingClientRect();
     const target=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
-    return !!target?.closest('[data-route-handle]');
+    return {ok:!!target?.closest('[data-route-handle]'),hit:target?.outerHTML.slice(0,500),grip:grip.outerHTML,rect:rect.toJSON(),viewport:document.getElementById('viewport').getBoundingClientRect().toJSON(),selected,zoom};
   });
-  assert.equal(gripHitPriority,true,'Middle routing grip is obscured by another hit target');
+  assert.equal(gripHitPriority.ok,true,'Middle routing grip is obscured by another hit target: '+JSON.stringify(gripHitPriority));
   // Side grips must remain independently draggable, with their offsets
   // constrained to the equipment boundary.
   const firstSideGrip=page.locator('#svg [data-wire-side-handle]').first();
