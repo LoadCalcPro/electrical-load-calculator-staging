@@ -11979,7 +11979,7 @@ $('gridToggle').textContent='Grid: '+(gridOn?'On':'Off');
 // Browser regression harness: only available when opened as a local file.
 // Never expose editor internals to the hosted staging or production website.
 if(location.protocol==='file:'){
- const testState={nodes:()=>nodes,selected:()=>selected,next:()=>next,mode:()=>mode,
+ const testState={nodes:()=>nodes,wires:()=>wires,selected:()=>selected,next:()=>next,mode:()=>mode,
   drawnLines:()=>drawnLines,annotations:()=>annotations,polyRoutes:()=>polyRoutes,
   selectedLineIds:()=>selectedLineIds,selectedNodeIds:()=>selectedNodeIds};
  const setters={nodes:v=>{nodes=v;},selected:v=>{selected=v;},next:v=>{next=v;},
