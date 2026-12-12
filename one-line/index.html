@@ -1089,7 +1089,7 @@ body[data-drawing-view="plan"] #equipmentLibrary .plan-door-subcategory{width:10
 #drawingMain #drawingInspector .endpoint-dropdown-menu>button{width:100%;}
 
 #drawingMain #drawingInspector .endpoint-split-choice{display:flex;flex:1 1 0;min-width:0;gap:0;}
-#drawingMain #drawingInspector .endpoint-split-choice>button:first-child{flex:1 1 0;border-top-right-radius:0!important;border-bottom-right-radius:0!important;}
+#drawingMain #drawingInspector .endpoint-split-choice>button:first-child{flex:1 1 0;border-top-right-radius:0!important;border-bottom-right-radius:0!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;font-weight:700!important;align-items:center!important;}
 #drawingMain #drawingInspector .endpoint-split-choice>.endpoint-dropdown-toggle{flex:0 0 30px;width:30px;border-left:0;border-top-left-radius:0!important;border-bottom-left-radius:0!important;}
 
 #drawingMain #drawingInspector .shared-endpoint-buttons>.endpoint-dropdown-menu{grid-template-columns:repeat(5,minmax(0,1fr))!important;max-height:320px;overflow-y:auto;align-items:center;}
@@ -8330,7 +8330,7 @@ function mountLineEndpointButtons(select,note=null){
  let openSide=null;
  const preview=shape=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+shape+'</svg>';
  const syncPicker=()=>{
-  for(const group of sideRow.children){const side=Number(group.dataset.endpointPickerSide),choice=choices.find(c=>c[0]===shapeFor(side))||choices.find(c=>c[0]==='none'),btn=group.firstElementChild,arrow=group.lastElementChild;if(btn.dataset.previewShape!==choice[0]){btn.innerHTML=(side?'End':'Start')+' '+preview(choice[2]);btn.dataset.previewShape=choice[0];}btn.setAttribute('aria-pressed',String(activeSide===side));arrow.setAttribute('aria-expanded',String(openSide===side));arrow.setAttribute('aria-pressed',String(openSide===side));}
+  for(const group of sideRow.children){const side=Number(group.dataset.endpointPickerSide),choice=choices.find(c=>c[0]===shapeFor(side))||choices.find(c=>c[0]==='none'),btn=group.firstElementChild,arrow=group.lastElementChild;if(btn.dataset.previewShape!==choice[0]){btn.innerHTML='<span style="white-space:nowrap;flex:none">'+(side?'End':'Start')+'</span>'+preview(choice[2]);btn.dataset.previewShape=choice[0];}btn.setAttribute('aria-pressed',String(activeSide===side));arrow.setAttribute('aria-expanded',String(openSide===side));arrow.setAttribute('aria-pressed',String(openSide===side));}
   library.style.display=openSide===null?'none':'grid';library.style.top=(sideRow.offsetTop+sideRow.offsetHeight+4)+'px';
   for(const btn of library.querySelectorAll('button')){btn.dataset.side=String(openSide??activeSide);btn.setAttribute('aria-pressed',String(shapeFor(openSide??activeSide)===btn.dataset.endpointValue));}
  };
