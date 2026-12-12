@@ -813,12 +813,23 @@ const fs = require('node:fs');
     const gripBox = await sideGrip.boundingBox();
     assert.ok(gripBox, end+' U-route side grip has no pointer hit area');
     const gx = gripBox.x+gripBox.width/2, gy=gripBox.y+gripBox.height/2;
+    const gripId=Number(await sideGrip.getAttribute('data-wire-side-handle'));
+    const snapshot=()=>page.evaluate(({gripId,gx,gy})=>{
+      const hit=document.elementFromPoint(gx,gy);
+      const w=wires.find(v=>v.id===gripId);
+      return {selected,routeStyle:w?.routeStyle,fromSide:w?.fromSide,toSide:w?.toSide,
+        fromOffset:w?.fromOffset,toOffset:w?.toOffset,routeOffset:w?.routeOffset,
+        hit:hit?.outerHTML.slice(0,500),grips:document.querySelectorAll('#svg [data-wire-side-handle]').length};
+    },{gripId,gx,gy});
+    const before=await snapshot();
     await page.mouse.move(gx,gy);
     await page.mouse.down();
+    const pressed=await snapshot();
     await page.mouse.move(gx+12,gy+12,{steps:5});
+    const dragged=await snapshot();
     await page.mouse.up();
     const movedSideGrip = page.locator('#svg [data-wire-side-handle][data-wire-side-end="'+end+'"]').last();
-    assert.ok(await movedSideGrip.count(), 'Dragging '+end+' U-route side grip removed it');
+    assert.ok(await movedSideGrip.count(), 'Dragging '+end+' U-route side grip removed it: '+JSON.stringify({before,pressed,dragged,released:await snapshot()}));
     const movedSideBox = await movedSideGrip.boundingBox();
     assert.ok(movedSideBox, 'Dragging '+end+' U-route side grip removed its hit area');
     const mx=movedSideBox.x+movedSideBox.width/2, my=movedSideBox.y+movedSideBox.height/2;
