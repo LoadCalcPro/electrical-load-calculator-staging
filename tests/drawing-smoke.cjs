@@ -707,7 +707,7 @@ const fs = require('node:fs');
   assert.ok(await wire.count(), 'Connect tool did not create a conductor');
   await page.locator('#selectMode').click();
   await wire.locator('path[stroke="transparent"]').first().click({force:true});
-  assert.ok(await wire.locator('[data-port-handle]').count() === 2, 'Both endpoint handles must appear');
+  assert.ok(await page.locator('#svg [data-port-handle]').count() === 2, 'Both endpoint handles must appear');
   checkErrors('One-Line conductor creation and selection');
   // Drag an endpoint with real pointer events and verify its rendered position changes.
   // Keep the conductor selected: clicking its route a second time can initiate a route drag.
@@ -728,7 +728,7 @@ const fs = require('node:fs');
   const afterX = Number(await movedEndpoint.getAttribute('cx'));
   const afterY = Number(await movedEndpoint.getAttribute('cy'));
   assert.ok(Math.hypot(afterX-beforeX,afterY-beforeY)>0.5, 'Mouse dragging did not move the conductor endpoint');
-  assert.equal(await wire.locator('[data-port-handle]').count(), 2, 'Dragging removed an endpoint handle');
+  assert.equal(await page.locator('#svg [data-port-handle]').count(), 2, 'Dragging removed an endpoint handle');
   // Exercise the opposite endpoint as well; it must remain independently draggable.
   const otherEndpoint = page.locator('#svg [data-port-handle][data-port-end="to"]').last();
   assert.ok(await otherEndpoint.count(), 'Opposite conductor endpoint is not selectable');
@@ -746,7 +746,7 @@ const fs = require('node:fs');
   const otherAfterX = Number(await otherMoved.getAttribute('cx'));
   const otherAfterY = Number(await otherMoved.getAttribute('cy'));
   assert.ok(Math.hypot(otherAfterX-otherBeforeX, otherAfterY-otherBeforeY)>0.5, 'Opposite endpoint did not move with the mouse');
-  assert.equal(await wire.locator('[data-port-handle]').count(), 2, 'Dragging opposite endpoint removed conductor handles');
+  assert.equal(await page.locator('#svg [data-port-handle]').count(), 2, 'Dragging opposite endpoint removed conductor handles');
   checkErrors('One-Line endpoint mouse dragging');
   // Selected conductor route controls must remain available after editing both endpoints.
   // U-shaped routes expose the middle and side grips; automatic/straight routes may not.
@@ -804,7 +804,7 @@ const fs = require('node:fs');
   assert.ok(movedRouteBox, 'Middle routing grip lost its mouse hit area');
   const rmx=movedRouteBox.x+movedRouteBox.width/2, rmy=movedRouteBox.y+movedRouteBox.height/2;
   assert.ok(Math.hypot(rmx-rx,rmy-ry)>0.5,'Middle routing grip did not move with mouse drag');
-  assert.equal(await wire.locator('[data-port-handle]').count(),2,'Route adjustment lost conductor selection');
+  assert.equal(await page.locator('#svg [data-port-handle]').count(),2,'Route adjustment lost conductor selection');
   checkErrors('One-Line conductor route adjustment');
   // Verify each side grip accepts a real mouse drag while retaining the wire selection.
   for (const end of ['from','to']) {
@@ -838,7 +838,7 @@ const fs = require('node:fs');
     assert.ok(movedSideBox, 'Dragging '+end+' U-route side grip removed its hit area');
     const mx=movedSideBox.x+movedSideBox.width/2, my=movedSideBox.y+movedSideBox.height/2;
     assert.ok(Math.hypot(mx-gx,my-gy)>0.5,'Dragging '+end+' U-route side grip did not change its position: '+JSON.stringify({before,pressed,dragged,released:await snapshot()}));
-    assert.equal(await wire.locator('[data-port-handle]').count(),2,'Dragging '+end+' U-route side grip lost conductor selection');
+    assert.equal(await page.locator('#svg [data-port-handle]').count(),2,'Dragging '+end+' U-route side grip lost conductor selection');
   }
   checkErrors('One-Line U-route side handle mouse dragging');
   // Feeder labels must move independently of the conductor.
@@ -859,7 +859,7 @@ const fs = require('node:fs');
   const movedLabelBox = await feederText.boundingBox();
   assert.ok(movedLabelBox, 'Feeder label disappeared after dragging');
   assert.ok(Math.hypot(movedLabelBox.x-labelBox.x,movedLabelBox.y-labelBox.y)>0.5,'Feeder label did not move independently');
-  assert.equal(await wire.locator('[data-port-handle]').count(),2,'Dragging feeder label lost conductor selection');
+  assert.equal(await page.locator('#svg [data-port-handle]').count(),2,'Dragging feeder label lost conductor selection');
   checkErrors('One-Line feeder label mouse dragging');
   // Regression: endpoint dragging must remain usable when the drawing is zoomed.
   // The page boundary stays fixed; only the drawing objects are magnified.
@@ -880,7 +880,7 @@ const fs = require('node:fs');
   assert.ok(zoomMoved.count(), 'Zoomed endpoint vanished after mouse drag');
   assert.ok(Math.hypot(Number(await zoomMoved.getAttribute('cx'))-zoomBeforeX,Number(await zoomMoved.getAttribute('cy'))-zoomBeforeY)>0.5,
     'Mouse drag did not move endpoint while zoomed');
-  assert.equal(await wire.locator('[data-port-handle]').count(),2,'Zoomed drag lost conductor selection');
+  assert.equal(await page.locator('#svg [data-port-handle]').count(),2,'Zoomed drag lost conductor selection');
   await page.locator('#zoomOut').click();
   checkErrors('One-Line endpoint mouse dragging after zoom');
 
@@ -906,7 +906,7 @@ const fs = require('node:fs');
   assert.ok(panMoved.count(), 'Panned endpoint disappeared after dragging');
   assert.ok(Math.hypot(Number(await panMoved.getAttribute('cx'))-panBeforeX,Number(await panMoved.getAttribute('cy'))-panBeforeY)>0.5,
     'Endpoint did not move after panning');
-  assert.equal(await wire.locator('[data-port-handle]').count(),2,'Panned drag lost conductor selection');
+  assert.equal(await page.locator('#svg [data-port-handle]').count(),2,'Panned drag lost conductor selection');
   await page.locator('#zoomOut').click();
   checkErrors('One-Line endpoint dragging after panning');
 
@@ -952,7 +952,7 @@ const fs = require('node:fs');
     assert.ok(afterBox,'Port handle disappeared on '+target.side+' face');
     assert.ok(Math.hypot(afterBox.x+afterBox.width/2-target.x,afterBox.y+afterBox.height/2-target.y)<22,
       'Port handle did not reach the '+target.side+' equipment face');
-    assert.equal(await wire.locator('[data-port-handle]').count(),2,
+    assert.equal(await page.locator('#svg [data-port-handle]').count(),2,
       'Conductor selection lost after moving port to '+target.side);
   }
   checkErrors('One-Line conductor attachment on all equipment faces');
@@ -1089,7 +1089,7 @@ const fs = require('node:fs');
 
   // Deselect and reselect the connection to catch hit-testing regressions.
   await conductorNodes.nth(0).click();
-  assert.equal(await wire.locator('[data-port-handle]').count(),0,'Conductor handles stayed active after selecting equipment');
+  assert.equal(await page.locator('#svg [data-port-handle]').count(),0,'Conductor handles stayed active after selecting equipment');
   // Re-import clears selection and rebuilds SVG nodes. Select the restored
   // edited conductor by its saved ID rather than relying on an old .last() locator.
   const restoredWire = page.locator('#svg [data-wire="'+savedLabelWire.id+'"]');
