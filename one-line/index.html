@@ -4843,7 +4843,14 @@ function manualAttachedBends(w,p,q,alignSolarDisconnect=false){const bends=(w.ma
  if(first===last&&fromVertical&&toVertical&&Math.abs(p.x-q.x)>.01)return [{x:p.x,y:first.y},{x:q.x,y:last.y}];
  if(fromVertical)first.x=p.x;
  if(toVertical)last.x=q.x;
-}sharedAnchorATSTap(w,'from',first,p);sharedAnchorATSTap(w,'to',last,q);sharedAnchorManualSide(w,'from',first,p);sharedAnchorManualSide(w,'to',last,q);return bends;}
+}sharedAnchorATSTap(w,'from',first,p);sharedAnchorATSTap(w,'to',last,q);sharedAnchorManualSide(w,'from',first,p);sharedAnchorManualSide(w,'to',last,q);
+ // Explicit terminal groups also use the actual terminal face when placing the adjacent bend.
+ const align=(bend,port,id)=>{if(!id)return;if(port.side==='left'||port.side==='right')bend.y=port.y;else if(port.side==='top'||port.side==='bottom')bend.x=port.x;};
+ if(first!==last){align(first,p,sharedConnectionTerminalId(w,'from'));align(last,q,sharedConnectionTerminalId(w,'to'));}
+ else if((p.side==='left'||p.side==='right')&&(q.side==='left'||q.side==='right')&&Math.abs(p.y-q.y)>.001)return [{x:first.x,y:p.y},{x:first.x,y:q.y}];
+ else if((p.side==='top'||p.side==='bottom')&&(q.side==='top'||q.side==='bottom')&&Math.abs(p.x-q.x)>.001)return [{x:p.x,y:first.y},{x:q.x,y:first.y}];
+ else {align(first,p,sharedConnectionTerminalId(w,'from'));align(last,q,sharedConnectionTerminalId(w,'to'));}
+ return bends;}
 function alignedMeterConductorPath(a,b,w,parallel,n){const meterNode=[a,b].find(node=>node.equipmentSubtype==='Bidirectional Utility Meter'),meterEnd=meterNode===a?'from':'to',otherEnd=meterEnd==='from'?'to':'from',otherNode=meterNode===a?b:a;
 if(meterNode&&!otherNode.junctionPoints&&!otherNode.freeWireEndpoint&&n>1&&!w.manualPoints?.length&&['manual','auto','straight'].includes(w.routeStyle||'auto')&&!Number(meterNode.drawingRotation)&&!Number(otherNode.drawingRotation)){
 const target=wirePortHandle(otherNode,meterNode,parallel,otherEnd),rx=20*Math.abs(Number(meterNode.scaleX)||1),ry=20*Math.abs(Number(meterNode.scaleY)||1),dx=target.x-meterNode.x,dy=target.y-meterNode.y;
@@ -4912,7 +4919,19 @@ function enforceSharedConductorEndpoints(attachedPath,alignedMeterPath,terminalG
  if(!Number.isFinite(target?.x)||!Number.isFinite(target?.y))continue;
  if(end==='to'&&node.freeWireEndpoint&&w.livePreview)continue;
  if(end==='to')pts.reverse();
- alignSharedConductorStart(pts,target);
+ const horizontal=target.side==='left'||target.side==='right',vertical=target.side==='top'||target.side==='bottom';
+ if(w.routeStyle==='manual'&&explicit&&!node.junctionPoints&&!node.freeWireEndpoint&&(horizontal||vertical)&&pts.length>=3){
+  const axis=horizontal?'y':'x',cross=horizontal?'x':'y';
+  // Move the nearest perpendicular bend, rather than adding a jog at the terminal.
+  let j=1;
+  while(j<pts.length-1&&Math.abs(pts[j][cross]-pts[0][cross])<.001)j++;
+  if(j<pts.length-1){
+   pts[0]={x:target.x,y:target.y};
+   pts.splice(1,j,{...pts[j],[axis]:target[axis]});
+   // The next leg must be perpendicular; preserve its far endpoint.
+   if(pts.length>2&&Math.abs(pts[1][cross]-pts[2][cross])>.001&&Math.abs(pts[1][axis]-pts[2][axis])>.001)pts.splice(2,0,{...pts[1],[axis]:pts[2][axis]});
+  }else alignSharedConductorStart(pts,target);
+ }else alignSharedConductorStart(pts,target);
  if(end==='to')pts.reverse();
  }
  attachedPath=sharedFixedConductorPath(pts);
