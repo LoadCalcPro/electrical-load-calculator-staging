@@ -12082,11 +12082,11 @@ $('gridToggle').textContent='Grid: '+(gridOn?'On':'Off');
 // Browser regression harness: only available when opened as a local file.
 // Never expose editor internals to the hosted staging or production website.
 if(location.protocol==='file:'){
- const testState={nodes:()=>nodes,wires:()=>wires,selected:()=>selected,next:()=>next,mode:()=>mode,
+ const testState={nodes:()=>nodes,wires:()=>wires,selected:()=>selected,next:()=>next,mode:()=>mode,start:()=>start,connectStartSide:()=>connectStartSide,
   drawnLines:()=>drawnLines,annotations:()=>annotations,polyRoutes:()=>polyRoutes,
   selectedLineIds:()=>selectedLineIds,selectedNodeIds:()=>selectedNodeIds};
  const setters={nodes:v=>{nodes=v;},selected:v=>{selected=v;},next:v=>{next=v;},
-  mode:v=>{mode=v;},drawnLines:v=>{drawnLines=v;},annotations:v=>{annotations=v;},
+  mode:v=>{mode=v;},start:v=>{start=v;},connectStartSide:v=>{connectStartSide=v;},drawnLines:v=>{drawnLines=v;},annotations:v=>{annotations=v;},
   polyRoutes:v=>{polyRoutes=v;},selectedLineIds:v=>{selectedLineIds=v;},
   selectedNodeIds:v=>{selectedNodeIds=v;}};
  for(const [key,get] of Object.entries(testState))
