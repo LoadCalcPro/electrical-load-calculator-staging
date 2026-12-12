@@ -1204,8 +1204,9 @@ const fs = require('node:fs');
 
   // A new user should be able to right-click an existing feeder directly,
   // even if Connect is still active; unfinished connection state must clear.
-  await page.evaluate(()=>{mode='connect';start=nodes[0]?.id??null;connectStartSide={side:'right',offset:0};});
+  await page.evaluate(()=>{mode='connect';start=nodes[0]?.id??null;connectStartSide={side:'right',offset:0};window.connectCancelTrace=[];for(const type of ['pointerdown','mousedown','contextmenu','pointerup','mouseup']){for(const capture of [true,false])window.addEventListener(type,e=>{window.connectCancelTrace.push({type,capture,button:e.button,target:e.target?.outerHTML?.slice(0,250),mode,start,port:connectStartSide});},capture);}});
   await rightClickStroke(restoredWire);
+  console.log('CONNECT CANCEL TRACE',JSON.stringify(await page.evaluate(()=>({events:window.connectCancelTrace,mode,start,port:connectStartSide,menu:document.getElementById('drawingObjectMenu').style.display}))));
   assert.equal(await page.evaluate(()=>mode),'select','Right-click did not switch back to Select');
   assert.equal(await page.evaluate(()=>start),null,'Right-click left a pending Connect start');
   assert.equal(await page.evaluate(()=>connectStartSide),null,'Right-click left a pending Connect port');
