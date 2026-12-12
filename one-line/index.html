@@ -564,7 +564,7 @@ body:has(.suite-header) main#drawingMain.library-collapsed.inspector-collapsed{g
 #textInspector .selected-equipment-designation>span{display:block;font-weight:700;margin-bottom:4px}
 #textInspector .selected-equipment-designation input{width:100%;min-width:0}
 /* Shared Disconnect-reference Properties appearance for all drawing tabs. */
-:root{--drawing-properties-surface:#F2F5FA;--drawing-properties-border:#a8bdd3;--drawing-properties-input:#fff;--drawing-properties-radius:12px}
+:root{--drawing-properties-surface:#F1F5F9;--drawing-properties-border:#CBD5E1;--drawing-properties-input:#fff;--drawing-properties-radius:12px}
 #properties .property-priority,#properties .property-section,#properties .properties-common,#properties .plan-wall-properties{background:var(--drawing-properties-surface);border-color:var(--drawing-properties-border);box-sizing:border-box;min-width:0}
 #properties .property-priority{border-radius:var(--drawing-properties-radius);padding:14px;margin:8px 0}
 #properties .property-priority label.field,#properties .property-section label.field,#properties .plan-wall-properties label.field{min-width:0;max-width:100%;box-sizing:border-box}
@@ -763,7 +763,7 @@ body:has(.suite-header) #drawingInspector.drawing-inspector,
  letter-spacing:0!important;color:#526985!important;
 }
 /* Staging-only visual pilot: Disconnect Properties. Other equipment is unchanged. */
-#drawingMain #properties.disconnect-visual-preview{--drawing-properties-surface:#fff;--drawing-properties-input:#fff;--drawing-properties-border:#cbd7e5;--drawing-property-label-size:12px;--drawing-property-value-size:14px}
+#drawingMain #properties.disconnect-visual-preview{--drawing-properties-surface:#F1F5F9;--drawing-properties-input:#fff;--drawing-properties-border:#CBD5E1;--drawing-property-label-size:12px;--drawing-property-value-size:14px}
 #drawingMain #properties.disconnect-visual-preview :is(.property-priority,.property-section,.properties-common,.properties-advanced,.section){background:#fff!important;border-color:#cbd7e5!important}
 #drawingMain #properties.disconnect-visual-preview :is(input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea,button){background:#fff!important;color:#132943!important;border:1px solid #cbd7e5!important;border-radius:9px!important;font-size:14px!important;opacity:1}
 #drawingMain #properties.disconnect-visual-preview :is(input,select,textarea,button):focus-visible{outline:2px solid #168c9a!important;outline-offset:1px}
@@ -1041,8 +1041,8 @@ body[data-drawing-view="plan"] #equipmentLibrary .plan-door-subcategory{width:10
 #properties label.field:has(>#polyLabelAngle),#textInspector label.field:has(>#polyLabelAngle){display:none!important}
 /* Shared Properties design tokens: use for every drawing tool, not per-item overrides. */
 #properties,.drawing-inspector{
- --prop-blue:#e7f0fc;--prop-border:#c4d3e5;--prop-selected:#d3e7ff;
- --prop-accent:#1769c2;--prop-label:#244d78;--prop-gap:6px;
+ --prop-blue:#e7f0fc;--prop-border:#CBD5E1;--prop-selected:#DCEBFA;
+ --prop-accent:#2165A8;--prop-label:#244d78;--prop-gap:6px;
 }
 .shared-endpoint-buttons{box-sizing:border-box;width:100%;min-width:0;background:var(--prop-blue,#e7f0fc);padding:var(--prop-gap,6px);border-radius:7px;display:grid;gap:var(--prop-gap,6px)}
 .shared-endpoint-buttons .shared-property-caption{display:block;font-size:12px;font-weight:600;color:var(--prop-label,#244d78);margin:0 0 2px}
@@ -1383,7 +1383,7 @@ body[data-drawing-view="plan"] #equipmentLibrary .plan-library-symbol.elongated-
 </style>
 <style id="professional-drawing-theme">
 @media screen {
-:root{--drawing-properties-border:#c8d3e0;--drawing-properties-radius:7px}
+:root{--drawing-properties-border:#CBD5E1;--drawing-properties-radius:7px}
 #drawingMain > #equipmentLibrary,#drawingMain > #drawingInspector,#drawingMain .workspace,#drawingInspector.drawing-inspector>h3{background:var(--drawing-properties-surface)!important;border-color:var(--drawing-properties-border)!important}
 #equipmentLibrary .equipment-category{background:var(--drawing-properties-surface);border-color:var(--drawing-properties-border);border-radius:7px}
 #equipmentLibrary .equipment-category>summary{background:#fff;border-radius:6px}
@@ -12995,4 +12995,9 @@ for(const input of document.querySelectorAll('input[type="number"]')){if(control
 function schedule(){if(!queued){queued=true;requestAnimationFrame(refresh);}}
 new MutationObserver(records=>{if(records.some(r=>!r.target.closest?.('.universal-number-stepper')))schedule();}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','style','disabled','readonly','type']});addEventListener('resize',schedule);addEventListener('scroll',schedule,true);document.addEventListener('pointerover',schedule);schedule();
 })();
-</script></body></html>
+</script><style id="universalDrawingPalette">
+#drawingMain #drawingInspector{--drawing-properties-surface:#F1F5F9;--drawing-properties-border:#CBD5E1;--drawing-properties-input:#FFFFFF;--prop-border:#CBD5E1;--prop-selected:#DCEBFA;--prop-accent:#2165A8}
+#drawingMain #drawingInspector :is(.shared-property-choice,.endpoint-split-choice>button):not([disabled]):not([aria-pressed="true"]):not(.active){border-color:var(--prop-border)}
+#drawingMain #drawingInspector :is(.shared-property-choice,.endpoint-split-choice>button):is([aria-pressed="true"],.active){background:var(--prop-selected)!important;border-color:var(--prop-accent)!important;color:#111111!important;-webkit-text-fill-color:#111111!important}
+#drawingMain #drawingInspector :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]),select,textarea):not(:disabled){background-color:var(--drawing-properties-input);border-color:var(--drawing-properties-border);color:#111111}
+</style></body></html>
