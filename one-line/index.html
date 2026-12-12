@@ -10240,10 +10240,10 @@ function copyDrawingObject({clipboardData=null,publish=true}={}){
 function duplicateDrawingObject(){
  const previous=drawingObjectClipboard;
  if(!copyDrawingObject({publish:false}))return false;
- try{pasteDrawingObject();}finally{drawingObjectClipboard=previous;}
+ try{pasteDrawingObject({duplicate:true});}finally{drawingObjectClipboard=previous;}
  return true;
 }
-function pasteDrawingObject(){
+function pasteDrawingObject({duplicate=false}={}){
  if(!drawingObjectClipboard?.objects?.length)return;
  const offset=24*(++drawingObjectClipboard.pastes),idMap=new Map(),groupMap=new Map(),newNodes=[],newLines=[];
  const objects=drawingObjectClipboard.objects;
@@ -10259,8 +10259,11 @@ function pasteDrawingObject(){
     item.id=next++;item.from=idMap.get(item.from);item.to=idMap.get(item.to);
     // Connected wires follow their copied endpoints; do not double-offset their routing.
     wires.push(item);
+   }else if(duplicate&&objects.length===1&&nodes.some(n=>n.id===item.from)&&(item.freeEnd||nodes.some(n=>n.id===item.to))){
+    // Explicit same-drawing duplication retains the original terminal attachments.
+    item.id=next++;wires.push(item);selected={kind,id:item.id};
    }else if(objects.length===1){
-    // An isolated connection has no independent endpoints; do not reconnect it to the original equipment.
+    // Clipboard paste must not reconnect an isolated wire to unrelated equipment.
     continue;
    }
   }else if(kind==='line'){
