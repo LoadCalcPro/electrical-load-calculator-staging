@@ -889,8 +889,18 @@ const fs = require('node:fs');
   await page.locator('#zoomIn').click();
   const horizontalScroll = page.locator('#drawingScrollX');
   assert.ok(await horizontalScroll.count(), 'Drawing horizontal pan control missing');
-  await horizontalScroll.fill('750');
-  await horizontalScroll.dispatchEvent('input');
+  if(await horizontalScroll.isVisible()){
+    await horizontalScroll.fill('750');
+    await horizontalScroll.dispatchEvent('input');
+  }else{
+    // The fitted sheet uses native viewport scrolling when the custom slider is hidden.
+    const movement=await page.locator('#viewport').evaluate(el=>{
+      const before=el.scrollLeft,max=el.scrollWidth-el.clientWidth;
+      el.scrollLeft=before>max/2?0:max;
+      return Math.abs(el.scrollLeft-before);
+    });
+    assert.ok(movement>0,'Zoomed drawing has no usable horizontal pan travel');
+  }
   const pannedEndpoint = page.locator('#svg [data-port-handle][data-port-end="from"]').last();
   assert.ok(await pannedEndpoint.count(), 'Panning removed the conductor endpoint');
   const panBeforeX = Number(await pannedEndpoint.getAttribute('cx'));
@@ -912,7 +922,7 @@ const fs = require('node:fs');
 
   // Regression: moving connected equipment should update the conductor's rendered path.
   // Use the equipment group's pointer hit area rather than a text label.
-  const attachedNode = conductorNodes.nth(0);
+  const attachedNode = page.locator('#svg [data-node="'+firstPanelId+'"]');
   const attachedBefore = await attachedNode.getAttribute('transform');
   const wirePathBefore = await wire.locator('path[stroke="transparent"]').first().getAttribute('d');
   const nodeBox = await attachedNode.boundingBox();
