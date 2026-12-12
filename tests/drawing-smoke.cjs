@@ -1170,13 +1170,28 @@ const fs = require('node:fs');
 
   // Conductor right-click editing: duplicate must retain endpoint IDs,
   // and removing the duplicate must leave the original feeder intact.
+  async function rightClickStroke(object){
+    const stroke=object.locator('path[stroke="transparent"]').first();
+    await stroke.scrollIntoViewIfNeeded();
+    const point=await stroke.evaluate(path=>{
+      const owner=path.closest('[data-wire],[data-drawn-line]');
+      for(let i=1;i<80;i++){
+        const p=path.getPointAtLength(path.getTotalLength()*i/80).matrixTransform(path.getScreenCTM());
+        const hit=document.elementFromPoint(p.x,p.y);
+        if(owner&&hit?.closest('[data-wire],[data-drawn-line]')===owner)return {x:p.x,y:p.y};
+      }
+      return null;
+    });
+    assert.ok(point,'No exposed stroke available for context menu');
+    await page.mouse.click(point.x,point.y,{button:'right'});
+  }
   const wireCountBefore=await page.locator('#svg [data-wire]').count();
-  await restoredWire.locator('path[stroke="transparent"]').first().click({button:'right',force:true});
+  await rightClickStroke(restoredWire);
   assert.equal(await page.locator('#drawingObjectMenu button').count(),5,'Conductor context menu did not open');
   await page.locator('#drawingObjectMenu button', {hasText:'Duplicate'}).click();
   assert.equal(await page.locator('#svg [data-wire]').count(),wireCountBefore+1,'Conductor Duplicate did not create a feeder');
   const duplicatedWire=page.locator('#svg [data-wire]').last();
-  await duplicatedWire.locator('path[stroke="transparent"]').first().click({button:'right',force:true});
+  await rightClickStroke(duplicatedWire);
   await page.locator('#drawingObjectMenu button', {hasText:'Delete'}).click();
   assert.equal(await page.locator('#svg [data-wire]').count(),wireCountBefore,'Deleting duplicated conductor changed original conductor count');
   assert.equal(await restoredWire.count(),1,'Original conductor was removed with its duplicate');
@@ -1185,7 +1200,7 @@ const fs = require('node:fs');
   // A new user should be able to right-click an existing feeder directly,
   // even if Connect is still active; unfinished connection state must clear.
   await page.evaluate(()=>{mode='connect';start=nodes[0]?.id??null;connectStartSide={side:'right',offset:0};});
-  await restoredWire.locator('path[stroke="transparent"]').first().click({button:'right',force:true});
+  await rightClickStroke(restoredWire);
   assert.equal(await page.evaluate(()=>mode),'select','Right-click did not switch back to Select');
   assert.equal(await page.evaluate(()=>start),null,'Right-click left a pending Connect start');
   assert.equal(await page.evaluate(()=>connectStartSide),null,'Right-click left a pending Connect port');
@@ -1202,7 +1217,7 @@ const fs = require('node:fs');
     return id;
   });
   const sampleLine=page.locator('#svg [data-drawn-line="'+sampleLineId+'"]');
-  await sampleLine.locator('path[stroke="transparent"]').first().click({button:'right',force:true});
+  await rightClickStroke(sampleLine);
   assert.equal(await page.evaluate(()=>selected?.kind),'line','Right-click did not select the drawing line');
   assert.equal(await page.locator('#drawingObjectMenu button').count(),5,'Line context menu is incomplete');
   await page.locator('#drawingObjectMenu button', {hasText:'Duplicate'}).click();
@@ -1215,7 +1230,7 @@ const fs = require('node:fs');
   assert.equal(linePositions[1].x1-linePositions[0].x1,24,'Line duplicate was not offset horizontally');
   assert.equal(linePositions[1].y1-linePositions[0].y1,24,'Line duplicate was not offset vertically');
   const duplicateLine=page.locator('#svg [data-drawn-line="'+duplicateLineId+'"]');
-  await duplicateLine.locator('path[stroke="transparent"]').first().click({button:'right',force:true});
+  await rightClickStroke(duplicateLine);
   await page.locator('#drawingObjectMenu button', {hasText:'Delete'}).click();
   assert.equal(await sampleLine.count(),1,'Deleting duplicate removed original drawing line');
   assert.equal(await duplicateLine.count(),0,'Deleting duplicate did not remove its line');
@@ -1228,7 +1243,7 @@ const fs = require('node:fs');
     selectedNodeIds.add(nodes[0].id);
     render();
   },sampleLineId);
-  await restoredWire.locator('path[stroke="transparent"]').first().click({button:'right',force:true});
+  await rightClickStroke(restoredWire);
   assert.deepEqual(await page.evaluate(()=>[selectedLineIds.size,selectedNodeIds.size]),[0,0],
     'Right-click on a conductor left stale line or equipment multi-selection');
   await page.keyboard.press('Escape');
