@@ -7838,6 +7838,17 @@ renderPositionSpacing();
  normalizeDrawingSelectionHandles();
  // Screen-space stroke hit areas: selection only, never drawing or connection geometry.
  refreshStrokeSelectionTargets();
+ // Give selected conductor grips priority without moving conductor geometry.
+ // Keep the original grip elements and handlers; only their screen layer changes.
+ let gripLayer=$('activeConductorGrips');
+ if(!gripLayer){gripLayer=document.createElementNS('http://www.w3.org/2000/svg','g');gripLayer.id='activeConductorGrips';gripLayer.setAttribute('data-editor-overlay','');$('positionSpacingOverlay').after(gripLayer);}
+ gripLayer.replaceChildren();
+ if(mode==='select'&&selected?.kind==='wire'){
+  const owner=$('wires').querySelector('[data-wire="'+selected.id+'"]');
+  for(const grip of owner?.querySelectorAll('[data-port-handle],[data-route-handle],[data-wire-side-handle]')||[]){
+   if(grip.parentNode?.localName==='g')gripLayer.appendChild(grip.parentNode);
+  }
+ }
  // Screen-only visibility: keep the SVG presentation attribute as the true
  // physical weight. Never alter stored appearance or exported geometry.
  applyUniversalScreenStrokes($('svg'));
