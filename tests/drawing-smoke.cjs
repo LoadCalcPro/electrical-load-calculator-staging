@@ -965,7 +965,11 @@ const fs = require('node:fs');
 
   // Regression: a selected endpoint can be moved to each of the four faces
   // of its equipment, and remains selectable after each drag.
-  const equipmentBox = await conductorNodes.nth(0).boundingBox();
+  // Equipment dragging selects the equipment; explicitly reselect its conductor.
+  await wire.locator('path[stroke="transparent"]').first().click({force:true});
+  assert.equal(await page.locator('#svg [data-port-handle]').count(),2,'Reselecting connected conductor did not restore endpoints');
+  await attachedNode.scrollIntoViewIfNeeded();
+  const equipmentBox = await attachedNode.boundingBox();
   assert.ok(equipmentBox, 'Equipment boundary unavailable for four-side port test');
   const cx=equipmentBox.x+equipmentBox.width/2,cy=equipmentBox.y+equipmentBox.height/2;
   const faceTargets=[
