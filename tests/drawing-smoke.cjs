@@ -825,7 +825,11 @@ const fs = require('node:fs');
     await page.mouse.move(gx,gy);
     await page.mouse.down();
     const pressed=await snapshot();
-    await page.mouse.move(gx+12,gy+12,{steps:5});
+    // Drag toward the enclosure center when an earlier endpoint test left the grip at its limit.
+    const offset=Number(before[end+'Offset'])||0;
+    const verticalFace=['top','bottom','up','down'].includes(before[end+'Side']);
+    const step=offset>0?-12:12;
+    await page.mouse.move(gx+(verticalFace?step:0),gy+(verticalFace?0:step),{steps:5});
     const dragged=await snapshot();
     await page.mouse.up();
     const movedSideGrip = page.locator('#svg [data-wire-side-handle][data-wire-side-end="'+end+'"]').last();
@@ -833,7 +837,7 @@ const fs = require('node:fs');
     const movedSideBox = await movedSideGrip.boundingBox();
     assert.ok(movedSideBox, 'Dragging '+end+' U-route side grip removed its hit area');
     const mx=movedSideBox.x+movedSideBox.width/2, my=movedSideBox.y+movedSideBox.height/2;
-    assert.ok(Math.hypot(mx-gx,my-gy)>0.5,'Dragging '+end+' U-route side grip did not change its position');
+    assert.ok(Math.hypot(mx-gx,my-gy)>0.5,'Dragging '+end+' U-route side grip did not change its position: '+JSON.stringify({before,pressed,dragged,released:await snapshot()}));
     assert.equal(await wire.locator('[data-port-handle]').count(),2,'Dragging '+end+' U-route side grip lost conductor selection');
   }
   checkErrors('One-Line U-route side handle mouse dragging');
