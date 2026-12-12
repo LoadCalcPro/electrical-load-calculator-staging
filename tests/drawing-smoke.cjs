@@ -872,8 +872,14 @@ const fs = require('node:fs');
   const zoomBox = await zoomEndpoint.boundingBox();
   assert.ok(zoomBox, 'Zoomed endpoint has no mouse hit area');
   const zx=zoomBox.x+zoomBox.width/2, zy=zoomBox.y+zoomBox.height/2;
+  const zoomSnapshot=()=>page.evaluate(({zx,zy})=>{
+    const w=wires.find(v=>v.id===selected?.id),g=document.querySelector('#svg [data-port-handle][data-port-end="from"]'),v=document.getElementById('viewport');
+    return {selected,side:w?.fromSide,offset:w?.fromOffset,hit:document.elementFromPoint(zx,zy)?.outerHTML.slice(0,400),grip:g?.outerHTML,viewport:{left:v.scrollLeft,top:v.scrollTop,width:v.clientWidth,height:v.clientHeight},zoom};
+  },{zx,zy});
+  const zoomInitial=await zoomSnapshot();
   await page.mouse.move(zx,zy);
   await page.mouse.down();
+  const zoomPressed=await zoomSnapshot();
   const zoomDragTarget=await page.evaluate(()=>{
     const w=wires.find(v=>v.id===selected.id),n=nodes.find(v=>v.id===w.from);
     const grip=document.querySelector('#svg [data-port-handle][data-port-end="from"]');
@@ -888,7 +894,7 @@ const fs = require('node:fs');
   const zoomMoved = page.locator('#svg [data-port-handle][data-port-end="from"]').last();
   assert.ok(zoomMoved.count(), 'Zoomed endpoint vanished after mouse drag');
   assert.ok(Math.hypot(Number(await zoomMoved.getAttribute('cx'))-zoomBeforeX,Number(await zoomMoved.getAttribute('cy'))-zoomBeforeY)>0.5,
-    'Mouse drag did not move endpoint while zoomed');
+    'Mouse drag did not move endpoint while zoomed: '+JSON.stringify({initial:zoomInitial,pressed:zoomPressed,target:zoomDragTarget,final:await zoomSnapshot()}));
   assert.equal(await page.locator('#svg [data-port-handle]').count(),2,'Zoomed drag lost conductor selection');
   await page.locator('#zoomOut').click();
   checkErrors('One-Line endpoint mouse dragging after zoom');
