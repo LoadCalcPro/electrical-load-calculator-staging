@@ -1132,6 +1132,8 @@ const fs = require('node:fs');
   assert.ok(await reopenedLabel.count(),'Opening project did not restore feeder label');
   // A visible label alone does not prove the conductor's edited geometry survived.
   // Save again after import and compare the serialized attachment/route fields.
+  if(!(await page.locator('#save').isVisible()))await page.locator('#printToggle').click();
+  await page.locator('#save').waitFor({state:'visible'});
   const [reopenedDownload] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('#save').click()
@@ -1155,8 +1157,12 @@ const fs = require('node:fs');
   // edited conductor by its saved ID rather than relying on an old .last() locator.
   const restoredWire = page.locator('#svg [data-wire="'+savedLabelWire.id+'"]');
   assert.equal(await restoredWire.count(),1,'Edited conductor missing after reopen');
-  await restoredWire.locator('path[stroke="transparent"]').first().click({force:true});
-  assert.equal(await restoredWire.locator('[data-port-handle]').count(),2,
+  const restoredStroke=restoredWire.locator('path[stroke="transparent"]').first();
+  await restoredStroke.scrollIntoViewIfNeeded();
+  const restoredPoint=await restoredStroke.evaluate(path=>{for(let i=1;i<40;i++){const p=path.getPointAtLength(path.getTotalLength()*i/40).matrixTransform(path.getScreenCTM());if(document.elementFromPoint(p.x,p.y)?.closest('[data-wire]')===path.closest('[data-wire]'))return {x:p.x,y:p.y};}return null;});
+  assert.ok(restoredPoint,'Restored conductor has no exposed hit point');
+  await page.mouse.click(restoredPoint.x,restoredPoint.y);
+  assert.equal(await page.locator('#svg [data-port-handle="'+savedLabelWire.id+'"]').count(),2,
     'Could not reselect the restored conductor after selecting equipment');
   assert.ok(await page.locator('#svg [data-route-handle]').count()>0,
     'Reselected restored U-route lost its middle handle');
