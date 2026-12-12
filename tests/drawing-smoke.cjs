@@ -762,7 +762,7 @@ const fs = require('node:fs');
     if(!grip)return {ok:false,reason:'missing grip'};
     const rect=grip.getBoundingClientRect();
     const target=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
-    return {ok:!!target?.closest('[data-route-handle]'),hit:target?.outerHTML.slice(0,500),grip:grip.outerHTML,rect:rect.toJSON(),viewport:document.getElementById('viewport').getBoundingClientRect().toJSON(),selected,zoom};
+    return {ok:!!target?.closest('[data-route-handle]'),hit:target?.outerHTML.slice(0,500),grip:grip.outerHTML,rect:rect.toJSON(),viewport:document.getElementById('viewport').getBoundingClientRect().toJSON(),selected,zoom:document.getElementById('zoomPercent').textContent};
   });
   assert.equal(gripHitPriority.ok,true,'Middle routing grip is obscured by another hit target: '+JSON.stringify(gripHitPriority));
   // Side grips must remain independently draggable, with their offsets
@@ -874,7 +874,7 @@ const fs = require('node:fs');
   const zx=zoomBox.x+zoomBox.width/2, zy=zoomBox.y+zoomBox.height/2;
   const zoomSnapshot=()=>page.evaluate(({zx,zy})=>{
     const w=wires.find(v=>v.id===selected?.id),g=document.querySelector('#svg [data-port-handle][data-port-end="from"]'),v=document.getElementById('viewport');
-    return {selected,side:w?.fromSide,offset:w?.fromOffset,hit:document.elementFromPoint(zx,zy)?.outerHTML.slice(0,400),grip:g?.outerHTML,viewport:{left:v.scrollLeft,top:v.scrollTop,width:v.clientWidth,height:v.clientHeight},zoom};
+    return {selected,side:w?.fromSide,offset:w?.fromOffset,hit:document.elementFromPoint(zx,zy)?.outerHTML.slice(0,400),grip:g?.outerHTML,viewport:{left:v.scrollLeft,top:v.scrollTop,width:v.clientWidth,height:v.clientHeight},zoom:document.getElementById('zoomPercent').textContent};
   },{zx,zy});
   const zoomInitial=await zoomSnapshot();
   await page.mouse.move(zx,zy);
