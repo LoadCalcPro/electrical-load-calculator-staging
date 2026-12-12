@@ -1128,6 +1128,9 @@ const fs = require('node:fs');
   await page.locator('#file').setInputFiles(projectPath);
   await page.waitForFunction(() => /^(?:Project opened\.|Opened .+\.)/.test(document.querySelector('#status')?.textContent||''));
   await page.waitForFunction(() => document.querySelectorAll('#svg [data-wire]').length >= 2);
+  const reopenedLiveIds=await page.evaluate(()=>wires.map(w=>String(w.id)));
+  console.log('Conductor roundtrip IDs:',JSON.stringify({saved:savedWires.map(w=>String(w.id)),edited:String(savedLabelWire.id),reopenedLive:reopenedLiveIds}));
+  assert.ok(reopenedLiveIds.includes(String(savedLabelWire.id)),'Import changed edited conductor ID before second save');
   const reopenedLabel = page.locator('#svg [data-feeder-text]').filter({hasText:'FEEDER TEST'});
   assert.ok(await reopenedLabel.count(),'Opening project did not restore feeder label');
   // A visible label alone does not prove the conductor's edited geometry survived.
@@ -1141,6 +1144,7 @@ const fs = require('node:fs');
   const reopenedPath=await reopenedDownload.path();
   const reopenedProject=typedLCPX.decode(fs.readFileSync(reopenedPath,'utf8'),'suite');
   const reopenedWires=reopenedProject.drawingViews?.one?.wires || reopenedProject.wires;
+  console.log('Conductor resave IDs:',JSON.stringify({view:reopenedProject.activeDrawingView,viewWires:reopenedWires.map(w=>String(w.id)),rootWires:reopenedProject.wires?.map(w=>String(w.id)),sheetWires:reopenedProject.sheets?.map(s=>({id:s.id,wires:s.views?.one?.wires?.map(w=>String(w.id))}))}));
   const reopenedEdited=reopenedWires.find(w=>String(w.id)===String(savedLabelWire.id));
   assert.ok(reopenedEdited,'Reopened project lost edited conductor ID');
   for(const [key,expected] of Object.entries(savedAttachment)){
