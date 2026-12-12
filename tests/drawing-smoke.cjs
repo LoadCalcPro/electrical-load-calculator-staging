@@ -965,8 +965,20 @@ const fs = require('node:fs');
 
   // Regression: a selected endpoint can be moved to each of the four faces
   // of its equipment, and remains selectable after each drag.
-  // Equipment dragging selects the equipment; explicitly reselect its conductor.
-  await wire.locator('path[stroke="transparent"]').first().click({force:true});
+  // Select an exposed point on the actual conductor stroke, not the center of its bounding box.
+  const conductorStroke=wire.locator('path[stroke="transparent"]').first();
+  await conductorStroke.scrollIntoViewIfNeeded();
+  const exposedPoint=await conductorStroke.evaluate(path=>{
+    const length=path.getTotalLength(),owner=path.closest('[data-wire]');
+    for(let i=1;i<40;i++){
+      const p=path.getPointAtLength(length*i/40).matrixTransform(path.getScreenCTM());
+      const hit=document.elementFromPoint(p.x,p.y);
+      if(hit?.closest('[data-wire]')===owner)return {x:p.x,y:p.y};
+    }
+    return null;
+  });
+  assert.ok(exposedPoint,'No exposed conductor stroke available for reselection');
+  await page.mouse.click(exposedPoint.x,exposedPoint.y);
   assert.equal(await page.locator('#svg [data-port-handle]').count(),2,'Reselecting connected conductor did not restore endpoints');
   await attachedNode.scrollIntoViewIfNeeded();
   const equipmentBox = await attachedNode.boundingBox();
