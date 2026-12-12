@@ -874,7 +874,16 @@ const fs = require('node:fs');
   const zx=zoomBox.x+zoomBox.width/2, zy=zoomBox.y+zoomBox.height/2;
   await page.mouse.move(zx,zy);
   await page.mouse.down();
-  await page.mouse.move(zx+16,zy+10,{steps:6});
+  const zoomDragTarget=await page.evaluate(()=>{
+    const w=wires.find(v=>v.id===selected.id),n=nodes.find(v=>v.id===w.from);
+    const grip=document.querySelector('#svg [data-port-handle][data-port-end="from"]');
+    const p=grip.ownerSVGElement.createSVGPoint();p.x=n.x;p.y=n.y;
+    const center=p.matrixTransform(grip.getScreenCTM());
+    const r=grip.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+    const dx=center.x-x,dy=center.y-y;
+    return {x:x+(Math.abs(dx)>Math.abs(dy)?0:(dx>0?16:-16)),y:y+(Math.abs(dx)>Math.abs(dy)?(dy>0?16:-16):0)};
+  });
+  await page.mouse.move(zoomDragTarget.x,zoomDragTarget.y,{steps:6});
   await page.mouse.up();
   const zoomMoved = page.locator('#svg [data-port-handle][data-port-end="from"]').last();
   assert.ok(zoomMoved.count(), 'Zoomed endpoint vanished after mouse drag');
