@@ -1019,6 +1019,7 @@ const fs = require('node:fs');
   const fixedFrom=await attachment('from'),fixedTo=await attachment('to');
   const middle=page.locator('#svg [data-route-handle]').first();
   assert.ok(await middle.count(),'Missing middle U-route grip');
+  await middle.scrollIntoViewIfNeeded();
   const middleBefore=await middle.boundingBox();
   assert.ok(middleBefore,'Middle grip has no mouse hit area');
   const mx0=middleBefore.x+middleBefore.width/2,my0=middleBefore.y+middleBefore.height/2;
@@ -1041,8 +1042,8 @@ const fs = require('node:fs');
   // conductor occupies the same route. Select the uppermost hit path, then
   // verify that the chosen wire receives its own endpoint handles.
   await page.locator('#connectMode').click();
-  await conductorNodes.nth(0).click();
-  await conductorNodes.nth(1).click();
+  await page.locator('#svg [data-node="'+firstPanelId+'"]').click();
+  await page.locator('#svg [data-node="'+secondPanelId+'"]').click();
   await page.locator('#selectMode').click();
   const allWires=page.locator('#svg [data-wire]');
   assert.ok(await allWires.count()>=2,'Overlapping conductor setup did not create a second wire');
@@ -1050,18 +1051,27 @@ const fs = require('node:fs');
   const topWireId=await topWire.getAttribute('data-wire');
   const topHit=topWire.locator('path[stroke="transparent"]').first();
   assert.ok(await topHit.count(),'Overlapping wire lacks selectable hit path');
-  await topHit.click({force:true});
-  assert.equal(await page.locator('#svg [data-wire="'+topWireId+'"] [data-port-handle]').count(),2,
+  await topHit.scrollIntoViewIfNeeded();
+  const topPoint=await topHit.evaluate(path=>{for(let i=1;i<40;i++){const p=path.getPointAtLength(path.getTotalLength()*i/40).matrixTransform(path.getScreenCTM());if(document.elementFromPoint(p.x,p.y)?.closest('[data-wire]')===path.closest('[data-wire]'))return {x:p.x,y:p.y};}return null;});
+  assert.ok(topPoint,'Upper conductor has no exposed hit point');
+  await page.mouse.click(topPoint.x,topPoint.y);
+  assert.equal(await page.locator('#svg [data-port-handle="'+topWireId+'"]').count(),2,
     'Upper overlapping conductor could not be selected independently');
   checkErrors('One-Line overlapping conductor selection');
 
   // Regression: the feeder label remains independently draggable at a
   // magnified and panned viewport position, without shifting its wire.
   await page.locator('#zoomIn').click();
-  await page.locator('#drawingScrollX').fill('650');
-  await page.locator('#drawingScrollX').dispatchEvent('input');
+  if(await page.locator('#drawingScrollX').isVisible()){
+    await page.locator('#drawingScrollX').fill('650');
+    await page.locator('#drawingScrollX').dispatchEvent('input');
+  }else{
+    const travel=await page.locator('#viewport').evaluate(el=>{const before=el.scrollLeft;el.scrollLeft=before>0?0:el.scrollWidth-el.clientWidth;return Math.abs(el.scrollLeft-before);});
+    assert.ok(travel>0,'No horizontal pan travel for feeder label test');
+  }
   const zoomedFeeder = page.locator('#svg [data-feeder-text]').last();
   assert.ok(await zoomedFeeder.count(),'Feeder label missing after zoom and pan');
+  await zoomedFeeder.scrollIntoViewIfNeeded();
   const feederBefore=await zoomedFeeder.boundingBox();
   assert.ok(feederBefore,'Zoomed feeder label has no hit area');
   const feederWireBefore=await wire.locator('path[stroke="transparent"]').first().getAttribute('d');
